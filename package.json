@@ -1,0 +1,37 @@
+{
+  "name": "genshin-autobattler",
+  "version": "0.1.0",
+  "description": "Autobattler de fans inspirado en Genshin Impact (proyecto no oficial)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lv100crobat/genshin-autobattler.git"
+  },
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/lv100crobat/genshin-autobattler/issues"
+  },
+  "homepage": "https://github.com/lv100crobat/genshin-autobattler#readme",
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^2.1.9"
+  },
+  "private": true,
+  "type": "module"
+}

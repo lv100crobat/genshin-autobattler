@@ -1,0 +1,356 @@
+import { useEffect, useState } from 'react';
+import { BOND_BY_ID, bondMembers } from '../engine/bonds';
+import type { CombatResult } from '../engine/combat';
+import { BENCH_SIZE, MAP, REFRESH_COST, XP_BUY_COST } from '../engine/config';
+import { getChar } from '../engine/data';
+import { nodeInfo } from '../engine/enemies';
+import * as G from '../engine/game';
+import type { GameState, NodeType } from '../engine/types';
+import { Card } from './Card';
+import { CombatView } from './CombatView';
+
+const SAVE_KEY = 'genshin-autobattler-save-v1';
+const NODE_LABEL: Record<NodeType, string> = { recompensa: 'Recompensa', combate: 'Combate', elite: 'Élite', jefe: 'Jefe' };
+
+function loadSave(): GameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? (JSON.parse(raw) as GameState) : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(s: GameState | null) {
+  try {
+    if (s) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* el almacenamiento puede no estar disponible */
+  }
+}
+
+export function App() {
+  const [state, setState] = useState<GameState | null>(() => loadSave());
+  const [error, setError] = useState<string | null>(null);
+  const [combat, setCombat] = useState<CombatResult | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => save(state), [state]);
+  useEffect(() => {
+    if (!error) return;
+    const id = setTimeout(() => setError(null), 2600);
+    return () => clearTimeout(id);
+  }, [error]);
+
+  if (!state) return <Title onStart={() => setState(G.newGame())} hasSave={false} />;
+
+  const act = (r: G.Result) => {
+    if (r.ok) {
+      setState(r.state);
+      setError(null);
+    } else setError(r.error);
+  };
+
+  const info = nodeInfo(state.node);
+
+  if (state.phase === 'gameover' || state.phase === 'victory') {
+    return (
+      <Shell>
+        <div className="end">
+          <h1>{state.phase === 'victory' ? '¡Victoria!' : 'Fin de la partida'}</h1>
+          <p>
+            {state.phase === 'victory'
+              ? `Completaste los 3 Planos con ${state.hp} de vida.`
+              : `Tu vida llegó a 0 en el nodo ${info.label}.`}
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              setCombat(null);
+              setState(G.newGame());
+            }}
+          >
+            Jugar de nuevo
+          </button>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (combat) {
+    return (
+      <Shell>
+        <CombatView
+          result={combat}
+          label={info.label}
+          onDone={() => {
+            setState(G.resolveNode(state, combat));
+            setCombat(null);
+          }}
+        />
+      </Shell>
+    );
+  }
+
+  if (state.phase === 'result' && state.lastOutcome) {
+    const o = state.lastOutcome;
+    return (
+      <Shell>
+        <Header state={state} />
+        <div className="result">
+          <h2>
+            Nodo {info.label}: {o.won ? 'victoria' : 'derrota'}
+          </h2>
+          <p>Barra de completación: {Math.round(o.completion * 100)}%</p>
+          {o.damageTaken > 0 && <p className="loss">Pierdes {o.damageTaken} de vida.</p>}
+          <ul>
+            {o.moraBreakdown.map((b, k) => (
+              <li key={k}>
+                {b.label}: +{b.amount} Mora
+              </li>
+            ))}
+            <li>Experiencia: +2</li>
+            {o.extra.map((e, k) => (
+              <li key={`x${k}`}>{e}</li>
+            ))}
+          </ul>
+          <button className="primary" onClick={() => setState(G.nextNode(state))}>
+            Ir al nodo {nodeInfo(state.node + 1).label}
+          </button>
+        </div>
+      </Shell>
+    );
+  }
+
+  // ---- Fase de tienda ----
+  const bonds = G.currentBonds(state);
+  const fightBlock = G.canFight(state);
+  const adeptusOnField = G.fieldCharIds(state).filter((id) => getChar(id).bonds.includes('adeptus'));
+  const sel = selected !== null && state.units[selected] ? selected : null;
+  const selOnField = sel !== null && state.field.some((f) => f.uid === sel);
+
+  return (
+    <Shell>
+      <Header state={state} />
+      <MapStrip node={state.node} />
+      {error && <div className="toast">{error}</div>}
+
+      <div className="layout">
+        <main>
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Tienda</h2>
+              <div className="row">
+                <button onClick={() => act(G.refreshShop(state))}>
+                  Refrescar ({state.freeRefreshes > 0 ? `gratis ×${state.freeRefreshes}` : `${REFRESH_COST} Mora`})
+                </button>
+                <button onClick={() => act(G.toggleLock(state))}>{state.shopLocked ? '🔒 Bloqueada' : '🔓 Bloquear'}</button>
+                <button onClick={() => act(G.buyXp(state))}>Comprar 4 XP ({XP_BUY_COST} Mora)</button>
+              </div>
+            </div>
+            <div className="cards">
+              {state.shop.map((id, slot) =>
+                id ? (
+                  <Card key={slot} charId={id} showCost onClick={() => act(G.buy(state, slot))} />
+                ) : (
+                  <div key={slot} className="card empty">Vendido</div>
+                ),
+              )}
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <h2>
+                Campo ({state.field.length}/{G.fieldCapacity(state)})
+              </h2>
+              <button className="primary" disabled={!!fightBlock} title={fightBlock ?? ''} onClick={() => setCombat(G.runCombat(state))}>
+                ⚔ Combatir: {NODE_LABEL[info.type]} {info.label}
+              </button>
+            </div>
+            {(['on', 'off'] as const).map((zone) => (
+              <div key={zone} className="zone">
+                <h3>{zone === 'on' ? 'On-Field (al frente, atacan y reciben golpes)' : 'Off-Field (atrás, solo usan habilidades)'}</h3>
+                <div className="cards">
+                  {state.field
+                    .filter((f) => f.zone === zone)
+                    .map((f) => (
+                      <Card key={f.uid} charId={state.units[f.uid].charId} tier={state.units[f.uid].tier} selected={sel === f.uid} onClick={() => setSelected(f.uid)} />
+                    ))}
+                  {!state.field.some((f) => f.zone === zone) && <div className="hint">Vacío</div>}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section className="panel">
+            <h2>
+              Banca ({state.bench.length}/{BENCH_SIZE})
+            </h2>
+            <div className="cards">
+              {state.bench.map((uid) => (
+                <Card key={uid} charId={state.units[uid].charId} tier={state.units[uid].tier} selected={sel === uid} onClick={() => setSelected(uid)} />
+              ))}
+              {state.bench.length === 0 && <div className="hint">Compra personajes en la tienda.</div>}
+            </div>
+          </section>
+
+          {sel !== null && (
+            <section className="panel selection">
+              <strong>
+                {getChar(state.units[sel].charId).name} (Tier {state.units[sel].tier})
+              </strong>
+              <div className="row">
+                {selOnField ? (
+                  <>
+                    <button onClick={() => act(G.setZone(state, sel, state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'off' : 'on'))}>
+                      Pasar a {state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'Off-Field' : 'On-Field'}
+                    </button>
+                    <button onClick={() => act(G.moveToBench(state, sel))}>A la banca</button>
+                  </>
+                ) : (
+                  <>
+                    <button onClick={() => act(G.moveToField(state, sel, 'on'))}>Al campo (On-Field)</button>
+                    <button onClick={() => act(G.moveToField(state, sel, 'off'))}>Al campo (Off-Field)</button>
+                  </>
+                )}
+                <button
+                  className="danger"
+                  onClick={() => {
+                    act(G.sell(state, sel));
+                    setSelected(null);
+                  }}
+                >
+                  Vender (+{G.sellValue(state.units[sel])} Mora)
+                </button>
+                <button onClick={() => setSelected(null)}>Cerrar</button>
+              </div>
+            </section>
+          )}
+        </main>
+
+        <aside>
+          <section className="panel">
+            <h2>Lazos</h2>
+            {bonds.length === 0 && <div className="hint">Pon personajes en el campo para activar lazos.</div>}
+            {bonds.map((b) => (
+              <div key={b.def.id} className={`bond${b.level >= 0 ? ' active' : ''}${!b.def.implemented ? ' wip' : ''}`}>
+                <div className="bond-head">
+                  <strong>{b.def.name}</strong>
+                  <span>
+                    {b.count} / {b.def.thresholds.join(' · ')}
+                  </span>
+                </div>
+                <div className="small">{b.level >= 0 ? b.def.tiers[b.level] : `Activa con ${b.def.thresholds[0]}: ${b.def.tiers[0]}`}</div>
+                {b.def.note && <div className="small note">{b.def.note}</div>}
+                {b.def.id === 'adeptus' && b.level >= 0 && (
+                  <select value={state.adeptusChoice ?? adeptusOnField[0]} onChange={(e) => act(G.setAdeptusChoice(state, e.target.value))}>
+                    {adeptusOnField.map((id) => (
+                      <option key={id} value={id}>
+                        Elegido: {getChar(id).name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="small members">{bondMembers(b.def.id).map((id) => getChar(id).name).join(', ')}</div>
+              </div>
+            ))}
+          </section>
+          <section className="panel log">
+            <h2>Registro</h2>
+            {state.log
+              .slice(-8)
+              .reverse()
+              .map((l, k) => (
+                <div key={k} className="small">
+                  {l}
+                </div>
+              ))}
+          </section>
+          <button
+            className="danger subtle"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                setCombat(null);
+                setSelected(null);
+                setState(G.newGame());
+              }
+            }}
+          >
+            Reiniciar partida
+          </button>
+        </aside>
+      </div>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="app">
+      {children}
+      <footer>
+        Proyecto de fans no oficial y sin fines de lucro, inspirado en Genshin Impact. Genshin Impact, sus personajes y nombres son propiedad de
+        HoYoverse (COGNOSPHERE PTE. LTD.). Este proyecto no está afiliado ni respaldado por HoYoverse.
+      </footer>
+    </div>
+  );
+}
+
+function Header({ state }: { state: GameState }) {
+  const need = G.xpNeeded(state);
+  return (
+    <header className="hud">
+      <div className="title">Genshin Autobattler</div>
+      <div className="stat">❤ {state.hp}</div>
+      <div className="stat">🪙 {state.mora} Mora</div>
+      <div className="stat">
+        Nivel {state.level} {need ? `(${state.xp}/${need} XP)` : '(máx.)'}
+      </div>
+      <div className="stat">
+        Racha: {state.winStreak ? `${state.winStreak} ${state.winStreak === 1 ? 'victoria' : 'victorias'}` : state.lossStreak ? `${state.lossStreak} ${state.lossStreak === 1 ? 'derrota' : 'derrotas'}` : '—'}
+      </div>
+    </header>
+  );
+}
+
+function MapStrip({ node }: { node: number }) {
+  return (
+    <div className="map">
+      {MAP.map((plane, p) => (
+        <div key={p} className="plane">
+          <span className="plane-label">Plano {p + 1}</span>
+          {plane.map((type, i) => {
+            const n = p * 6 + i;
+            return (
+              <span key={i} className={`node ${type}${n === node ? ' current' : ''}${n < node ? ' done' : ''}`} title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}`}>
+                {type === 'jefe' ? '☠' : type === 'elite' ? '◆' : type === 'recompensa' ? '🎁' : '⚔'}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
+  return (
+    <Shell>
+      <div className="end">
+        <h1>Genshin Autobattler</h1>
+        <p>Arma tu equipo en la tienda, activa lazos y supera los 3 Planos. El combate es automático.</p>
+        <ul className="rules">
+          <li>Compra personajes con Mora. 3 copias iguales suben de Tier (2 copias para los 5★).</li>
+          <li>On-Field: van al frente y atacan. Off-Field: se quedan atrás y solo usan habilidades.</li>
+          <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>
+        </ul>
+        <button className="primary" onClick={onStart}>
+          Nueva partida
+        </button>
+        <p className="small">Versión mínima: Mondstadt, Liyue y Fontaine ({Object.keys(BOND_BY_ID).length} lazos).</p>
+      </div>
+    </Shell>
+  );
+}

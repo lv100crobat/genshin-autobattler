@@ -1,0 +1,27 @@
+[
+  { "id": "amber", "name": "Amber", "rarity": 1, "region": "Mondstadt", "element": "Pyro", "role": "dano", "bonds": ["mondstadt", "favonius"] },
+  { "id": "yanfei", "name": "Yanfei", "rarity": 1, "region": "Liyue", "element": "Pyro", "role": "dano", "bonds": ["liyue", "adeptus"] },
+  { "id": "xiangling", "name": "Xiangling", "rarity": 1, "region": "Liyue", "element": "Pyro", "role": "offfield", "bonds": ["liyue"] },
+  { "id": "chevreuse", "name": "Chevreuse", "rarity": 1, "region": "Fontaine", "element": "Pyro", "role": "soporte", "bonds": ["errante", "fontaine"] },
+  { "id": "clorinde", "name": "Clorinde", "rarity": 1, "region": "Fontaine", "element": "Electro", "role": "dano", "bonds": ["errante", "fontaine"] },
+
+  { "id": "fischl", "name": "Fischl", "rarity": 2, "region": "Mondstadt", "element": "Electro", "role": "offfield", "bonds": ["mondstadt", "hexerei", "gremio"] },
+  { "id": "jean", "name": "Jean", "rarity": 2, "region": "Mondstadt", "element": "Anemo", "role": "soporte", "bonds": ["mondstadt", "favonius"] },
+  { "id": "lynette", "name": "Lynette", "rarity": 2, "region": "Fontaine", "element": "Anemo", "role": "offfield", "bonds": ["fontaine", "mellizos"] },
+  { "id": "navia", "name": "Navia", "rarity": 2, "region": "Fontaine", "element": "Geo", "role": "dano", "bonds": ["fontaine"] },
+
+  { "id": "ganyu", "name": "Ganyu", "rarity": 3, "region": "Liyue", "element": "Cryo", "role": "offfield", "bonds": ["liyue", "adeptus"] },
+  { "id": "hutao", "name": "Hu Tao", "rarity": 3, "region": "Liyue", "element": "Pyro", "role": "dano", "bonds": ["liyue"] },
+  { "id": "escoffier", "name": "Escoffier", "rarity": 3, "region": "Fontaine", "element": "Cryo", "role": "offfield", "bonds": ["fontaine"] },
+  { "id": "emilie", "name": "Emilie", "rarity": 3, "region": "Fontaine", "element": "Dendro", "role": "offfield", "bonds": ["fontaine"] },
+
+  { "id": "klee", "name": "Klee", "rarity": 4, "region": "Mondstadt", "element": "Pyro", "role": "dano", "bonds": ["mondstadt", "hexerei"] },
+  { "id": "albedo", "name": "Albedo", "rarity": 4, "region": "Mondstadt", "element": "Geo", "role": "offfield", "bonds": ["mondstadt", "hexerei", "favonius"] },
+  { "id": "shenhe", "name": "Shenhe", "rarity": 4, "region": "Liyue", "element": "Cryo", "role": "offfield", "bonds": ["liyue"] },
+  { "id": "yelan", "name": "Yelan", "rarity": 4, "region": "Liyue", "element": "Hydro", "role": "offfield", "bonds": ["errante", "liyue"] },
+  { "id": "neuvillette", "name": "Neuvillette", "rarity": 4, "region": "Fontaine", "element": "Hydro", "role": "dano", "bonds": ["fontaine", "iudex"] },
+
+  { "id": "varka", "name": "Varka", "rarity": 5, "region": "Mondstadt", "element": "Anemo", "role": "dano", "bonds": ["mondstadt", "favonius", "boreas"] },
+  { "id": "xiao", "name": "Xiao", "rarity": 5, "region": "Liyue", "element": "Anemo", "role": "dano", "bonds": ["liyue", "adeptus"] },
+  { "id": "lyney", "name": "Lyney", "rarity": 5, "region": "Fontaine", "element": "Pyro", "role": "dano", "bonds": ["fontaine", "mellizos"] }
+]

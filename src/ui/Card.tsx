@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { COST } from '../engine/config';
+import { getChar } from '../engine/data';
+import type { Element, Tier } from '../engine/types';
+
+export const ELEMENT_COLOR: Record<Element, string> = {
+  Pyro: '#e8613c',
+  Hydro: '#3c8fe8',
+  Anemo: '#4fc8a8',
+  Electro: '#a35ee8',
+  Dendro: '#7bbf3a',
+  Cryo: '#8fd3e8',
+  Geo: '#e0b33c',
+};
+
+export const RARITY_COLOR = ['', '#8a8f98', '#5fae6b', '#4a8fd6', '#a465d8', '#e0a53c'];
+
+const ROLE_LABEL = { dano: 'Daño', soporte: 'Soporte', offfield: 'Off-Field' } as const;
+
+/** Imagen del personaje: usa assets/personajes/<id>.png si existe, si no una tarjeta provisional. */
+function Portrait({ id, element }: { id: string; element: Element }) {
+  const [failed, setFailed] = useState(false);
+  const c = getChar(id);
+  if (!failed) {
+    return (
+      <img
+        className="portrait"
+        src={`${import.meta.env.BASE_URL}assets/personajes/${id}.png`}
+        alt={c.name}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+  return (
+    <div className="portrait placeholder" style={{ background: `linear-gradient(160deg, ${ELEMENT_COLOR[element]}cc, #1b1f2a)` }}>
+      <span>{c.name.slice(0, 2)}</span>
+    </div>
+  );
+}
+
+export function Card({
+  charId,
+  tier,
+  showCost,
+  compact,
+  children,
+  onClick,
+  selected,
+}: {
+  charId: string;
+  tier?: Tier;
+  showCost?: boolean;
+  compact?: boolean;
+  children?: React.ReactNode;
+  onClick?: () => void;
+  selected?: boolean;
+}) {
+  const c = getChar(charId);
+  return (
+    <div
+      className={`card${compact ? ' compact' : ''}${selected ? ' selected' : ''}${onClick ? ' clickable' : ''}`}
+      style={{ borderColor: RARITY_COLOR[c.rarity] }}
+      onClick={onClick}
+    >
+      <Portrait id={charId} element={c.element} />
+      <div className="card-body">
+        <div className="card-name">{c.name}</div>
+        <div className="card-meta">
+          <span style={{ color: RARITY_COLOR[c.rarity] }}>{'★'.repeat(c.rarity)}</span>
+          {tier && tier > 1 && <span className="tier">T{tier}</span>}
+          {showCost && <span className="cost">{COST[c.rarity]} Mora</span>}
+        </div>
+        {!compact && (
+          <div className="card-meta small">
+            <span className="element" style={{ color: ELEMENT_COLOR[c.element] }}>
+              {c.element}
+            </span>
+            <span>{ROLE_LABEL[c.role]}</span>
+          </div>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
