@@ -8,7 +8,7 @@ import type { GameState } from './types';
  * No juega perfecto: representa a un jugador promedio.
  */
 
-const LEVEL_TARGET_BY_NODE = [1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 6];
+const LEVEL_TARGET_BY_NODE = [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5];
 
 function power(s: GameState, uid: number): number {
   const u = s.units[uid];
@@ -28,7 +28,8 @@ function arrange(s: GameState): GameState {
     }
   }
   for (const f of s.field) {
-    const zone = getChar(s.units[f.uid].charId).role === 'offfield' ? 'off' : 'on';
+    const zones = getChar(s.units[f.uid].charId).zones;
+    const zone = zones.includes('on') ? 'on' : 'off';
     const r = setZone(s, f.uid, zone);
     if (r.ok) s = r.state;
   }

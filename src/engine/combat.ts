@@ -2,19 +2,22 @@ import {
   BASE_CRIT_DMG,
   BASE_CRIT_RATE,
   BASE_STATS,
-  BURST_COST,
-  ENERGY_PER_ATTACK,
-  ENERGY_PER_SECOND,
-  ENERGY_PER_SKILL,
+  CHARGED_COST,
+  NEUVILLETTE_HP_SCALING,
+  PERCENT_HP_VS_ELITE,
+  REVIVE_HP,
+  REVIVE_TIME_PENALTY,
   ROLE_MODS,
-  SKILL_CD,
+  STAMINA_MAX,
+  STAMINA_REGEN,
   TIER_MULT,
 } from './config';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { getChar } from './data';
 import type { EnemyDef } from './enemies';
+import { KITS, type Kit } from './kits';
 import { Rng } from './rng';
-import type { Element, Role, Tier, Zone } from './types';
+import type { CharacterDef, Element, Role, Tier, Zone } from './types';
 
 export interface CombatAllyInput {
   charId: string;
@@ -28,41 +31,57 @@ export interface AllyStats {
   def: number;
   critRate: number;
   critDmg: number;
-  atkSpeed: number; // bono, 0.2 = +20%
-  skillCd: number;
-  er: number;
+  atkSpeed: number;
+  /** Multiplica los enfriamientos de habilidad (1 = sin cambio). */
+  skillCdMult: number;
+  /** Segundos que se restan al enfriamiento de la habilidad. */
+  skillCdFlat: number;
+  burstCdMult: number;
   normalDmg: number;
-  burstDmg: number;
+  skillDmg: number;
+  em: number;
+  moveSpeed: number;
+  adeptusChosen: boolean;
 }
 
 export interface TeamMods {
   overloadDmg: number;
   swirlDmg: number;
-  reactionBonus: number;
   enemyDmgTaken: number;
   boreas: boolean;
   iudex: boolean;
 }
 
-interface Ally extends AllyStats {
+export interface Ally extends AllyStats {
   key: string;
+  index: number;
   charId: string;
   name: string;
+  charDef: CharacterDef;
+  kit: Kit;
   element: Element;
   role: Role;
   zone: Zone;
+  /** Puede usar habilidades en la zona donde está. */
+  active: boolean;
   hp: number;
+  baseMaxHp: number;
   shield: number;
-  energy: number;
   attackTimer: number;
   skillTimer: number;
+  skillCharges: number;
+  burstTimer: number;
+  stamina: number;
   normalCount: number;
+  imbue: Element | null;
+  imbueUntil: number;
+  buffs: { stat: 'atkSpeed'; value: number; until: number }[];
   kills: number;
-  baseMaxHp: number;
-  alive: boolean;
+  lastAttacker: Enemy | null;
+  flags: Record<string, number | string | boolean | null>;
 }
 
-interface Enemy {
+export interface Enemy {
   key: string;
   def: EnemyDef;
   name: string;
@@ -74,28 +93,90 @@ interface Enemy {
   auraLockUntil: number;
   frozenUntil: number;
   defDownUntil: number;
+  resShred: number;
+  resShredUntil: number;
   element?: Element;
   phased: boolean;
   alive: boolean;
+  elite: boolean;
 }
 
-interface Summon {
+interface Ticker {
   owner: Ally;
-  until: number;
+  interval: number;
   timer: number;
-  ticks: number;
+  until: number;
+  fn: () => void;
+}
+
+interface Taunt {
+  name: string;
+  hp: number;
+  until: number;
+  onEnd?: () => void;
+  ended: boolean;
 }
 
 interface Dot {
+  owner: Ally;
   target: Enemy;
   perSecond: number;
   until: number;
   timer: number;
+  burning: boolean;
+}
+
+export type HitKind = 'normal' | 'charged' | 'skill' | 'burst' | 'passive';
+
+export interface HitOpts {
+  kind: HitKind;
+  /** false = hace daño elemental sin aplicar el elemento (sin reacción). */
+  apply?: boolean;
+  /** Contra élites y jefes hace un cuarto (Alice de Klee). */
+  quarterVsElite?: boolean;
+}
+
+export interface CombatRewards {
+  mora: number;
+  refreshes: number;
+  units: string[];
+}
+
+/** Lo que las habilidades pueden usar durante el combate. */
+export interface CombatCtx {
+  readonly t: number;
+  rng: Rng;
+  allies: Ally[];
+  enemies: Enemy[];
+  front(): Enemy | undefined;
+  random(): Enemy | undefined;
+  hit(a: Ally, target: Enemy | undefined, mult: number, el: Element | null, opts: HitOpts): void;
+  aoe(a: Ally, mult: number, el: Element | null, opts: HitOpts): void;
+  aura(a: Ally, target: Enemy, el: Element): void;
+  every(owner: Ally, interval: number, duration: number, fn: () => void, firstDelay?: number): void;
+  heal(target: Ally, amount: number): void;
+  selfDamage(a: Ally, amount: number): void;
+  taunt(name: string, hp: number, duration: number, onEnd?: () => void): void;
+  log(text: string): void;
+  team: {
+    cryoOnFieldBonusUntil: number;
+    overloadBonusUntil: number;
+    burningBonusUntil: number;
+    emBuff: number;
+    emBuffUntil: number;
+    crystals: number;
+    pyronadoOwner: Ally | null;
+    pyronadoUntil: number;
+    firstAttackHooks: (() => void)[];
+    lyneyMark: { target: Enemy; stacks: number } | null;
+  };
+  rewards: CombatRewards;
 }
 
 export interface CombatFrame {
   t: number;
-  allies: { key: string; hp: number; maxHp: number; shield: number; energy: number }[];
+  timeLimit: number;
+  allies: { key: string; hp: number; maxHp: number; shield: number; skill: number; burst: number }[];
   enemies: { key: string; hp: number; maxHp: number; aura: Element | null }[];
 }
 
@@ -108,26 +189,27 @@ export interface CombatResult {
   won: boolean;
   completion: number;
   duration: number;
+  timeLimit: number;
+  revives: number;
   frames: CombatFrame[];
   events: CombatEvent[];
-  allyInfo: { key: string; charId: string; name: string; element: Element; zone: Zone; tier: Tier }[];
+  allyInfo: { key: string; charId: string; name: string; element: Element; zone: Zone; tier: Tier; active: boolean }[];
   enemyInfo: { key: string; name: string; element?: Element; boss: boolean; elite: boolean }[];
   damageByAlly: Record<string, number>;
+  rewards: CombatRewards;
 }
 
 const DT = 0.1;
 const FRAME_EVERY = 0.5;
 const AURA_DURATION = 6;
-const ATK_BUFF = 0.2;
 
-/** Calcula las estadísticas finales de cada aliado con Tier y lazos aplicados. */
+/** Estadísticas finales de cada aliado con Tier y lazos aplicados. */
 export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | null): { stats: AllyStats[]; mods: TeamMods } {
   const charIds = allies.map((a) => a.charId);
   const bonds = computeBonds(charIds);
   const lvl = (id: string) => bondLevel(bonds, id);
   const present = new Set(charIds);
 
-  // Errante: cada miembro presente da su bono a todo el equipo.
   const errLvl = lvl('errante');
   const errMult = errLvl >= 0 ? BOND_VALUES.errante.mult[errLvl] : 0;
   const err: Record<string, number> = {};
@@ -142,6 +224,8 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   const chosen = adeptusLvl >= 0 && adeptusChoice && present.has(adeptusChoice) ? adeptusChoice : null;
   const adeptus = chosen ? BOND_VALUES.adeptus[chosen] : undefined;
   const adeptusVal = (key: string) => (adeptus && adeptus[key] ? adeptus[key][Math.min(adeptusLvl, 3)] : 0);
+  // La recarga de energía de los Errantes se convierte en menos enfriamiento (no hay energía en este combate).
+  const erCdMult = 1 / (1 + (err.energyRecharge ?? 0));
 
   const stats = allies.map((a) => {
     const c = getChar(a.charId);
@@ -156,8 +240,6 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     let defBonus = 0;
     let atkSpeed = err.atkSpeed ?? 0;
     let cdr = 0;
-    let skillCdFlat = 0;
-    let burstDmg = 0;
 
     const mon = lvl('mondstadt');
     if (mon >= 0 && member('mondstadt')) {
@@ -174,10 +256,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     if (hex >= 0 && member('hexerei')) hpBonus += BOND_VALUES.hexerei.hp[hex];
     if (isChosen) {
       atkBonus += adeptusVal('atk');
-      atkSpeed += adeptusVal('atkSpeed');
       defBonus += adeptusVal('def');
-      burstDmg += adeptusVal('burstDmg');
-      skillCdFlat += adeptusVal('skillCd');
     }
 
     return {
@@ -187,10 +266,14 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       critRate: BASE_CRIT_RATE + (err.critRate ?? 0),
       critDmg: BASE_CRIT_DMG + (err.critDmg ?? 0),
       atkSpeed,
-      skillCd: Math.max(2, SKILL_CD[c.role] * (1 - cdr) - skillCdFlat),
-      er: 1 + (err.energyRecharge ?? 0),
+      skillCdMult: (1 - cdr) * erCdMult,
+      skillCdFlat: isChosen ? adeptusVal('skillCd') : 0,
+      burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
-      burstDmg,
+      skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
+      em: err.em ?? 0,
+      moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
+      adeptusChosen: isChosen,
     };
   });
 
@@ -198,7 +281,6 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   const mods: TeamMods = {
     overloadDmg: err.overloadDmg ?? 0,
     swirlDmg: err.swirlDmg ?? 0,
-    reactionBonus: err.em ?? 0,
     enemyDmgTaken: (mel >= 0 ? BOND_VALUES.mellizos.enemyDmgTaken[0] : 0) + (err.enemyDmgTaken ?? 0),
     boreas: lvl('boreas') >= 0,
     iudex: lvl('iudex') >= 0,
@@ -236,10 +318,14 @@ function reactionOf(trigger: Element, aura: Element): string | null {
   return null;
 }
 
+/** Bono de Maestría Elemental, con las fórmulas de Genshin. */
+const amplifyingBonus = (em: number) => (2.78 * em) / (em + 1400);
+const transformativeBonus = (em: number) => (16 * em) / (em + 2000);
+
 export function simulateCombat(
   input: CombatAllyInput[],
   enemyDefs: EnemyDef[],
-  timeLimit: number,
+  baseTimeLimit: number,
   seed: number,
   adeptusChoice: string | null = null,
 ): CombatResult {
@@ -249,23 +335,34 @@ export function simulateCombat(
   const allies: Ally[] = input.map((a, i) => {
     const c = getChar(a.charId);
     const s = stats[i];
+    const kit = KITS[a.charId] ?? {};
     return {
       ...s,
       key: `a${i}`,
+      index: i,
       charId: a.charId,
       name: c.name,
+      charDef: c,
+      kit,
       element: c.element,
       role: c.role,
       zone: a.zone,
+      active: c.zones.includes(a.zone),
       hp: s.maxHp,
       baseMaxHp: s.maxHp,
       shield: 0,
-      energy: 0,
       attackTimer: 0.5 + i * 0.15,
-      skillTimer: 1.5 + i * 0.4,
+      skillTimer: 1 + i * 0.3,
+      skillCharges: 0,
+      burstTimer: kit.burstOnce ? 3 : (kit.burstCd ?? 0) * 0.5,
+      stamina: STAMINA_MAX,
       normalCount: 0,
+      imbue: null,
+      imbueUntil: 0,
+      buffs: [],
       kills: 0,
-      alive: true,
+      lastAttacker: null,
+      flags: {},
     };
   });
 
@@ -281,29 +378,50 @@ export function simulateCombat(
     auraLockUntil: 0,
     frozenUntil: 0,
     defDownUntil: 0,
+    resShred: 0,
+    resShredUntil: 0,
     element: d.element,
     phased: false,
     alive: true,
+    elite: !!(d.elite || d.boss),
   }));
 
-  const summons: Summon[] = [];
+  const tickers: Ticker[] = [];
+  const taunts: Taunt[] = [];
   const dots: Dot[] = [];
-  const dotOwners = new Map<Dot, Ally>();
   const events: CombatEvent[] = [];
   const frames: CombatFrame[] = [];
   const damageByAlly: Record<string, number> = Object.fromEntries(allies.map((a) => [a.key, 0]));
+  const reactionCounts: Record<string, number> = {};
   let t = 0;
-  let teamAtkBuffUntil = -1;
+  let timeLimit = baseTimeLimit;
+  let revives = 0;
   let slowUntil = -1;
   let boreasUsed = false;
-  const reactionCounts: Record<string, number> = {};
 
-  const log = (text: string) => {
-    if (events.length < 300) events.push({ t: Math.round(t * 10) / 10, text });
-  };
+  const onField = () => allies.filter((a) => a.zone === 'on');
   const aliveEnemies = () => enemies.filter((e) => e.alive);
-  const frontTarget = () => enemies.find((e) => e.alive);
-  const effAtk = (a: Ally) => a.atk * (t < teamAtkBuffUntil ? 1 + ATK_BUFF : 1);
+  const log = (text: string) => {
+    if (events.length < 400) events.push({ t: Math.round(t * 10) / 10, text });
+  };
+
+  const team: CombatCtx['team'] = {
+    cryoOnFieldBonusUntil: -1,
+    overloadBonusUntil: -1,
+    burningBonusUntil: -1,
+    emBuff: 0,
+    emBuffUntil: -1,
+    crystals: 0,
+    pyronadoOwner: null,
+    pyronadoUntil: -1,
+    firstAttackHooks: [],
+    lyneyMark: null,
+  };
+  const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
+
+  const baseAtk = (a: Ally) => (a.charId === 'neuvillette' ? a.maxHp * NEUVILLETTE_HP_SCALING : a.atk);
+  const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0);
+  const atkSpeedOf = (a: Ally) => a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0);
 
   const applyRaw = (attacker: Ally, target: Enemy, amount: number) => {
     if (!target.alive) return;
@@ -324,6 +442,7 @@ export function simulateCombat(
       target.alive = false;
       attacker.kills++;
       log(`${attacker.name} derrota a ${target.name}`);
+      if (team.lyneyMark?.target === target) team.lyneyMark = null;
       if (mods.iudex && attacker.charId === 'neuvillette') {
         const bonus = Math.min(BOND_VALUES.iudex.max, attacker.kills * BOND_VALUES.iudex.hpPerKill);
         const newMax = Math.round(attacker.baseMaxHp * (1 + bonus));
@@ -333,7 +452,7 @@ export function simulateCombat(
     }
   };
 
-  const reactionDamage = (attacker: Ally, mult: number) => effAtk(attacker) * mult * (1 + mods.reactionBonus);
+  const transformative = (attacker: Ally, mult: number) => baseAtk(attacker) * mult * (1 + transformativeBonus(emOf(attacker)));
 
   /** Aplica un elemento y devuelve el multiplicador de daño de la reacción (1 si no hay). */
   const applyElement = (attacker: Ally, target: Enemy, el: Element): number => {
@@ -358,29 +477,31 @@ export function simulateCombat(
     target.aura = null;
     target.auraLockUntil = t + 1;
     target.auraUntil = t + 3;
-    const strong = { vaporize: el === 'Hydro', melt: el === 'Pyro' } as Record<string, boolean>;
-    const rb = 1 + mods.reactionBonus;
+    const amp = 1 + amplifyingBonus(emOf(attacker));
     switch (r) {
       case 'vaporize':
+        return (el === 'Hydro' ? 2 : 1.5) * amp;
       case 'melt':
-        return (strong[r] ? 2 : 1.5) * rb;
+        return (el === 'Pyro' ? 2 : 1.5) * amp;
       case 'quicken':
-        return 1.25 * rb;
-      case 'overload':
-        for (const e of aliveEnemies()) applyRaw(attacker, e, reactionDamage(attacker, 2) * (1 + mods.overloadDmg));
+        return 1.25 * amp;
+      case 'overload': {
+        const bonus = 1 + mods.overloadDmg + (t < team.overloadBonusUntil ? 0.15 : 0);
+        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 2) * bonus);
         return 1;
+      }
       case 'bloom':
-        for (const e of aliveEnemies()) applyRaw(attacker, e, reactionDamage(attacker, 1.5));
+        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 1.5));
         return 1;
       case 'superconduct':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, reactionDamage(attacker, 0.5));
+          applyRaw(attacker, e, transformative(attacker, 0.5));
           e.defDownUntil = t + 8;
         }
         return 1;
       case 'swirl':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, reactionDamage(attacker, 0.6) * (1 + mods.swirlDmg));
+          applyRaw(attacker, e, transformative(attacker, 0.6) * (1 + mods.swirlDmg));
           if (e !== target && !e.aura) {
             e.aura = aura;
             e.auraUntil = t + AURA_DURATION;
@@ -389,100 +510,145 @@ export function simulateCombat(
         return 1;
       case 'crystallize':
         attacker.shield = Math.max(attacker.shield, attacker.maxHp * 0.15);
+        team.crystals = Math.min(6, team.crystals + 1);
         return 1;
       case 'freeze':
-        target.frozenUntil = t + (target.def.boss || target.def.elite ? 1 : 2);
+        target.frozenUntil = t + (target.elite ? 1 : 2);
         return 1;
       case 'electrocharged':
-        dots.push({ target, perSecond: reactionDamage(attacker, 0.4), until: t + 4, timer: 1 });
-        dotOwners.set(dots[dots.length - 1], attacker);
+        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4), until: t + 4, timer: 1, burning: false });
         return 1;
       case 'burning':
-        dots.push({ target, perSecond: reactionDamage(attacker, 0.25), until: t + 6, timer: 1 });
-        dotOwners.set(dots[dots.length - 1], attacker);
+        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.25), until: t + 6, timer: 1, burning: true });
         return 1;
     }
     return 1;
   };
 
-  const hit = (attacker: Ally, target: Enemy, mult: number, el: Element | null, kind: 'normal' | 'skill' | 'burst') => {
-    if (!target.alive) return;
-    let dmg = effAtk(attacker) * mult;
-    if (kind === 'normal') dmg *= 1 + attacker.normalDmg;
-    if (kind === 'burst') dmg *= 1 + attacker.burstDmg;
-    if (rng.next() < attacker.critRate) dmg *= 1 + attacker.critDmg;
-    if (el) dmg *= applyElement(attacker, target, el);
-    applyRaw(attacker, target, dmg);
+  const markLyney = (target: Enemy) => {
+    if (team.lyneyMark && team.lyneyMark.target === target && target.alive) team.lyneyMark.stacks = Math.min(4, team.lyneyMark.stacks + 1);
+    else team.lyneyMark = { target, stacks: 1 };
   };
 
-  const gainEnergy = (a: Ally, amount: number) => {
-    a.energy = Math.min(BURST_COST, a.energy + amount * a.er);
-  };
-
-  const castSkill = (a: Ally) => {
-    const target = frontTarget();
-    if (!target) return;
-    if (a.role === 'dano') {
-      hit(a, target, 1.8, a.element, 'skill');
-    } else if (a.role === 'soporte') {
-      const alive = allies.filter((x) => x.alive);
-      const low = alive.reduce((m, x) => (x.hp / x.maxHp < m.hp / m.maxHp ? x : m), alive[0]);
-      low.hp = Math.min(low.maxHp, low.hp + a.maxHp * 0.15);
-      hit(a, target, 0.6, a.element, 'skill');
-    } else {
-      summons.push({ owner: a, until: t + 8, timer: 1, ticks: 0 });
+  const hit: CombatCtx['hit'] = (a, target, mult, el, opts) => {
+    if (!target || !target.alive) return;
+    let bonus = 0;
+    if (opts.kind === 'normal') {
+      bonus += a.normalDmg;
+      if (a.charId === 'hutao' && t < Number(a.flags.paramitaUntil ?? -1)) {
+        const missing = 1 - a.hp / a.maxHp;
+        bonus += 1 + 0.2 * Math.floor(missing / 0.3);
+      }
     }
-    gainEnergy(a, ENERGY_PER_SKILL);
+    if (opts.kind === 'skill') bonus += a.skillDmg;
+    if (el === 'Cryo' && a.zone === 'on' && t < team.cryoOnFieldBonusUntil) bonus += 0.15;
+    if (a.charId === 'lyney' && el === 'Pyro' && team.lyneyMark?.target.alive) bonus += 0.35 * team.lyneyMark.stacks;
+    if ((el === 'Hydro' || el === 'Cryo') && t < target.resShredUntil) bonus += target.resShred;
+    let dmg = baseAtk(a) * mult * (1 + bonus);
+    if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
+    if (rng.next() < a.critRate) dmg *= 1 + a.critDmg;
+    if (el && opts.apply !== false) dmg *= applyElement(a, target, el);
+    applyRaw(a, target, dmg);
+    if (a.charId === 'lyney' && (opts.kind === 'charged' || opts.kind === 'skill')) markLyney(target);
   };
 
-  const castBurst = (a: Ally) => {
-    a.energy = 0;
-    if (a.role === 'soporte') {
-      teamAtkBuffUntil = t + 8;
-      for (const x of allies) if (x.alive) x.hp = Math.min(x.maxHp, x.hp + a.maxHp * 0.1);
-      log(`${a.name} usa su definitiva: +20% ataque al equipo`);
-      return;
-    }
-    const mult = a.role === 'dano' ? 4.5 : 3;
-    log(`${a.name} usa su definitiva`);
-    for (const e of aliveEnemies()) hit(a, e, mult, a.element, 'burst');
+  const heal = (target: Ally, amount: number) => {
+    target.hp = Math.min(target.maxHp, target.hp + amount);
   };
 
-  const damageAlly = (target: Ally, raw: number) => {
+  const revive = (a: Ally) => {
+    a.hp = a.maxHp * REVIVE_HP;
+    timeLimit -= REVIVE_TIME_PENALTY;
+    revives++;
+    log(`${a.name} cae y revive con 70% de vida (−${REVIVE_TIME_PENALTY} s de combate)`);
+  };
+
+  const ctx: CombatCtx = {
+    get t() {
+      return t;
+    },
+    rng,
+    allies,
+    enemies,
+    front: () => enemies.find((e) => e.alive),
+    random: () => {
+      const alive = aliveEnemies();
+      return alive.length ? alive[rng.int(alive.length)] : undefined;
+    },
+    hit,
+    aoe: (a, mult, el, opts) => {
+      for (const e of aliveEnemies()) hit(a, e, mult, el, opts);
+    },
+    aura: (a, target, el) => {
+      if (target.alive) applyElement(a, target, el);
+    },
+    every: (owner, interval, duration, fn, firstDelay) => {
+      tickers.push({ owner, interval, timer: firstDelay ?? interval, until: t + duration, fn });
+    },
+    heal,
+    selfDamage: (a, amount) => {
+      a.hp -= amount;
+      if (a.hp <= 0) revive(a);
+    },
+    taunt: (name, hp, duration, onEnd) => {
+      taunts.push({ name, hp, until: t + duration, onEnd, ended: false });
+    },
+    log,
+    team,
+    rewards,
+  };
+
+  const endTaunt = (tn: Taunt) => {
+    if (tn.ended) return;
+    tn.ended = true;
+    tn.onEnd?.();
+  };
+
+  const damageAlly = (target: Ally, raw: number, attacker: Enemy) => {
     let dmg = raw * (100 / (100 + target.def));
+    target.lastAttacker = attacker;
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, dmg);
       target.shield -= absorbed;
       dmg -= absorbed;
     }
     target.hp -= dmg;
-    if (target.hp <= 0) {
-      target.hp = 0;
-      target.alive = false;
-      log(`${target.name} cae en combate`);
-    }
-    if (mods.boreas && !boreasUsed && target.charId === 'varka' && target.alive && target.hp < target.maxHp / 2) {
+    target.kit.onDamaged?.(ctx, target);
+    if (mods.boreas && !boreasUsed && target.charId === 'varka' && target.hp > 0 && target.hp < target.maxHp / 2) {
       boreasUsed = true;
       slowUntil = t + BOND_VALUES.boreas.duration;
       log('Varka invoca a Andrius: los enemigos se ralentizan');
     }
+    if (target.hp <= 0) revive(target);
   };
 
   const snapshot = () => {
     frames.push({
       t: Math.round(t * 10) / 10,
-      allies: allies.map((a) => ({ key: a.key, hp: Math.round(a.hp), maxHp: a.maxHp, shield: Math.round(a.shield), energy: Math.round(a.energy) })),
+      timeLimit,
+      allies: allies.map((a) => ({
+        key: a.key,
+        hp: Math.round(a.hp),
+        maxHp: a.maxHp,
+        shield: Math.round(a.shield),
+        skill: a.active && a.kit.skillCd ? (a.skillCharges > 0 ? 1 : Math.max(0, Math.min(1, 1 - a.skillTimer / (a.kit.skillCd * a.skillCdMult)))) : 0,
+        burst: a.active && a.kit.burstCd ? Math.max(0, Math.min(1, 1 - a.burstTimer / (a.kit.burstCd * a.burstCdMult))) : 0,
+      })),
       enemies: enemies.map((e) => ({ key: e.key, hp: Math.round(e.hp), maxHp: e.maxHp, aura: e.aura })),
     });
   };
 
+  // Efectos al iniciar el combate (solo si el personaje está en su zona).
+  for (const a of allies) if (a.active) a.kit.onStart?.(ctx, a);
+
   snapshot();
   let nextFrame = FRAME_EVERY;
+  let firstAttackDone = false;
+
   while (t < timeLimit) {
-    if (!enemies.some((e) => e.alive) || !allies.some((a) => a.alive)) break;
+    if (!enemies.some((e) => e.alive)) break;
     t += DT;
 
-    // Auras propias de los enemigos elementales.
     for (const e of enemies) {
       if (!e.alive) continue;
       if (e.aura && t >= e.auraUntil) e.aura = null;
@@ -492,39 +658,75 @@ export function simulateCombat(
       }
     }
 
-    const onAlive = allies.some((a) => a.alive && a.zone === 'on');
     for (const a of allies) {
-      if (!a.alive) continue;
-      gainEnergy(a, ENERGY_PER_SECOND * DT);
-      a.skillTimer -= DT;
-      if (a.skillTimer <= 0 && frontTarget()) {
-        castSkill(a);
-        a.skillTimer = a.skillCd;
-      }
-      if (a.energy >= BURST_COST && frontTarget()) castBurst(a);
-      // Ataques normales: los On-Field, o los Off-Field si ya no queda nadie al frente.
-      if (a.zone === 'on' || !onAlive) {
-        a.attackTimer -= DT * (1 + a.atkSpeed);
-        if (a.attackTimer <= 0) {
-          const target = frontTarget();
-          if (target) {
-            a.normalCount++;
-            hit(a, target, 1, a.normalCount % 3 === 0 ? a.element : null, 'normal');
-            gainEnergy(a, ENERGY_PER_ATTACK);
+      a.stamina = Math.min(STAMINA_MAX, a.stamina + STAMINA_REGEN * DT);
+      if (a.imbue && t >= a.imbueUntil) a.imbue = null;
+      const kit = a.kit;
+
+      if (a.active && kit.skill && kit.skillCd) {
+        const cd = Math.max(1, kit.skillCd * a.skillCdMult - a.skillCdFlat);
+        const maxCharges = kit.skillCharges ?? 1;
+        if (a.skillCharges < maxCharges) {
+          a.skillTimer -= DT;
+          if (a.skillTimer <= 0) {
+            a.skillCharges++;
+            a.skillTimer = cd;
           }
-          a.attackTimer = 1;
+        }
+        if (a.skillCharges > 0 && t >= Number(a.flags.nextSkillUse ?? 0) && ctx.front()) {
+          kit.skill(ctx, a);
+          a.skillCharges--;
+          a.flags.nextSkillUse = t + 1;
         }
       }
+      if (a.active && kit.burst && (kit.burstCd || kit.burstOnce)) {
+        a.burstTimer -= DT;
+        if (a.burstTimer <= 0 && ctx.front()) {
+          kit.burst(ctx, a);
+          a.burstTimer = kit.burstOnce ? Infinity : kit.burstCd! * a.burstCdMult;
+        }
+      }
+
+      // Solo los On-Field atacan. Los Off-Field nunca atacan ni reciben golpes.
+      if (a.zone !== 'on') continue;
+      a.attackTimer -= DT * (1 + atkSpeedOf(a));
+      if (a.attackTimer > 0) continue;
+      a.attackTimer = 1;
+      const target = ctx.front();
+      if (!target) continue;
+      if (!firstAttackDone) {
+        firstAttackDone = true;
+        for (const fn of team.firstAttackHooks) fn();
+      }
+      a.normalCount++;
+      if (a.active && kit.charged === 'stamina') {
+        const free = t < Number(a.flags.freeChargedUntil ?? -1);
+        if (free || a.stamina >= CHARGED_COST) {
+          if (!free) a.stamina -= CHARGED_COST;
+          hit(a, target, 1.5, a.element, { kind: 'charged' });
+          continue;
+        }
+      }
+      if (a.active && kit.charged === 'neuvillette' && a.normalCount % 3 === 0) {
+        hit(a, target, 1.5, 'Hydro', { kind: 'charged' });
+        ctx.selfDamage(a, a.maxHp * 0.05);
+        const orbs = Number(a.flags.orbs ?? 0);
+        if (orbs >= 3 && a.hp < a.maxHp * 0.7) {
+          a.flags.orbs = orbs - 3;
+          heal(a, a.maxHp * 0.3);
+        }
+        continue;
+      }
+      const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
+      hit(a, target, 1, el, { kind: 'normal', apply: el ? a.normalCount % 3 === 0 : false });
     }
 
-    for (const s of summons) {
-      if (t > s.until || !s.owner.alive) continue;
-      s.timer -= DT;
-      if (s.timer <= 0) {
-        s.timer = 1;
-        s.ticks++;
-        const target = frontTarget();
-        if (target) hit(s.owner, target, 0.4, s.ticks % 2 === 1 ? s.owner.element : null, 'skill');
+    for (const tk of tickers) {
+      if (t > tk.until + 1e-9) continue;
+      tk.timer -= DT;
+      if (tk.timer <= 1e-9) {
+        tk.timer = tk.interval;
+        tk.fn();
       }
     }
 
@@ -533,9 +735,12 @@ export function simulateCombat(
       d.timer -= DT;
       if (d.timer <= 0) {
         d.timer = 1;
-        applyRaw(dotOwners.get(d)!, d.target, d.perSecond);
+        const bonus = d.burning && t < team.burningBonusUntil ? 2.5 : 1;
+        applyRaw(d.owner, d.target, d.perSecond * bonus);
       }
     }
+
+    for (const tn of taunts) if (!tn.ended && t >= tn.until) endTaunt(tn);
 
     const slow = t < slowUntil ? 1 - BOND_VALUES.boreas.slow : 1;
     for (const e of enemies) {
@@ -543,11 +748,17 @@ export function simulateCombat(
       e.attackTimer -= DT * slow;
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;
-      const front = allies.filter((a) => a.alive && a.zone === 'on');
-      const pool = front.length ? front : allies.filter((a) => a.alive);
-      if (!pool.length) break;
-      if (e.def.aoe) for (const a of pool) damageAlly(a, e.def.atk);
-      else damageAlly(pool[0], e.def.atk);
+      if (team.pyronadoOwner && t < team.pyronadoUntil) hit(team.pyronadoOwner, e, 1.25, 'Pyro', { kind: 'burst' });
+      const taunt = taunts.find((tn) => !tn.ended);
+      if (taunt) {
+        taunt.hp -= e.def.atk;
+        if (taunt.hp <= 0) endTaunt(taunt);
+        continue;
+      }
+      const front = onField();
+      if (!front.length) continue;
+      if (e.def.aoe) for (const a of front) damageAlly(a, e.def.atk, e);
+      else damageAlly(front[0], e.def.atk, e);
     }
 
     if (t >= nextFrame - 1e-9) {
@@ -564,10 +775,13 @@ export function simulateCombat(
     won,
     completion: won ? 1 : Math.min(1, dealt / totalMax),
     duration: Math.round(t * 10) / 10,
+    timeLimit,
+    revives,
     frames,
     events,
-    allyInfo: allies.map((a, i) => ({ key: a.key, charId: a.charId, name: a.name, element: a.element, zone: a.zone, tier: input[i].tier })),
+    allyInfo: allies.map((a, i) => ({ key: a.key, charId: a.charId, name: a.name, element: a.element, zone: a.zone, tier: input[i].tier, active: a.active })),
     enemyInfo: enemies.map((e) => ({ key: e.key, name: e.name, element: e.def.element, boss: !!e.def.boss, elite: !!e.def.elite })),
     damageByAlly,
+    rewards,
   };
 }

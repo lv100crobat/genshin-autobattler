@@ -15,7 +15,7 @@ export const ELEMENT_COLOR: Record<Element, string> = {
 
 export const RARITY_COLOR = ['', '#8a8f98', '#5fae6b', '#4a8fd6', '#a465d8', '#e0a53c'];
 
-const ROLE_LABEL = { dano: 'Daño', soporte: 'Soporte', offfield: 'Off-Field' } as const;
+export const ZONE_LABEL = (zones: string[]) => (zones.length > 1 ? 'On y Off-Field' : zones[0] === 'on' ? 'On-Field' : 'Off-Field');
 
 /** Imagen del personaje: usa assets/personajes/<id>.png si existe, si no una tarjeta provisional. */
 function Portrait({ id, element }: { id: string; element: Element }) {
@@ -46,6 +46,7 @@ export function Card({
   children,
   onClick,
   selected,
+  warning,
 }: {
   charId: string;
   tier?: Tier;
@@ -54,6 +55,7 @@ export function Card({
   children?: React.ReactNode;
   onClick?: () => void;
   selected?: boolean;
+  warning?: string;
 }) {
   const c = getChar(charId);
   return (
@@ -75,9 +77,10 @@ export function Card({
             <span className="element" style={{ color: ELEMENT_COLOR[c.element] }}>
               {c.element}
             </span>
-            <span>{ROLE_LABEL[c.role]}</span>
+            <span>{ZONE_LABEL(c.zones)}</span>
           </div>
         )}
+        {warning && <div className="zone-warning">{warning}</div>}
         {children}
       </div>
     </div>

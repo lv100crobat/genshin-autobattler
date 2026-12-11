@@ -20,8 +20,8 @@ export const BOND_VALUES = {
   hexerei: { hp: [0.1, 0.2, 0.3] },
   adeptus: {
     yanfei: { atk: [0.1, 0.2, 0.3, 0.4] },
-    ganyu: { burstDmg: [0.2, 0.3, 0.4, 0.6], skillCd: [2, 4, 6, 8] },
-    xiao: { atkSpeed: [0.1, 0.2, 0.3, 0.4] },
+    ganyu: { skillDmg: [0.2, 0.3, 0.4, 0.6], skillCd: [2, 4, 6, 8] },
+    xiao: { moveSpeed: [0.1, 0.2, 0.3, 0.4] },
     zhongli: { def: [0.1, 0.15, 0.2, 0.3] },
   } as Record<string, Record<string, number[]>>,
   mellizos: { enemyDmgTaken: [0.2] },
@@ -30,9 +30,9 @@ export const BOND_VALUES = {
     perMember: {
       chevreuse: { overloadDmg: 0.15 },
       clorinde: { normalDmg: 0.15 },
-      yelan: { energyRecharge: 0.2 },
+      yelan: { energyRecharge: 0.2 }, // sin energía en este combate: se convierte en menos enfriamiento
       kazuha: { swirlDmg: 0.15 },
-      jahoda: { em: 0.2 },
+      jahoda: { em: 20 },
       mona: { enemyDmgTaken: 0.1 },
       skirk: { critRate: 0.2 },
       trotamundos: { atkSpeed: 0.15 },

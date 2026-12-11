@@ -11,7 +11,10 @@ export interface CharacterDef {
   region: string;
   element: Element;
   role: Role;
+  /** Zonas donde puede usar sus habilidades. Fuera de ellas no usa habilidades. */
+  zones: Zone[];
   bonds: string[];
+  kit: { skill?: string; burst?: string; passive?: string };
 }
 
 /** Una copia (o fusión de copias) de un personaje que posee el jugador. */

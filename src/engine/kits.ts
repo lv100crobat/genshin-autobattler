@@ -1,0 +1,339 @@
+import type { Ally, CombatCtx } from './combat';
+import { charsOfRarity } from './data';
+import type { Element } from './types';
+
+/**
+ * Habilidades de cada personaje.
+ * Los porcentajes son del ataque del personaje (Neuvillette: de su vida máxima).
+ * Los textos que ve el jugador están en src/data/characters.json.
+ */
+export interface Kit {
+  skillCd?: number;
+  skillCharges?: number;
+  burstCd?: number;
+  /** Definitiva que se usa una sola vez por combate. */
+  burstOnce?: boolean;
+  charged?: 'stamina' | 'neuvillette';
+  onStart?(c: CombatCtx, a: Ally): void;
+  skill?(c: CombatCtx, a: Ally): void;
+  burst?(c: CombatCtx, a: Ally): void;
+  onDamaged?(c: CombatCtx, a: Ally): void;
+  /** Elemento de cada ataque normal (si el kit lo cambia). */
+  normalElement?(c: CombatCtx, a: Ally): Element | null;
+}
+
+const imbue = (c: CombatCtx, a: Ally, el: Element, duration: number) => {
+  a.imbue = el;
+  a.imbueUntil = c.t + duration;
+};
+
+const teamElements = (c: CombatCtx) => new Set(c.allies.map((x) => x.element));
+const onlyElements = (c: CombatCtx, allowed: Element[]) => [...teamElements(c)].every((e) => allowed.includes(e));
+
+const POTIONS = ['Velocidad', 'Ataque', 'Defensa', 'Vida'] as const;
+
+export const KITS: Record<string, Kit> = {
+  amber: {
+    skillCd: 10,
+    burstCd: 15,
+    skill(c, a) {
+      c.log('Amber invoca a Baron Bunny');
+      c.taunt('Baron Bunny', a.maxHp * 0.3, 8, () => {
+        c.log('Baron Bunny explota');
+        c.aoe(a, 1.75, 'Pyro', { kind: 'skill' });
+      });
+    },
+    burst(c, a) {
+      c.log('Amber: lluvia de flechas');
+      c.aoe(a, 1.25, 'Pyro', { kind: 'burst' });
+    },
+  },
+
+  yanfei: {
+    skillCd: 12,
+    burstCd: 20,
+    charged: 'stamina',
+    skill(c, a) {
+      c.hit(a, c.front(), 0.95, 'Pyro', { kind: 'skill' });
+      a.shield = Math.max(a.shield, a.atk);
+    },
+    burst(c, a) {
+      a.flags.freeChargedUntil = c.t + 10;
+      c.log('Yanfei: ataques cargados sin stamina');
+    },
+  },
+
+  xiangling: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.every(a, 2, 8, () => c.hit(a, c.front(), 0.75, 'Pyro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.team.pyronadoOwner = a;
+      c.team.pyronadoUntil = c.t + 10;
+      c.log('Xiangling: Pyronado');
+    },
+  },
+
+  chevreuse: {
+    skillCd: 16,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Pyro', { kind: 'skill' });
+      if (onlyElements(c, ['Pyro', 'Electro'])) {
+        c.every(a, 4, 12, () => {
+          for (const x of c.allies) c.heal(x, a.atk * 1.25);
+        });
+      }
+    },
+    burst(c, a) {
+      c.aoe(a, 0.85, 'Pyro', { kind: 'burst' });
+      c.team.overloadBonusUntil = c.t + 10;
+    },
+  },
+
+  clorinde: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      a.buffs.push({ stat: 'atkSpeed', value: 0.1, until: c.t + 10 });
+      c.selfDamage(a, a.maxHp * 0.04);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.25, 'Electro', { kind: 'burst' });
+    },
+  },
+
+  fischl: {
+    skillCd: 15,
+    skill(c, a) {
+      c.every(a, 3, 10, () => c.hit(a, c.front(), 1, 'Electro', { kind: 'skill' }));
+    },
+  },
+
+  jean: {
+    skillCd: 8,
+    burstCd: 25,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Anemo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.log('Jean crea un campo de viento');
+      c.every(
+        a,
+        3.5,
+        10,
+        () => {
+          for (const x of c.allies) c.heal(x, a.maxHp * 0.1);
+          c.aoe(a, 0.5, 'Anemo', { kind: 'burst' });
+        },
+        0.1,
+      );
+    },
+  },
+
+  lynette: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 0.75, 'Anemo', { kind: 'skill' });
+      imbue(c, a, 'Anemo', 10);
+    },
+    burst(c, a) {
+      c.log('Lynette lanza su sombrero sorpresa');
+      c.taunt('Sombrero', Infinity, 8);
+      c.every(a, 2, 8, () => c.hit(a, c.random(), 1.25, 'Anemo', { kind: 'burst' }));
+    },
+  },
+
+  navia: {
+    skillCd: 10,
+    burstCd: 20,
+    skill(c, a) {
+      const crystals = c.team.crystals;
+      c.hit(a, c.front(), 0.8 + 0.05 * crystals, 'Geo', { kind: 'skill' });
+      c.team.crystals = 0;
+    },
+    burst(c, a) {
+      c.every(a, 3, 10, () => {
+        c.hit(a, c.random(), 0.5, 'Geo', { kind: 'burst' });
+        c.team.crystals = Math.min(6, c.team.crystals + 1);
+      });
+    },
+  },
+
+  ganyu: {
+    skillCd: 12,
+    skill(c, a) {
+      c.aoe(a, 1.2, 'Cryo', { kind: 'skill' });
+    },
+  },
+
+  hutao: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.selfDamage(a, a.hp * 0.2);
+      imbue(c, a, 'Pyro', 8);
+      a.flags.paramitaUntil = c.t + 8;
+    },
+    burst(c, a) {
+      c.aoe(a, 1.25, 'Pyro', { kind: 'burst' });
+      c.heal(a, a.maxHp * 0.4);
+    },
+  },
+
+  escoffier: {
+    skillCd: 30,
+    skill(c, a) {
+      const count = Math.min(4, c.allies.filter((x) => x.element === 'Cryo' || x.element === 'Hydro').length);
+      const shred = [0, 0.1, 0.2, 0.3, 0.6][count];
+      c.every(a, 4, 20, () => {
+        const target = c.random();
+        if (!target) return;
+        c.hit(a, target, 0.6, 'Cryo', { kind: 'skill' });
+        target.resShred = shred;
+        target.resShredUntil = c.t + 8;
+      });
+    },
+  },
+
+  emilie: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      for (const e of c.enemies) c.aura(a, e, 'Dendro');
+      c.team.emBuff = 120;
+      c.team.emBuffUntil = c.t + 15;
+    },
+    burst(c, a) {
+      const interval = onlyElements(c, ['Pyro', 'Dendro']) ? 2.5 : 5;
+      c.every(a, interval, 15, () => c.hit(a, c.random(), 0.7, 'Dendro', { kind: 'burst' }));
+      c.team.burningBonusUntil = c.t + 15;
+    },
+  },
+
+  klee: {
+    onStart(c, a) {
+      c.every(a, 2, 999, () => c.hit(a, c.front(), 0.2, 'Pyro', { kind: 'skill' }));
+    },
+    onDamaged(c, a) {
+      if (a.flags.alice || a.hp > a.maxHp * 0.4) return;
+      a.flags.alice = true;
+      const target = a.lastAttacker?.alive ? a.lastAttacker : c.front();
+      c.log('¡Alice viene al rescate de Klee!');
+      c.hit(a, target, 3, 'Pyro', { kind: 'passive', quarterVsElite: true });
+    },
+  },
+
+  albedo: {
+    burstCd: 25,
+    onStart(c, a) {
+      for (const x of c.allies) x.shield += a.def * 1.5;
+      const potion = POTIONS[c.rng.int(POTIONS.length)];
+      if (potion === 'Velocidad') a.buffs.push({ stat: 'atkSpeed', value: 0.2, until: Infinity });
+      if (potion === 'Ataque') a.atk *= 1.2;
+      if (potion === 'Defensa') a.def *= 1.1;
+      if (potion === 'Vida') a.flags.lifePotion = true;
+      c.log(`Albedo toma una poción de ${potion}`);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.25, 'Geo', { kind: 'burst' });
+      c.every(a, 4, 16, () => c.aoe(a, 0.25, 'Geo', { kind: 'burst' }));
+    },
+  },
+
+  shenhe: {
+    skillCd: 15,
+    skill(c, a) {
+      c.team.cryoOnFieldBonusUntil = c.t + 9;
+      c.every(a, 3, 9, () => c.aoe(a, 0.8, 'Cryo', { kind: 'skill' }), 0.1);
+    },
+  },
+
+  yelan: {
+    onStart(c, a) {
+      c.team.firstAttackHooks.push(() => {
+        c.log('Yelan activa el Dado Clarividente');
+        c.hit(a, c.front(), 0.8, 'Hydro', { kind: 'skill' });
+        const roll = 2 + c.rng.int(6) + c.rng.int(6);
+        if (roll < 4) c.rewards.mora += 1;
+        else if (roll < 8) c.rewards.mora += 2;
+        else if (roll < 12) c.rewards.refreshes += 2;
+        else {
+          const options = charsOfRarity(3).filter((ch) => ch.region === 'Liyue');
+          c.rewards.units.push(options[c.rng.int(options.length)].id);
+        }
+        c.log(`Yelan saca ${roll} en los dados`);
+      });
+    },
+  },
+
+  neuvillette: {
+    skillCd: 15,
+    burstCd: 25,
+    charged: 'neuvillette',
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Hydro', { kind: 'skill' });
+      a.flags.orbs = Math.min(9, Number(a.flags.orbs ?? 0) + 6);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.25, 'Hydro', { kind: 'burst' });
+      a.flags.orbs = Math.min(9, Number(a.flags.orbs ?? 0) + 9);
+    },
+  },
+
+  varka: {
+    burstCd: 30,
+    onStart(c, a) {
+      const front = c.allies.filter((x) => x.zone === 'on');
+      const second = front[1];
+      if (front[0] === a && second && ['Hydro', 'Cryo', 'Pyro'].includes(second.element)) {
+        a.flags.secondSword = second.element;
+        c.log(`Varka imbuye su segunda espada con ${second.element}`);
+      }
+    },
+    normalElement(_c, a) {
+      const second = a.flags.secondSword as Element | undefined;
+      return second && a.normalCount % 2 === 0 ? second : 'Anemo';
+    },
+    burst(c, a) {
+      c.aoe(a, 1.5, 'Anemo', { kind: 'burst' });
+      const second = a.flags.secondSword as Element | undefined;
+      if (second) c.aoe(a, 1, second, { kind: 'burst' });
+    },
+  },
+
+  xiao: {
+    skillCd: 10,
+    skillCharges: 2,
+    burstOnce: true,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.25, 'Anemo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.log('Xiao activa el Azote de Todos los Males');
+      imbue(c, a, 'Anemo', 15);
+      a.buffs.push({ stat: 'atkSpeed', value: 0.3 * (1 + a.moveSpeed), until: c.t + 15 });
+      if (!a.adeptusChosen) c.every(a, 1, 15, () => c.selfDamage(a, a.maxHp * 0.05));
+    },
+  },
+
+  lyney: {
+    skillCd: 8,
+    burstCd: 20,
+    charged: 'stamina',
+    skill(c, a) {
+      c.hit(a, c.front(), 1.1, 'Pyro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      const target = c.front();
+      c.aoe(a, 1.25, 'Pyro', { kind: 'burst' });
+      if (target?.alive) {
+        const mark = c.team.lyneyMark;
+        c.team.lyneyMark = mark && mark.target === target ? { target, stacks: Math.min(4, mark.stacks + 1) } : { target, stacks: 1 };
+      }
+    },
+  },
+};

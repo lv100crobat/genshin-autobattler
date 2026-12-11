@@ -8,8 +8,9 @@ Autobattler de navegador inspirado en Genshin Impact: armas tu equipo en una tie
 
 - 3 Planos × 6 nodos (Recompensa, Combate, Élite y Jefe) con el mapa del documento de diseño.
 - 21 personajes de Mondstadt, Liyue y Fontaine.
-- Tienda, economía (interés, rachas, venta), experiencia y niveles, Tiers (×1,7 / ×2,8; 5★ con 2 copias).
-- Campo On-Field / Off-Field.
+- Tienda, economía (interés, rachas, venta), experiencia y niveles (2 / 12 / 40 / 52 / 72 XP), Tiers (×1,7 / ×2,8; 3 copias por Tier, 9 para Tier 3).
+- Campo On-Field / Off-Field: los On-Field atacan y, si caen, reviven con 70% de vida a cambio de 15 s de combate; los Off-Field no atacan ni reciben daño. Cada personaje usa sus habilidades solo en su zona.
+- Habilidades, definitivas y pasivas propias de cada personaje (`src/engine/kits.ts`).
 - Lazos: Mondstadt, Liyue, Fontaine, Caballeros de Favonius, Hexerei, Adeptus, Mellizos Mágicos, Errante, Caballero de Boreas e Iudex.
 - Combate automático con 11 reacciones elementales.
 - La partida se guarda en el navegador.
@@ -46,6 +47,7 @@ Pon una imagen por personaje en `public/assets/personajes/`, con el nombre que i
 | `src/engine/bonds.ts` | Lazos y sus valores |
 | `src/engine/enemies.ts` | Enemigos y qué aparece en cada nodo |
 | `src/engine/combat.ts` | Simulación del combate automático y reacciones |
+| `src/engine/kits.ts` | Habilidades, definitivas y pasivas de cada personaje |
 | `src/engine/game.ts` | Reglas de la partida: tienda, compras, fusiones, nodos y recompensas |
 | `src/engine/bot.ts` | Jugador automático para probar el balance |
 | `src/ui/` | Interfaz en React |
@@ -60,4 +62,4 @@ npm test                                   # pruebas automáticas
 npx vite-node scripts/balance-report.ts 300  # informe de 300 partidas del jugador automático
 ```
 
-El informe muestra, nodo por nodo, cuántas veces gana un jugador promedio y cuánto llena la barra. Con los valores actuales, el jugador automático pasa el Plano 1 siempre y gana la partida completa cerca de un tercio de las veces.
+El informe muestra, nodo por nodo, cuántas veces gana un jugador promedio y cuánto llena la barra. Con los valores actuales, el jugador automático pasa el Plano 1 casi siempre y gana la partida completa entre un 35% y un 50% de las veces; el Plano 3 es el más difícil.

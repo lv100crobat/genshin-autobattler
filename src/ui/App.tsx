@@ -171,12 +171,23 @@ export function App() {
             </div>
             {(['on', 'off'] as const).map((zone) => (
               <div key={zone} className="zone">
-                <h3>{zone === 'on' ? 'On-Field (al frente, atacan y reciben golpes)' : 'Off-Field (atrás, solo usan habilidades)'}</h3>
+                <h3>
+                  {zone === 'on'
+                    ? 'On-Field: atacan y reciben golpes. No caen: al llegar a 0 reviven con 70% de vida y el combate pierde 15 s. El primero va al frente.'
+                    : 'Off-Field: no atacan ni reciben daño; solo usan sus habilidades.'}
+                </h3>
                 <div className="cards">
                   {state.field
                     .filter((f) => f.zone === zone)
                     .map((f) => (
-                      <Card key={f.uid} charId={state.units[f.uid].charId} tier={state.units[f.uid].tier} selected={sel === f.uid} onClick={() => setSelected(f.uid)} />
+                      <Card
+                        key={f.uid}
+                        charId={state.units[f.uid].charId}
+                        tier={state.units[f.uid].tier}
+                        selected={sel === f.uid}
+                        onClick={() => setSelected(f.uid)}
+                        warning={getChar(state.units[f.uid].charId).zones.includes(f.zone) ? undefined : 'Sin habilidades aquí'}
+                      />
                     ))}
                   {!state.field.some((f) => f.zone === zone) && <div className="hint">Vacío</div>}
                 </div>
@@ -207,6 +218,7 @@ export function App() {
                     <button onClick={() => act(G.setZone(state, sel, state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'off' : 'on'))}>
                       Pasar a {state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'Off-Field' : 'On-Field'}
                     </button>
+                    {state.field.find((f) => f.uid === sel)!.zone === 'on' && <button onClick={() => act(G.moveToFront(state, sel))}>Poner primero</button>}
                     <button onClick={() => act(G.moveToBench(state, sel))}>A la banca</button>
                   </>
                 ) : (
@@ -226,6 +238,7 @@ export function App() {
                 </button>
                 <button onClick={() => setSelected(null)}>Cerrar</button>
               </div>
+              <KitInfo charId={state.units[sel].charId} />
             </section>
           )}
         </main>
@@ -286,6 +299,32 @@ export function App() {
   );
 }
 
+function KitInfo({ charId }: { charId: string }) {
+  const c = getChar(charId);
+  return (
+    <ul className="kit">
+      <li>
+        <b>Usa habilidades en:</b> {c.zones.length > 1 ? 'On-Field y Off-Field' : c.zones[0] === 'on' ? 'On-Field' : 'Off-Field'}
+      </li>
+      {c.kit.skill && (
+        <li>
+          <b>Habilidad:</b> {c.kit.skill}
+        </li>
+      )}
+      {c.kit.burst && (
+        <li>
+          <b>Definitiva:</b> {c.kit.burst}
+        </li>
+      )}
+      {c.kit.passive && (
+        <li>
+          <b>Pasiva:</b> {c.kit.passive}
+        </li>
+      )}
+    </ul>
+  );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
@@ -342,8 +381,9 @@ function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
         <h1>Genshin Autobattler</h1>
         <p>Arma tu equipo en la tienda, activa lazos y supera los 3 Planos. El combate es automático.</p>
         <ul className="rules">
-          <li>Compra personajes con Mora. 3 copias iguales suben de Tier (2 copias para los 5★).</li>
-          <li>On-Field: van al frente y atacan. Off-Field: se quedan atrás y solo usan habilidades.</li>
+          <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
+          <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde 15 s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
+          <li>Cada personaje usa sus habilidades solo en su zona (toca una carta para ver su kit).</li>
           <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>
         </ul>
         <button className="primary" onClick={onStart}>

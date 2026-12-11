@@ -35,7 +35,9 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
     <div className="combat">
       <div className="combat-head">
         <h2>Combate {label}</h2>
-        <span>{frame.t.toFixed(1)} s</span>
+        <span>
+          {frame.t.toFixed(1)} s / {frame.timeLimit} s{result.revives > 0 && frame.timeLimit < result.frames[0].timeLimit ? ' (tiempo reducido por revivir)' : ''}
+        </span>
       </div>
       <div className="completion">
         <span>Barra de completación</span>
@@ -52,9 +54,20 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
               <div key={a.key} className={`fighter${f.hp <= 0 ? ' dead' : ''}`}>
                 <Card charId={a.charId} tier={a.tier} compact />
                 <div className="fighter-bars">
-                  <span className="zone-tag">{a.zone === 'on' ? 'On-Field' : 'Off-Field'}</span>
-                  <Bar value={f.hp} max={f.maxHp} color="#5fae6b" shield={f.shield} />
-                  <Bar value={f.energy} max={100} color={ELEMENT_COLOR[a.element]} />
+                  <span className="zone-tag">
+                    {a.zone === 'on' ? 'On-Field' : 'Off-Field'}
+                    {!a.active && ' · sin habilidades en esta zona'}
+                  </span>
+                  {a.zone === 'on' && <Bar value={f.hp} max={f.maxHp} color="#5fae6b" shield={f.shield} />}
+                  {a.active && (
+                    <>
+                      <span className="zone-tag">Habilidad / definitiva</span>
+                      <div className="cd-row">
+                        <Bar value={f.skill} max={1} color={ELEMENT_COLOR[a.element]} />
+                        <Bar value={f.burst} max={1} color="#e0b33c" />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             );

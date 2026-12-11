@@ -48,7 +48,8 @@ select { margin-top: 6px; background: var(--panel-2); color: var(--text); border
 .hint { color: var(--muted); font-size: 0.85rem; padding: 10px; }
 .small { font-size: 0.78rem; color: var(--muted); }
 .note { color: #c9a24a; }
-.selection { position: sticky; bottom: 8px; border: 1px solid var(--gold); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.selection { position: sticky; bottom: 8px; border: 1px solid var(--gold); }
+.selection > .row { margin-top: 6px; }
 
 .cards { display: flex; flex-wrap: wrap; gap: 8px; }
 .card { width: 128px; background: var(--panel-2); border: 2px solid; border-radius: 8px; overflow: hidden; user-select: none; }
@@ -103,3 +104,7 @@ select { margin-top: 6px; background: var(--panel-2); color: var(--text); border
 .end { margin: 40px auto; text-align: center; }
 .rules { text-align: left; color: var(--muted); }
 footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: center; line-height: 1.5; }
+.cd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.zone-warning { color: #e8a13c; font-size: 0.72rem; }
+.kit { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; padding-left: 18px; }
+.kit b { color: var(--text); font-weight: 600; }

@@ -288,6 +288,15 @@ export function setZone(state: GameState, uid: number, zone: Zone): Result {
   return ok(s);
 }
 
+/** Pone a un personaje On-Field al frente (primero en el orden). */
+export function moveToFront(state: GameState, uid: number): Result {
+  const s = clone(state);
+  const slot = s.field.find((f) => f.uid === uid);
+  if (!slot) return fail('Esa unidad no está en el campo.');
+  s.field = [slot, ...s.field.filter((f) => f.uid !== uid)];
+  return ok(s);
+}
+
 export function setAdeptusChoice(state: GameState, charId: string | null): Result {
   const s = clone(state);
   s.adeptusChoice = charId;
@@ -373,6 +382,24 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
       } else {
         const value = COST[getChar(id).rarity];
         breakdown.push({ label: `Recompensa (banca llena): ${getChar(id).name}`, amount: value });
+      }
+    }
+  }
+
+  // Dado Clarividente de Yelan.
+  const rw = result.rewards;
+  if (rw) {
+    if (rw.mora) breakdown.push({ label: 'Dado de Yelan', amount: rw.mora });
+    if (rw.refreshes) {
+      s.freeRefreshes = Math.min(MAX_FREE_REFRESHES, s.freeRefreshes + rw.refreshes);
+      extra.push(`Dado de Yelan: ${rw.refreshes} refrescadas gratis`);
+    }
+    for (const id of rw.units) {
+      if (s.pool[id] > 0 && (s.bench.length < BENCH_SIZE || wouldMerge(s, id))) {
+        s.pool[id]--;
+        addUnit(s, id);
+        extra.push(`Dado de Yelan: ${getChar(id).name}`);
+        extra.push(...mergeAll(s));
       }
     }
   }

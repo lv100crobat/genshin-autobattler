@@ -9,8 +9,11 @@ export const START_HP = 100;
 export const START_MORA = 5;
 
 // --- Progresión ---
-/** XP para pasar del nivel N al N+1 (índice 0 = nivel 1). */
-export const XP_TO_LEVEL = [2, 6, 10, 16, 24];
+/**
+ * XP para pasar del nivel N al N+1 (índice 0 = de nivel 1 a 2).
+ * Se empieza en nivel 1 con 0 XP. Para llegar a nivel 3 hacen falta 12, a nivel 4 40, a nivel 5 52 y a nivel 6 72.
+ */
+export const XP_TO_LEVEL = [2, 12, 40, 52, 72];
 export const MAX_LEVEL = 6;
 export const XP_PER_NODE = 2;
 export const XP_BUY_AMOUNT = 4;
@@ -36,7 +39,8 @@ export const POOL_COPIES: Record<Rarity, number> = { 1: 18, 2: 15, 3: 12, 4: 10,
 export const COST: Record<Rarity, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 
 // --- Tiers ---
-export const COPIES_TO_MERGE = (rarity: Rarity) => (rarity === 5 ? 2 : 3);
+/** Copias iguales para subir un Tier. Tier 3 = 9 copias en total, para todas las rarezas. */
+export const COPIES_TO_MERGE = (_rarity: Rarity) => 3;
 export const TIER_MULT: Record<Tier, number> = { 1: 1, 2: 1.7, 3: 2.8 };
 
 // --- Economía por nodo ---
@@ -54,8 +58,8 @@ export const MAP: NodeType[][] = [
 ];
 export const PLANE_INFLATION = [1.3, 1.7, 2.2];
 /** Ajuste extra de balance sobre las estadísticas de los enemigos (vida, ataque) por Plano. */
-export const ENEMY_HP_TUNING = [1.3,1.6,1.9];
-export const ENEMY_ATK_TUNING = [1.4,1.6,1.9];
+export const ENEMY_HP_TUNING = [1,1.05,1];
+export const ENEMY_ATK_TUNING = [0.9,0.85,0.8];
 export const NODE_TIME: Record<NodeType, number> = { recompensa: 60, combate: 60, elite: 120, jefe: 150 };
 /** Rarezas que puede dar un nodo de Recompensa en cada Plano. */
 export const REWARD_RARITIES: Rarity[][] = [[1, 2], [2, 3], [3, 4]];
@@ -81,12 +85,17 @@ export const ROLE_MODS: Record<Role, { hp: number; atk: number }> = {
 export const BASE_CRIT_RATE = 0.05;
 export const BASE_CRIT_DMG = 0.5;
 
-// --- Habilidades por rol ---
-export const SKILL_CD: Record<Role, number> = { dano: 6, soporte: 10, offfield: 12 };
-export const ENERGY_PER_ATTACK = 5;
-export const ENERGY_PER_SKILL = 15;
-export const ENERGY_PER_SECOND = 2;
-export const BURST_COST = 100;
+// --- Combate ---
+/** Un aliado On-Field que llega a 0 de vida revive con esta fracción de vida... */
+export const REVIVE_HP = 0.7;
+/** ...y el combate pierde estos segundos. */
+export const REVIVE_TIME_PENALTY = 15;
+/** Stamina para ataques cargados (Yanfei, Lyney). */
+export const STAMINA_MAX = 100;
+export const STAMINA_REGEN = 10;
+export const CHARGED_COST = 50;
+/** Neuvillette: su "ataque" es esta fracción de su vida máxima. */
+export const NEUVILLETTE_HP_SCALING = 0.12;
 
 /** Contra élites y jefes, los efectos de % de vida máxima hacen esta fracción. */
 export const PERCENT_HP_VS_ELITE = 0.25;

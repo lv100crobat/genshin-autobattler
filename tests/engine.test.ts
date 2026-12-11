@@ -50,15 +50,25 @@ describe('tienda y Tiers', () => {
     const r = sell(s, t2.uid);
     expect(r.ok && r.state.mora).toBe(before + 3);
   });
-  it('los 5★ suben de Tier con 2 copias', () => {
-    let s = giveShop(newGame(2), ['xiao', 'xiao', null as unknown as string, null as unknown as string, null as unknown as string]);
-    for (const slot of [0, 1]) s = (buy(s, slot) as { state: GameState }).state;
-    expect(Object.values(s.units).some((u) => u.charId === 'xiao' && u.tier === 2)).toBe(true);
+  it('los 5★ también necesitan 3 copias por Tier (9 para Tier 3)', () => {
+    let s = giveShop(newGame(2), ['xiao', 'xiao', 'xiao', null as unknown as string, null as unknown as string]);
+    s = (buy(s, 0) as { state: GameState }).state;
+    s = (buy(s, 1) as { state: GameState }).state;
+    expect(Object.values(s.units).some((u) => u.charId === 'xiao' && u.tier === 2)).toBe(false);
+    s = (buy(s, 2) as { state: GameState }).state;
+    const t2 = Object.values(s.units).find((u) => u.charId === 'xiao' && u.tier === 2)!;
+    expect(copiesIn(t2)).toBe(3);
+    expect(copiesIn({ ...t2, tier: 3 })).toBe(9);
   });
-  it('comprar XP sube de nivel con la curva 2 / 6 / 10 / 16 / 24', () => {
-    let s = { ...newGame(3), mora: 100 };
+  it('empieza en nivel 1 con 0 XP y sigue la curva 2 / 12 / 40 / 52 / 72', () => {
+    let s = { ...newGame(3), mora: 200 };
+    expect(s.level).toBe(1);
+    expect(s.xp).toBe(0);
     s = (buyXp(s) as { state: GameState }).state; // 4 XP: nivel 2 con 2 sobrantes
     expect(s.level).toBe(2);
+    expect(s.xp).toBe(2);
+    for (let i = 0; i < 3; i++) s = (buyXp(s) as { state: GameState }).state; // 14 XP: nivel 3 con 2 sobrantes
+    expect(s.level).toBe(3);
     expect(s.xp).toBe(2);
   });
 });
@@ -85,9 +95,22 @@ describe('combate', () => {
     const r = simulateCombat(team, encounterFor(2), 60, 5);
     expect(r.events.some((e) => e.text.includes('Sobrecarga'))).toBe(true);
   });
+  it('los On-Field no mueren: reviven con 70% y el combate pierde 15 s', () => {
+    const team = [{ charId: 'amber', tier: 1 as const, zone: 'on' as const }];
+    const r = simulateCombat(team, encounterFor(17), 150, 7);
+    expect(r.revives).toBeGreaterThan(0);
+    expect(r.timeLimit).toBe(150 - 15 * r.revives);
+    expect(r.frames.every((f) => f.allies.every((a) => a.hp > 0))).toBe(true);
+  });
+  it('fuera de su zona un personaje no usa habilidades', () => {
+    const off = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'fischl', tier: 1, zone: 'on' }], encounterFor(2), 60, 3);
+    expect(off.allyInfo[1].active).toBe(false);
+    const on = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'fischl', tier: 1, zone: 'off' }], encounterFor(2), 60, 3);
+    expect(on.allyInfo[1].active).toBe(true);
+  });
   it('perder aplica el daño de la barra más el castigo del Plano', () => {
     const s = { ...newGame(9), node: 2 };
-    const out = resolveNode(s, { won: false, completion: 0.55, duration: 60, frames: [], events: [], allyInfo: [], enemyInfo: [], damageByAlly: {} });
+    const out = resolveNode(s, { won: false, completion: 0.55, duration: 60, timeLimit: 60, revives: 0, frames: [], events: [], allyInfo: [], enemyInfo: [], damageByAlly: {}, rewards: { mora: 0, refreshes: 0, units: [] } });
     // 40% sin completar = 4 × 2 = 8, más 5 del Plano 1.
     expect(out.lastOutcome!.damageTaken).toBe(13);
     expect(out.hp).toBe(87);
