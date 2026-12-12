@@ -70,9 +70,11 @@ export const KITS: Record<string, Kit> = {
       c.every(a, 2, 8, () => c.hit(a, c.front(), 0.75, 'Pyro', { kind: 'skill' }));
     },
     burst(c, a) {
+      const first = c.allies.find((x) => x.zone === 'on') ?? null;
       c.team.pyronadoOwner = a;
+      c.team.pyronadoTarget = first;
       c.team.pyronadoUntil = c.t + 10;
-      c.log('Xiangling: Pyronado');
+      if (first) c.log(`Xiangling: el Pyronado rodea a ${first.name}`);
     },
   },
 
@@ -164,7 +166,7 @@ export const KITS: Record<string, Kit> = {
   },
 
   ganyu: {
-    skillCd: 12,
+    skillCd: 20,
     skill(c, a) {
       c.aoe(a, 1.2, 'Cryo', { kind: 'skill' });
     },

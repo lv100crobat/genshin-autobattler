@@ -11,9 +11,9 @@ export const START_MORA = 5;
 // --- Progresión ---
 /**
  * XP para pasar del nivel N al N+1 (índice 0 = de nivel 1 a 2).
- * Se empieza en nivel 1 con 0 XP. Para llegar a nivel 3 hacen falta 12, a nivel 4 40, a nivel 5 52 y a nivel 6 72.
+ * Se empieza en nivel 1 con 0 XP. Para llegar a nivel 2 hacen falta 4, a nivel 3 hacen falta 12, a nivel 4 40, a nivel 5 52 y a nivel 6 72.
  */
-export const XP_TO_LEVEL = [2, 12, 40, 52, 72];
+export const XP_TO_LEVEL = [4, 12, 40, 52, 72];
 export const MAX_LEVEL = 6;
 export const XP_PER_NODE = 2;
 export const XP_BUY_AMOUNT = 4;
@@ -57,6 +57,10 @@ export const MAP: NodeType[][] = [
   ['combate', 'combate', 'combate', 'elite', 'recompensa', 'jefe'],
 ];
 export const PLANE_INFLATION = [1.3, 1.7, 2.2];
+/** Locura: en los Planos 2 y 3, este número de nodos al azar por Plano (nunca de Recompensa)... */
+export const MADNESS_NODES_PER_PLANE = 2;
+/** ...tienen +175% de vida y ataque. */
+export const MADNESS_MULT = 2.75;
 /** Ajuste extra de balance sobre las estadísticas de los enemigos (vida, ataque) por Plano. */
 export const ENEMY_HP_TUNING = [1,1.05,1];
 export const ENEMY_ATK_TUNING = [0.9,0.85,0.8];

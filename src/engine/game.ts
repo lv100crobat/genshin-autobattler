@@ -6,6 +6,8 @@ import {
   DAMAGE_PER_10_PERCENT,
   FIELD_SIZE,
   INTEREST,
+  MADNESS_NODES_PER_PLANE,
+  MAP,
   LOSS_PENALTY,
   LOSS_STREAK_BONUS,
   MAX_FREE_REFRESHES,
@@ -88,9 +90,19 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     winStreak: 0,
     lossStreak: 0,
     adeptusChoice: null,
+    madness: [],
     lastOutcome: null,
     log: ['¡Comienza la partida! Recibes 5 Mora y un personaje de 1★.'],
   };
+  // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
+  s.madness = withRng(s, (rng) => {
+    const out: number[] = [];
+    for (const plane of [1, 2]) {
+      const options = MAP[plane].map((type, i) => ({ type, node: plane * 6 + i })).filter((n) => n.type !== 'recompensa');
+      for (let k = 0; k < MADNESS_NODES_PER_PLANE && options.length; k++) out.push(options.splice(rng.int(options.length), 1)[0].node);
+    }
+    return out.sort((a, b) => a - b);
+  });
   // Personaje gratis de 1★: va directo al campo.
   const free = withRng(s, (rng) => rng.pick(charsOfRarity(1)).id);
   const uid = addUnit(s, free);
@@ -316,7 +328,11 @@ export function runCombat(s: GameState): CombatResult {
   const info = nodeInfo(s.node);
   const allies = s.field.map((f) => ({ charId: s.units[f.uid].charId, tier: s.units[f.uid].tier, zone: f.zone }));
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
-  return simulateCombat(allies, encounterFor(s.node), NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus);
+  return simulateCombat(allies, encounterFor(s.node, isMadness(s)), NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus);
+}
+
+export function isMadness(s: GameState, node: number = s.node): boolean {
+  return (s.madness ?? []).includes(node);
 }
 
 function defaultAdeptus(s: GameState): string | null {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BOND_BY_ID, bondMembers } from '../engine/bonds';
 import type { CombatResult } from '../engine/combat';
-import { BENCH_SIZE, MAP, REFRESH_COST, XP_BUY_COST } from '../engine/config';
+import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, ROLE_MODS, XP_BUY_COST } from '../engine/config';
 import { getChar } from '../engine/data';
 import { nodeInfo } from '../engine/enemies';
 import * as G from '../engine/game';
@@ -35,6 +35,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [combat, setCombat] = useState<CombatResult | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   useEffect(() => save(state), [state]);
   useEffect(() => {
@@ -83,7 +84,7 @@ export function App() {
       <Shell>
         <CombatView
           result={combat}
-          label={info.label}
+          label={`${info.label}${G.isMadness(state) ? ' · Locura' : ''}`}
           onDone={() => {
             setState(G.resolveNode(state, combat));
             setCombat(null);
@@ -133,8 +134,9 @@ export function App() {
   return (
     <Shell>
       <Header state={state} />
-      <MapStrip node={state.node} />
+      <MapStrip node={state.node} madness={state.madness ?? []} />
       {error && <div className="toast">{error}</div>}
+      {detail && <DetailModal charId={detail} onClose={() => setDetail(null)} />}
 
       <div className="layout">
         <main>
@@ -152,7 +154,17 @@ export function App() {
             <div className="cards">
               {state.shop.map((id, slot) =>
                 id ? (
-                  <Card key={slot} charId={id} showCost onClick={() => act(G.buy(state, slot))} />
+                  <Card key={slot} charId={id} showCost onClick={() => act(G.buy(state, slot))}>
+                    <button
+                      className="details-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetail(id);
+                      }}
+                    >
+                      Detalles
+                    </button>
+                  </Card>
                 ) : (
                   <div key={slot} className="card empty">Vendido</div>
                 ),
@@ -167,6 +179,7 @@ export function App() {
               </h2>
               <button className="primary" disabled={!!fightBlock} title={fightBlock ?? ''} onClick={() => setCombat(G.runCombat(state))}>
                 ⚔ Combatir: {NODE_LABEL[info.type]} {info.label}
+                {G.isMadness(state) && ' · Locura (+175% vida y ataque)'}
               </button>
             </div>
             {(['on', 'off'] as const).map((zone) => (
@@ -299,6 +312,37 @@ export function App() {
   );
 }
 
+function DetailModal({ charId, onClose }: { charId: string; onClose: () => void }) {
+  const c = getChar(charId);
+  const base = BASE_STATS[c.rarity];
+  const role = ROLE_MODS[c.role];
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <Card charId={charId} showCost />
+          <div>
+            <h2>{c.name}</h2>
+            <p className="small">
+              {c.rarity}★ · {c.region} · {c.element}
+            </p>
+            <p className="small">
+              Tier 1: {Math.round(base.hp * role.hp)} de vida · {Math.round(base.atk * role.atk)} de ataque · {base.def} de defensa
+            </p>
+            <p className="small">
+              <b>Lazos:</b> {c.bonds.map((b) => BOND_BY_ID[b]?.name ?? b).join(', ')}
+            </p>
+          </div>
+        </div>
+        <KitInfo charId={charId} />
+        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+          <button onClick={onClose}>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function KitInfo({ charId }: { charId: string }) {
   const c = getChar(charId);
   return (
@@ -354,7 +398,7 @@ function Header({ state }: { state: GameState }) {
   );
 }
 
-function MapStrip({ node }: { node: number }) {
+function MapStrip({ node, madness }: { node: number; madness: number[] }) {
   return (
     <div className="map">
       {MAP.map((plane, p) => (
@@ -363,7 +407,11 @@ function MapStrip({ node }: { node: number }) {
           {plane.map((type, i) => {
             const n = p * 6 + i;
             return (
-              <span key={i} className={`node ${type}${n === node ? ' current' : ''}${n < node ? ' done' : ''}`} title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}`}>
+              <span
+                key={i}
+                className={`node ${type}${n === node ? ' current' : ''}${n < node ? ' done' : ''}${madness.includes(n) ? ' madness' : ''}`}
+                title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}${madness.includes(n) ? ' · Locura (+175% vida y ataque)' : ''}`}
+              >
                 {type === 'jefe' ? '☠' : type === 'elite' ? '◆' : type === 'recompensa' ? '🎁' : '⚔'}
               </span>
             );
@@ -383,7 +431,8 @@ function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
         <ul className="rules">
           <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
           <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde 15 s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
-          <li>Cada personaje usa sus habilidades solo en su zona (toca una carta para ver su kit).</li>
+          <li>Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).</li>
+          <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +175% de vida y ataque.</li>
           <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>
         </ul>
         <button className="primary" onClick={onStart}>

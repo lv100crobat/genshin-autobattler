@@ -62,6 +62,8 @@ export interface GameState {
   winStreak: number;
   lossStreak: number;
   adeptusChoice: string | null;
+  /** Nodos con Locura (índices 0..17). */
+  madness: number[];
   lastOutcome: NodeOutcome | null;
   log: string[];
 }

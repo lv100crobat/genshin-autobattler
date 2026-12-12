@@ -166,6 +166,8 @@ export interface CombatCtx {
     emBuffUntil: number;
     crystals: number;
     pyronadoOwner: Ally | null;
+    /** Aliado rodeado por el Pyronado: el primero On-Field. */
+    pyronadoTarget: Ally | null;
     pyronadoUntil: number;
     firstAttackHooks: (() => void)[];
     lyneyMark: { target: Enemy; stacks: number } | null;
@@ -413,6 +415,7 @@ export function simulateCombat(
     emBuffUntil: -1,
     crystals: 0,
     pyronadoOwner: null,
+    pyronadoTarget: null,
     pyronadoUntil: -1,
     firstAttackHooks: [],
     lyneyMark: null,
@@ -748,7 +751,6 @@ export function simulateCombat(
       e.attackTimer -= DT * slow;
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;
-      if (team.pyronadoOwner && t < team.pyronadoUntil) hit(team.pyronadoOwner, e, 1.25, 'Pyro', { kind: 'burst' });
       const taunt = taunts.find((tn) => !tn.ended);
       if (taunt) {
         taunt.hp -= e.def.atk;
@@ -757,8 +759,12 @@ export function simulateCombat(
       }
       const front = onField();
       if (!front.length) continue;
-      if (e.def.aoe) for (const a of front) damageAlly(a, e.def.atk, e);
-      else damageAlly(front[0], e.def.atk, e);
+      const targets = e.def.aoe ? front : [front[0]];
+      for (const a of targets) damageAlly(a, e.def.atk, e);
+      // Pyronado: daña al enemigo que ataque al personaje que rodea.
+      if (team.pyronadoOwner && t < team.pyronadoUntil && team.pyronadoTarget && targets.includes(team.pyronadoTarget)) {
+        hit(team.pyronadoOwner, e, 1.25, 'Pyro', { kind: 'burst' });
+      }
     }
 
     if (t >= nextFrame - 1e-9) {

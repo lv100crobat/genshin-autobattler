@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeBonds } from '../src/engine/bonds';
 import { simulateCombat } from '../src/engine/combat';
 import { INTEREST, LOSS_STREAK_BONUS, WIN_STREAK_BONUS } from '../src/engine/config';
-import { encounterFor } from '../src/engine/enemies';
+import { encounterFor, nodeInfo } from '../src/engine/enemies';
 import { buy, buyXp, copiesIn, newGame, resolveNode, sell, sellValue } from '../src/engine/game';
 import type { GameState } from '../src/engine/types';
 
@@ -60,16 +60,27 @@ describe('tienda y Tiers', () => {
     expect(copiesIn(t2)).toBe(3);
     expect(copiesIn({ ...t2, tier: 3 })).toBe(9);
   });
-  it('empieza en nivel 1 con 0 XP y sigue la curva 2 / 12 / 40 / 52 / 72', () => {
+  it('empieza en nivel 1 con 0 XP y sigue la curva 4 / 12 / 40 / 52 / 72', () => {
     let s = { ...newGame(3), mora: 200 };
     expect(s.level).toBe(1);
     expect(s.xp).toBe(0);
-    s = (buyXp(s) as { state: GameState }).state; // 4 XP: nivel 2 con 2 sobrantes
+    s = (buyXp(s) as { state: GameState }).state; // 4 XP: nivel 2 con 0 sobrantes
     expect(s.level).toBe(2);
-    expect(s.xp).toBe(2);
-    for (let i = 0; i < 3; i++) s = (buyXp(s) as { state: GameState }).state; // 14 XP: nivel 3 con 2 sobrantes
+    expect(s.xp).toBe(0);
+    for (let i = 0; i < 3; i++) s = (buyXp(s) as { state: GameState }).state; // 12 XP: nivel 3
     expect(s.level).toBe(3);
-    expect(s.xp).toBe(2);
+    expect(s.xp).toBe(0);
+  });
+  it('Locura: 2 nodos al azar en los Planos 2 y 3, nunca de Recompensa', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = newGame(seed);
+      expect(s.madness.filter((n) => n >= 6 && n < 12)).toHaveLength(2);
+      expect(s.madness.filter((n) => n >= 12)).toHaveLength(2);
+      expect(s.madness.every((n) => nodeInfo(n).type !== 'recompensa')).toBe(true);
+    }
+    const normal = encounterFor(9)[0];
+    const mad = encounterFor(9, true)[0];
+    expect(mad.hp / normal.hp).toBeCloseTo(2.75, 1);
   });
 });
 

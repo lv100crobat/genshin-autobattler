@@ -4,7 +4,7 @@
   { "id": "yanfei", "name": "Yanfei", "rarity": 1, "region": "Liyue", "element": "Pyro", "role": "dano", "zones": ["on"], "bonds": ["liyue", "adeptus"],
     "kit": { "skill": "(12 s): 95% de daño Pyro y un escudo igual al 100% de su ataque.", "burst": "(20 s): durante 10 s sus ataques cargados no consumen stamina.", "passive": "Hace ataques cargados (150% Pyro) cuando tiene stamina." } },
   { "id": "xiangling", "name": "Xiangling", "rarity": 1, "region": "Liyue", "element": "Pyro", "role": "offfield", "zones": ["off"], "bonds": ["liyue"],
-    "kit": { "skill": "Guoba (15 s): 75% de daño Pyro cada 2 s durante 8 s.", "burst": "Pyronado (20 s): durante 10 s, cada enemigo que ataque al equipo recibe 125% de daño Pyro." } },
+    "kit": { "skill": "Guoba (15 s): 75% de daño Pyro cada 2 s durante 8 s.", "burst": "Pyronado (20 s): durante 10 s rodea al primer personaje On-Field; cada enemigo que lo ataque recibe 125% de daño Pyro." } },
   { "id": "chevreuse", "name": "Chevreuse", "rarity": 1, "region": "Fontaine", "element": "Pyro", "role": "soporte", "zones": ["on"], "bonds": ["errante", "fontaine"],
     "kit": { "skill": "(16 s): 100% de daño Pyro. Si el equipo es solo Pyro y Electro, cura al equipo el 125% de su ataque cada 4 s durante 12 s.", "burst": "Granadas (20 s): 85% de daño Pyro en área y +15% de daño de Sobrecarga durante 10 s." } },
   { "id": "clorinde", "name": "Clorinde", "rarity": 1, "region": "Fontaine", "element": "Electro", "role": "dano", "zones": ["on"], "bonds": ["errante", "fontaine"],
@@ -20,11 +20,11 @@
     "kit": { "skill": "Escopeta (10 s): absorbe los cristales de Cristalizar (máx. 6) y hace 80% + 5% por cristal de daño Geo.", "burst": "Cañones (20 s): 50% de daño Geo a enemigos al azar cada 3 s durante 10 s; cada golpe suma 1 cristal." } },
 
   { "id": "ganyu", "name": "Ganyu", "rarity": 3, "region": "Liyue", "element": "Cryo", "role": "offfield", "zones": ["off"], "bonds": ["liyue", "adeptus"],
-    "kit": { "skill": "Lluvia Celestial (12 s): 120% de daño Cryo a todos los enemigos. Con Adeptus elegido: más daño y menos enfriamiento." } },
+    "kit": { "skill": "Lluvia Celestial (20 s): 120% de daño Cryo a todos los enemigos. Con Adeptus elegido: más daño y menos enfriamiento." } },
   { "id": "hutao", "name": "Hu Tao", "rarity": 3, "region": "Liyue", "element": "Pyro", "role": "dano", "zones": ["on"], "bonds": ["liyue"],
     "kit": { "skill": "(12 s): consume el 20% de su vida actual; durante 8 s sus ataques son Pyro y hacen +100% de daño, +20% por cada 30% de vida que le falte.", "burst": "(20 s): 125% de daño Pyro en área y recupera el 40% de su vida máxima." } },
   { "id": "escoffier", "name": "Escoffier", "rarity": 3, "region": "Fontaine", "element": "Cryo", "role": "offfield", "zones": ["on", "off"], "bonds": ["fontaine"],
-    "kit": { "skill": "Artilugio de cocina (30 s): 60% de daño Cryo a un enemigo al azar cada 4 s durante 20 s. Con 1/2/3/4 personajes Cryo o Hydro, sus golpes reducen la resistencia Hydro y Cryo un 10/20/30/60%." } },
+    "kit": { "skill": "Artilugio de cocina (30 s): 60% de daño Cryo a un enemigo al azar cada 4 s durante 20 s. Si el equipo tiene 1/2/3/4 personajes Cryo o Hydro, sus golpes bajan la resistencia Hydro y Cryo de los enemigos un 10/20/30/60%." } },
   { "id": "emilie", "name": "Emilie", "rarity": 3, "region": "Fontaine", "element": "Dendro", "role": "offfield", "zones": ["off"], "bonds": ["fontaine"],
     "kit": { "skill": "Perfumador (15 s): aplica Dendro a todos los enemigos y da +120 de Maestría Elemental al equipo durante 15 s.", "burst": "(20 s): 70% de daño Dendro a un enemigo al azar cada 5 s durante 15 s (cada 2,5 s si el equipo es solo Pyro y Dendro) y +150% de daño de Quemadura." } },
 

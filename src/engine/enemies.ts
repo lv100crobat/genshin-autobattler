@@ -1,4 +1,4 @@
-import { ENEMY_ATK_TUNING, ENEMY_HP_TUNING, MAP, PLANE_INFLATION } from './config';
+import { ENEMY_ATK_TUNING, ENEMY_HP_TUNING, MADNESS_MULT, MAP, PLANE_INFLATION } from './config';
 import type { Element, NodeType } from './types';
 
 export interface EnemyDef {
@@ -74,9 +74,9 @@ export function nodeInfo(node: number): { plane: number; index: number; type: No
   return { plane, index, type: MAP[plane][index], label: `${plane + 1}-${index + 1}` };
 }
 
-export function encounterFor(node: number): EnemyDef[] {
+export function encounterFor(node: number, madness = false): EnemyDef[] {
   const { plane, index } = nodeInfo(node);
-  const k = PLANE_INFLATION[plane];
+  const k = PLANE_INFLATION[plane] * (madness ? MADNESS_MULT : 1);
   return ENCOUNTERS[plane][index].map((id) => {
     const e = ENEMIES[id];
     return { ...e, hp: Math.round(e.hp * k * ENEMY_HP_TUNING[plane]), atk: Math.round(e.atk * k * ENEMY_ATK_TUNING[plane] * 10) / 10 };
