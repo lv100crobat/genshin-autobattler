@@ -67,6 +67,7 @@ export const KITS: Record<string, Kit> = {
     skillCd: 15,
     burstCd: 20,
     skill(c, a) {
+      c.token(a, 'Guoba', 8);
       c.every(a, 2, 8, () => c.hit(a, c.front(), 0.75, 'Pyro', { kind: 'skill' }));
     },
     burst(c, a) {
@@ -110,6 +111,7 @@ export const KITS: Record<string, Kit> = {
   fischl: {
     skillCd: 15,
     skill(c, a) {
+      c.token(a, 'Oz', 10);
       c.every(a, 3, 10, () => c.hit(a, c.front(), 1, 'Electro', { kind: 'skill' }));
     },
   },
@@ -158,6 +160,7 @@ export const KITS: Record<string, Kit> = {
       c.team.crystals = 0;
     },
     burst(c, a) {
+      c.token(a, 'Cañones', 10);
       c.every(a, 3, 10, () => {
         c.hit(a, c.random(), 0.5, 'Geo', { kind: 'burst' });
         c.team.crystals = Math.min(6, c.team.crystals + 1);
@@ -191,6 +194,7 @@ export const KITS: Record<string, Kit> = {
     skill(c, a) {
       const count = Math.min(4, c.allies.filter((x) => x.element === 'Cryo' || x.element === 'Hydro').length);
       const shred = [0, 0.1, 0.2, 0.3, 0.6][count];
+      c.token(a, 'Artilugio de cocina', 20);
       c.every(a, 4, 20, () => {
         const target = c.random();
         if (!target) return;
@@ -206,6 +210,7 @@ export const KITS: Record<string, Kit> = {
     burstCd: 20,
     skill(c, a) {
       for (const e of c.enemies) c.aura(a, e, 'Dendro');
+      c.token(a, 'Perfumador', 15);
       c.team.emBuff = 120;
       c.team.emBuffUntil = c.t + 15;
     },

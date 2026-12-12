@@ -95,6 +95,7 @@ export interface Enemy {
   defDownUntil: number;
   resShred: number;
   resShredUntil: number;
+  quickenUntil: number;
   element?: Element;
   phased: boolean;
   alive: boolean;
@@ -158,6 +159,8 @@ export interface CombatCtx {
   selfDamage(a: Ally, amount: number): void;
   taunt(name: string, hp: number, duration: number, onEnd?: () => void): void;
   log(text: string): void;
+  /** Muestra una invocación en la animación (no cambia las reglas). */
+  token(owner: Ally, label: string, duration: number): void;
   team: {
     cryoOnFieldBonusUntil: number;
     overloadBonusUntil: number;
@@ -182,6 +185,20 @@ export interface CombatFrame {
   enemies: { key: string; hp: number; maxHp: number; aura: Element | null }[];
 }
 
+/** Eventos con tiempo exacto para animar el combate. No afectan las reglas. */
+export type FxEvent =
+  | { t: number; type: 'dmg'; src: string; tgt: string; amount: number; el: Element | null; crit: boolean; kind: HitKind | 'reaction' | 'dot' }
+  | { t: number; type: 'react'; src: string; tgt: string; name: string; el: Element }
+  | { t: number; type: 'status'; tgt: string; status: 'freeze' | 'burn' | 'quicken'; dur: number }
+  | { t: number; type: 'statusEnd'; tgt: string; status: 'quicken' }
+  | { t: number; type: 'hurt'; src: string; tgt: string; amount: number }
+  | { t: number; type: 'heal'; tgt: string; amount: number }
+  | { t: number; type: 'cast'; src: string; ability: 'skill' | 'burst' }
+  | { t: number; type: 'revive'; tgt: string }
+  | { t: number; type: 'kill'; tgt: string }
+  | { t: number; type: 'token'; id: string; owner: string; label: string; el: Element; until: number; taunt: boolean }
+  | { t: number; type: 'tokenEnd'; id: string };
+
 export interface CombatEvent {
   t: number;
   text: string;
@@ -199,6 +216,7 @@ export interface CombatResult {
   enemyInfo: { key: string; name: string; element?: Element; boss: boolean; elite: boolean }[];
   damageByAlly: Record<string, number>;
   rewards: CombatRewards;
+  fx: FxEvent[];
 }
 
 const DT = 0.1;
@@ -301,7 +319,7 @@ const REACTION_NAMES: Record<string, string> = {
   crystallize: 'Cristalizar',
   burning: 'Quemadura',
   bloom: 'Florecimiento',
-  quicken: 'Intensificación',
+  quicken: 'Aceleración',
 };
 
 function reactionOf(trigger: Element, aura: Element): string | null {
@@ -382,6 +400,7 @@ export function simulateCombat(
     defDownUntil: 0,
     resShred: 0,
     resShredUntil: 0,
+    quickenUntil: 0,
     element: d.element,
     phased: false,
     alive: true,
@@ -395,6 +414,7 @@ export function simulateCombat(
   const frames: CombatFrame[] = [];
   const damageByAlly: Record<string, number> = Object.fromEntries(allies.map((a) => [a.key, 0]));
   const reactionCounts: Record<string, number> = {};
+  const fx: FxEvent[] = [];
   let t = 0;
   let timeLimit = baseTimeLimit;
   let revives = 0;
@@ -405,6 +425,10 @@ export function simulateCombat(
   const aliveEnemies = () => enemies.filter((e) => e.alive);
   const log = (text: string) => {
     if (events.length < 400) events.push({ t: Math.round(t * 10) / 10, text });
+  };
+  type FxIn = FxEvent extends infer E ? (E extends FxEvent ? Omit<E, 't'> : never) : never;
+  const emit = (e: FxIn) => {
+    if (fx.length < 8000) fx.push({ ...e, t: Math.round(t * 100) / 100 } as FxEvent);
   };
 
   const team: CombatCtx['team'] = {
@@ -426,11 +450,17 @@ export function simulateCombat(
   const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0);
   const atkSpeedOf = (a: Ally) => a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0);
 
-  const applyRaw = (attacker: Ally, target: Enemy, amount: number) => {
+  const applyRaw = (
+    attacker: Ally,
+    target: Enemy,
+    amount: number,
+    meta: { el: Element | null; crit?: boolean; kind: HitKind | 'reaction' | 'dot' } = { el: null, kind: 'reaction' },
+  ) => {
     if (!target.alive) return;
     const defMult = t < target.defDownUntil ? 0.8 : 1;
     const dmg = amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken);
     const dealt = Math.min(target.hp, dmg);
+    emit({ type: 'dmg', src: attacker.key, tgt: target.key, amount: Math.round(dmg), el: meta.el, crit: !!meta.crit, kind: meta.kind });
     target.hp -= dmg;
     damageByAlly[attacker.key] += dealt;
     if (target.def.phaseElement && !target.phased && target.hp < target.maxHp / 2 && target.hp > 0) {
@@ -445,6 +475,7 @@ export function simulateCombat(
       target.alive = false;
       attacker.kills++;
       log(`${attacker.name} derrota a ${target.name}`);
+      emit({ type: 'kill', tgt: target.key });
       if (team.lyneyMark?.target === target) team.lyneyMark = null;
       if (mods.iudex && attacker.charId === 'neuvillette') {
         const bonus = Math.min(BOND_VALUES.iudex.max, attacker.kills * BOND_VALUES.iudex.hpPerKill);
@@ -459,6 +490,14 @@ export function simulateCombat(
 
   /** Aplica un elemento y devuelve el multiplicador de daño de la reacción (1 si no hay). */
   const applyElement = (attacker: Ally, target: Enemy, el: Element): number => {
+    // Aceleración activa: un golpe Dendro provoca Propagación y uno Electro, Intensificación.
+    if (t < target.quickenUntil && (el === 'Dendro' || el === 'Electro')) {
+      const name = el === 'Dendro' ? 'Propagación' : 'Intensificación';
+      target.quickenUntil = 0;
+      emit({ type: 'react', src: attacker.key, tgt: target.key, name, el });
+      emit({ type: 'statusEnd', tgt: target.key, status: 'quicken' });
+      return 1.25 * (1 + amplifyingBonus(emOf(attacker)));
+    }
     if (t >= target.auraUntil) target.aura = null;
     const aura = target.aura;
     if (!aura) {
@@ -475,6 +514,7 @@ export function simulateCombat(
     const r = reactionOf(el, aura);
     if (!r) return 1;
     reactionCounts[r] = (reactionCounts[r] ?? 0) + 1;
+    emit({ type: 'react', src: attacker.key, tgt: target.key, name: REACTION_NAMES[r], el: r === 'swirl' || r === 'crystallize' ? aura : el });
     if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${REACTION_NAMES[r]}`);
     // La reacción consume el aura. Las auras propias de los enemigos vuelven a los 3 s.
     target.aura = null;
@@ -487,24 +527,26 @@ export function simulateCombat(
       case 'melt':
         return (el === 'Pyro' ? 2 : 1.5) * amp;
       case 'quicken':
-        return 1.25 * amp;
+        target.quickenUntil = t + 8;
+        emit({ type: 'status', tgt: target.key, status: 'quicken', dur: 8 });
+        return 1;
       case 'overload': {
         const bonus = 1 + mods.overloadDmg + (t < team.overloadBonusUntil ? 0.15 : 0);
-        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 2) * bonus);
+        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 2) * bonus, { el: 'Pyro', kind: 'reaction' });
         return 1;
       }
       case 'bloom':
-        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 1.5));
+        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 1.5), { el: 'Dendro', kind: 'reaction' });
         return 1;
       case 'superconduct':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, transformative(attacker, 0.5));
+          applyRaw(attacker, e, transformative(attacker, 0.5), { el: 'Cryo', kind: 'reaction' });
           e.defDownUntil = t + 8;
         }
         return 1;
       case 'swirl':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, transformative(attacker, 0.6) * (1 + mods.swirlDmg));
+          applyRaw(attacker, e, transformative(attacker, 0.6) * (1 + mods.swirlDmg), { el: aura, kind: 'reaction' });
           if (e !== target && !e.aura) {
             e.aura = aura;
             e.auraUntil = t + AURA_DURATION;
@@ -517,11 +559,13 @@ export function simulateCombat(
         return 1;
       case 'freeze':
         target.frozenUntil = t + (target.elite ? 1 : 2);
+        emit({ type: 'status', tgt: target.key, status: 'freeze', dur: target.elite ? 1 : 2 });
         return 1;
       case 'electrocharged':
         dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4), until: t + 4, timer: 1, burning: false });
         return 1;
       case 'burning':
+        emit({ type: 'status', tgt: target.key, status: 'burn', dur: 6 });
         dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.25), until: t + 6, timer: 1, burning: true });
         return 1;
     }
@@ -549,13 +593,16 @@ export function simulateCombat(
     if ((el === 'Hydro' || el === 'Cryo') && t < target.resShredUntil) bonus += target.resShred;
     let dmg = baseAtk(a) * mult * (1 + bonus);
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
-    if (rng.next() < a.critRate) dmg *= 1 + a.critDmg;
+    const crit = rng.next() < a.critRate;
+    if (crit) dmg *= 1 + a.critDmg;
     if (el && opts.apply !== false) dmg *= applyElement(a, target, el);
-    applyRaw(a, target, dmg);
+    applyRaw(a, target, dmg, { el, crit, kind: opts.kind });
     if (a.charId === 'lyney' && (opts.kind === 'charged' || opts.kind === 'skill')) markLyney(target);
   };
 
   const heal = (target: Ally, amount: number) => {
+    const real = Math.min(amount, target.maxHp - target.hp);
+    if (real >= 1) emit({ type: 'heal', tgt: target.key, amount: Math.round(real) });
     target.hp = Math.min(target.maxHp, target.hp + amount);
   };
 
@@ -563,6 +610,7 @@ export function simulateCombat(
     a.hp = a.maxHp * REVIVE_HP;
     timeLimit -= REVIVE_TIME_PENALTY;
     revives++;
+    emit({ type: 'revive', tgt: a.key });
     log(`${a.name} cae y revive con 70% de vida (−${REVIVE_TIME_PENALTY} s de combate)`);
   };
 
@@ -594,7 +642,15 @@ export function simulateCombat(
       if (a.hp <= 0) revive(a);
     },
     taunt: (name, hp, duration, onEnd) => {
-      taunts.push({ name, hp, until: t + duration, onEnd, ended: false });
+      const tn: Taunt = { name, hp, until: t + duration, onEnd, ended: false };
+      taunts.push(tn);
+      const owner = allies.find((x) => x.kit.skill && (name === 'Baron Bunny' ? x.charId === 'amber' : x.charId === 'lynette'));
+      emit({ type: 'token', id: `tn${taunts.length}`, owner: owner?.key ?? 'a0', label: `${name} (señuelo)`, el: owner?.element ?? 'Anemo', until: t + duration, taunt: true });
+      (tn as Taunt & { fxId?: string }).fxId = `tn${taunts.length}`;
+    },
+    token: (owner, label, duration) => {
+      const id = `tk${fx.length}`;
+      emit({ type: 'token', id, owner: owner.key, label, el: owner.element, until: t + duration, taunt: false });
     },
     log,
     team,
@@ -604,6 +660,8 @@ export function simulateCombat(
   const endTaunt = (tn: Taunt) => {
     if (tn.ended) return;
     tn.ended = true;
+    const id = (tn as Taunt & { fxId?: string }).fxId;
+    if (id) emit({ type: 'tokenEnd', id });
     tn.onEnd?.();
   };
 
@@ -616,6 +674,7 @@ export function simulateCombat(
       dmg -= absorbed;
     }
     target.hp -= dmg;
+    emit({ type: 'hurt', src: attacker.key, tgt: target.key, amount: Math.round(dmg) });
     target.kit.onDamaged?.(ctx, target);
     if (mods.boreas && !boreasUsed && target.charId === 'varka' && target.hp > 0 && target.hp < target.maxHp / 2) {
       boreasUsed = true;
@@ -677,6 +736,7 @@ export function simulateCombat(
           }
         }
         if (a.skillCharges > 0 && t >= Number(a.flags.nextSkillUse ?? 0) && ctx.front()) {
+          emit({ type: 'cast', src: a.key, ability: 'skill' });
           kit.skill(ctx, a);
           a.skillCharges--;
           a.flags.nextSkillUse = t + 1;
@@ -685,6 +745,7 @@ export function simulateCombat(
       if (a.active && kit.burst && (kit.burstCd || kit.burstOnce)) {
         a.burstTimer -= DT;
         if (a.burstTimer <= 0 && ctx.front()) {
+          emit({ type: 'cast', src: a.key, ability: 'burst' });
           kit.burst(ctx, a);
           a.burstTimer = kit.burstOnce ? Infinity : kit.burstCd! * a.burstCdMult;
         }
@@ -739,7 +800,7 @@ export function simulateCombat(
       if (d.timer <= 0) {
         d.timer = 1;
         const bonus = d.burning && t < team.burningBonusUntil ? 2.5 : 1;
-        applyRaw(d.owner, d.target, d.perSecond * bonus);
+        applyRaw(d.owner, d.target, d.perSecond * bonus, { el: d.burning ? 'Pyro' : 'Electro', kind: 'dot' });
       }
     }
 
@@ -754,6 +815,7 @@ export function simulateCombat(
       const taunt = taunts.find((tn) => !tn.ended);
       if (taunt) {
         taunt.hp -= e.def.atk;
+        emit({ type: 'hurt', src: e.key, tgt: 'taunt', amount: Math.round(e.def.atk) });
         if (taunt.hp <= 0) endTaunt(taunt);
         continue;
       }
@@ -789,5 +851,6 @@ export function simulateCombat(
     enemyInfo: enemies.map((e) => ({ key: e.key, name: e.name, element: e.def.element, boss: !!e.def.boss, elite: !!e.def.elite })),
     damageByAlly,
     rewards,
+    fx,
   };
 }

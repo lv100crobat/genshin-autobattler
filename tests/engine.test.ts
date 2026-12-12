@@ -121,7 +121,7 @@ describe('combate', () => {
   });
   it('perder aplica el daño de la barra más el castigo del Plano', () => {
     const s = { ...newGame(9), node: 2 };
-    const out = resolveNode(s, { won: false, completion: 0.55, duration: 60, timeLimit: 60, revives: 0, frames: [], events: [], allyInfo: [], enemyInfo: [], damageByAlly: {}, rewards: { mora: 0, refreshes: 0, units: [] } });
+    const out = resolveNode(s, { won: false, completion: 0.55, duration: 60, timeLimit: 60, revives: 0, frames: [], events: [], allyInfo: [], enemyInfo: [], damageByAlly: {}, rewards: { mora: 0, refreshes: 0, units: [] }, fx: [] });
     // 40% sin completar = 4 × 2 = 8, más 5 del Plano 1.
     expect(out.lastOutcome!.damageTaken).toBe(13);
     expect(out.hp).toBe(87);
