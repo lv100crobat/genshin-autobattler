@@ -106,11 +106,11 @@ describe('combate', () => {
     const r = simulateCombat(team, encounterFor(2), 60, 5);
     expect(r.events.some((e) => e.text.includes('Sobrecarga'))).toBe(true);
   });
-  it('los On-Field no mueren: reviven con 70% y el combate pierde 15 s', () => {
+  it('los On-Field no mueren: reviven con 70% y el combate pierde 20 s', () => {
     const team = [{ charId: 'amber', tier: 1 as const, zone: 'on' as const }];
     const r = simulateCombat(team, encounterFor(17), 150, 7);
     expect(r.revives).toBeGreaterThan(0);
-    expect(r.timeLimit).toBe(150 - 15 * r.revives);
+    expect(r.timeLimit).toBe(150 - 20 * r.revives);
     expect(r.frames.every((f) => f.allies.every((a) => a.hp > 0))).toBe(true);
   });
   it('fuera de su zona un personaje no usa habilidades', () => {

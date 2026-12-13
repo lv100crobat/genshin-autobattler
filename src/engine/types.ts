@@ -14,7 +14,8 @@ export interface CharacterDef {
   /** Zonas donde puede usar sus habilidades. Fuera de ellas no usa habilidades. */
   zones: Zone[];
   bonds: string[];
-  kit: { skill?: string; burst?: string; passive?: string };
+  /** skillName/burstName: nombre oficial de la habilidad en el juego. */
+  kit: { skill?: string; burst?: string; passive?: string; skillName?: string; burstName?: string };
 }
 
 /** Una copia (o fusión de copias) de un personaje que posee el jugador. */

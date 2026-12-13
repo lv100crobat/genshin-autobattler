@@ -86,14 +86,15 @@ export const ROLE_MODS: Record<Role, { hp: number; atk: number }> = {
   soporte: { hp: 1.15, atk: 0.85 },
   offfield: { hp: 0.9, atk: 1 },
 };
-export const BASE_CRIT_RATE = 0.05;
+export const BASE_CRIT_RATE = 0.25;
+export const BASE_EM = 50;
 export const BASE_CRIT_DMG = 0.5;
 
 // --- Combate ---
 /** Un aliado On-Field que llega a 0 de vida revive con esta fracción de vida... */
 export const REVIVE_HP = 0.7;
 /** ...y el combate pierde estos segundos. */
-export const REVIVE_TIME_PENALTY = 15;
+export const REVIVE_TIME_PENALTY = 20;
 /** Stamina para ataques cargados (Yanfei, Lyney). */
 export const STAMINA_MAX = 100;
 export const STAMINA_REGEN = 10;

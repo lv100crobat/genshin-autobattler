@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BOND_BY_ID, bondMembers } from '../engine/bonds';
 import type { CombatResult } from '../engine/combat';
-import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, ROLE_MODS, XP_BUY_COST } from '../engine/config';
+import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, REVIVE_TIME_PENALTY, ROLE_MODS, XP_BUY_COST } from '../engine/config';
 import { getChar } from '../engine/data';
 import { nodeInfo } from '../engine/enemies';
 import * as G from '../engine/game';
@@ -186,7 +186,7 @@ export function App() {
               <div key={zone} className="zone">
                 <h3>
                   {zone === 'on'
-                    ? 'On-Field: atacan y reciben golpes. No caen: al llegar a 0 reviven con 70% de vida y el combate pierde 15 s. El primero va al frente.'
+                    ? `On-Field: atacan y reciben golpes. No caen: al llegar a 0 reviven con 70% de vida y el combate pierde ${REVIVE_TIME_PENALTY} s. El primero va al frente.`
                     : 'Off-Field: no atacan ni reciben daño; solo usan sus habilidades.'}
                 </h3>
                 <div className="cards">
@@ -352,12 +352,12 @@ function KitInfo({ charId }: { charId: string }) {
       </li>
       {c.kit.skill && (
         <li>
-          <b>Habilidad:</b> {c.kit.skill}
+          <b>Habilidad{c.kit.skillName ? ` · ${c.kit.skillName}` : ''}</b> {c.kit.skill}
         </li>
       )}
       {c.kit.burst && (
         <li>
-          <b>Definitiva:</b> {c.kit.burst}
+          <b>Definitiva{c.kit.burstName ? ` · ${c.kit.burstName}` : ''}</b> {c.kit.burst}
         </li>
       )}
       {c.kit.passive && (
@@ -430,7 +430,7 @@ function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
         <p>Arma tu equipo en la tienda, activa lazos y supera los 3 Planos. El combate es automático.</p>
         <ul className="rules">
           <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
-          <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde 15 s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
+          <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde {REVIVE_TIME_PENALTY} s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
           <li>Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).</li>
           <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +175% de vida y ataque.</li>
           <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>

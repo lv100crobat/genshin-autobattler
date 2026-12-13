@@ -1,6 +1,7 @@
 import {
   BASE_CRIT_DMG,
   BASE_CRIT_RATE,
+  BASE_EM,
   BASE_STATS,
   CHARGED_COST,
   NEUVILLETTE_HP_SCALING,
@@ -92,6 +93,7 @@ export interface Enemy {
   auraUntil: number;
   auraLockUntil: number;
   frozenUntil: number;
+  frozenSince: number;
   defDownUntil: number;
   resShred: number;
   resShredUntil: number;
@@ -190,7 +192,7 @@ export type FxEvent =
   | { t: number; type: 'dmg'; src: string; tgt: string; amount: number; el: Element | null; crit: boolean; kind: HitKind | 'reaction' | 'dot' }
   | { t: number; type: 'react'; src: string; tgt: string; name: string; el: Element }
   | { t: number; type: 'status'; tgt: string; status: 'freeze' | 'burn' | 'quicken'; dur: number }
-  | { t: number; type: 'statusEnd'; tgt: string; status: 'quicken' }
+  | { t: number; type: 'statusEnd'; tgt: string; status: 'quicken' | 'freeze' }
   | { t: number; type: 'hurt'; src: string; tgt: string; amount: number }
   | { t: number; type: 'heal'; tgt: string; amount: number }
   | { t: number; type: 'cast'; src: string; ability: 'skill' | 'burst' }
@@ -291,7 +293,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
-      em: err.em ?? 0,
+      em: BASE_EM + (err.em ?? 0),
       moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
       adeptusChosen: isChosen,
     };
@@ -320,6 +322,9 @@ const REACTION_NAMES: Record<string, string> = {
   burning: 'Quemadura',
   bloom: 'Florecimiento',
   quicken: 'Aceleración',
+  hyperbloom: 'Hiperflorecimiento',
+  burgeon: 'Florecimiento ardiente',
+  shatter: 'Fragmentación',
 };
 
 function reactionOf(trigger: Element, aura: Element): string | null {
@@ -397,6 +402,7 @@ export function simulateCombat(
     auraUntil: Infinity,
     auraLockUntil: 0,
     frozenUntil: 0,
+    frozenSince: 0,
     defDownUntil: 0,
     resShred: 0,
     resShredUntil: 0,
@@ -415,6 +421,8 @@ export function simulateCombat(
   const damageByAlly: Record<string, number> = Object.fromEntries(allies.map((a) => [a.key, 0]));
   const reactionCounts: Record<string, number> = {};
   const fx: FxEvent[] = [];
+  /** Núcleos Dendro creados por Florecimiento: explotan a los 6 s o reaccionan con Electro/Pyro. */
+  const cores: { owner: Ally; at: number; spent: boolean }[] = [];
   let t = 0;
   let timeLimit = baseTimeLimit;
   let revives = 0;
@@ -536,7 +544,7 @@ export function simulateCombat(
         return 1;
       }
       case 'bloom':
-        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 1.5), { el: 'Dendro', kind: 'reaction' });
+        cores.push({ owner: attacker, at: t, spent: false });
         return 1;
       case 'superconduct':
         for (const e of aliveEnemies()) {
@@ -559,6 +567,7 @@ export function simulateCombat(
         return 1;
       case 'freeze':
         target.frozenUntil = t + (target.elite ? 1 : 2);
+        target.frozenSince = t;
         emit({ type: 'status', tgt: target.key, status: 'freeze', dur: target.elite ? 1 : 2 });
         return 1;
       case 'electrocharged':
@@ -595,6 +604,27 @@ export function simulateCombat(
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
     const crit = rng.next() < a.critRate;
     if (crit) dmg *= 1 + a.critDmg;
+    // Fragmentación: un golpe Geo rompe a un enemigo congelado.
+    if (el === 'Geo' && t < target.frozenUntil) {
+      target.frozenUntil = t;
+      emit({ type: 'react', src: a.key, tgt: target.key, name: REACTION_NAMES.shatter, el: 'Cryo' });
+      emit({ type: 'statusEnd', tgt: target.key, status: 'freeze' });
+      applyRaw(a, target, transformative(a, 1.5), { el: null, kind: 'reaction' });
+    }
+    // Núcleos Dendro: Electro provoca Hiperflorecimiento y Pyro, Florecimiento ardiente.
+    if ((el === 'Electro' || el === 'Pyro') && opts.apply !== false) {
+      const core = cores.find((c) => !c.spent);
+      if (core) {
+        core.spent = true;
+        if (el === 'Electro') {
+          emit({ type: 'react', src: a.key, tgt: target.key, name: REACTION_NAMES.hyperbloom, el: 'Electro' });
+          applyRaw(a, target, transformative(a, 3), { el: 'Dendro', kind: 'reaction' });
+        } else {
+          emit({ type: 'react', src: a.key, tgt: target.key, name: REACTION_NAMES.burgeon, el: 'Pyro' });
+          for (const e of aliveEnemies()) applyRaw(a, e, transformative(a, 3), { el: 'Dendro', kind: 'reaction' });
+        }
+      }
+    }
     if (el && opts.apply !== false) dmg *= applyElement(a, target, el);
     applyRaw(a, target, dmg, { el, crit, kind: opts.kind });
     if (a.charId === 'lyney' && (opts.kind === 'charged' || opts.kind === 'skill')) markLyney(target);
@@ -783,6 +813,16 @@ export function simulateCombat(
       }
       const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
       hit(a, target, 1, el, { kind: 'normal', apply: el ? a.normalCount % 3 === 0 : false });
+    }
+
+    for (const c of cores) {
+      if (c.spent || t < c.at + 6) continue;
+      c.spent = true;
+      const tgt = enemies.find((e) => e.alive);
+      if (tgt) {
+        emit({ type: 'react', src: c.owner.key, tgt: tgt.key, name: 'Núcleo Dendro', el: 'Dendro' });
+        for (const e of aliveEnemies()) applyRaw(c.owner, e, transformative(c.owner, 1.5), { el: 'Dendro', kind: 'reaction' });
+      }
     }
 
     for (const tk of tickers) {

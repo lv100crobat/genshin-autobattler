@@ -290,6 +290,41 @@ export class FxStage {
     this.burst(key, { n: 14, color: [EL_COLOR.Dendro, EL_COLOR.Hydro, '#eaffd0'], size: [6, 11], dist: [40, 85], shape: LEAF, cls: 'fx-shard', rot: true, ms: 800 });
   }
 
+  /** Florecimiento: aparece un núcleo Dendro que late. */
+  core(key: string) {
+    const p = this.center(key);
+    if (!p) return;
+    const d = this.add('fx-boom', { left: p.x + p.w / 2 + 'px', top: p.y - p.h / 2 + 'px', width: '18px', height: '18px', background: `radial-gradient(circle,#f3ffd9,${EL_COLOR.Dendro} 60%,${EL_COLOR.Hydro}88)`, boxShadow: `0 0 12px ${EL_COLOR.Dendro}` });
+    this.anim(d, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }], 1400);
+    this.burst(key, { n: 8, color: [EL_COLOR.Dendro, EL_COLOR.Hydro], size: [4, 7], dist: [20, 45], ms: 600 });
+  }
+
+  /** Hiperflorecimiento: el núcleo estalla en espinas eléctricas que caen sobre el objetivo. */
+  hyperbloom(key: string) {
+    this.boom(key, `radial-gradient(circle,#ffffff,${EL_COLOR.Electro} 35%,${EL_COLOR.Dendro}aa 60%,transparent 72%)`, 3.2, 500);
+    this.burst(key, { n: 14, color: [EL_COLOR.Dendro, EL_COLOR.Electro, '#f3e6ff'], size: [5, 9], dist: [35, 80], shape: 'polygon(50% 0,60% 100%,40% 100%)', cls: 'fx-shard', rot: true, ms: 650 });
+    this.zap(key, 4);
+  }
+
+  /** Florecimiento ardiente: el núcleo arde y explota en llamas verdes y naranjas. */
+  burgeon(key: string) {
+    this.shake();
+    this.boom(key, `radial-gradient(circle,#fff6d0,${EL_COLOR.Pyro} 35%,${EL_COLOR.Dendro}bb 60%,transparent 72%)`, 5, 650, 'cubic-bezier(.1,.8,.3,1)');
+    this.ring(key, EL_COLOR.Pyro, 200);
+    this.burst(key, { n: 20, color: [EL_COLOR.Pyro, EL_COLOR.Dendro, '#ffd27a'], size: [5, 10], dist: [60, 120], ms: 800 });
+  }
+
+  /** Fragmentación: el hielo se rompe en pedazos. */
+  shatter(key: string) {
+    const p = this.center(key);
+    if (!p) return;
+    const crack = this.add('fx-boom', { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px', borderRadius: '8px', background: 'none' });
+    crack.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%"><polyline points="50,50 20,10 5,30" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 85,15 95,40" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 40,95" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 90,80" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
+    this.anim(crack, [{ opacity: 1 }, { opacity: 0 }], 450);
+    this.burst(key, { n: 18, color: ['#ffffff', EL_COLOR.Cryo, '#bfefff'], size: [8, 16], dist: [50, 100], shape: 'polygon(0 0,100% 20%,70% 100%,10% 80%)', cls: 'fx-shard', rot: true, ms: 850 });
+    this.ring(key, '#ffffff', 140);
+  }
+
   spreadAggravate(key: string, kind: 'Propagación' | 'Intensificación') {
     if (kind === 'Propagación') {
       this.burst(key, { n: 16, color: [EL_COLOR.Dendro, '#d9f7a8', EL_COLOR.Electro], size: [6, 11], dist: [40, 90], shape: LEAF, cls: 'fx-shard', rot: true, ms: 800 });

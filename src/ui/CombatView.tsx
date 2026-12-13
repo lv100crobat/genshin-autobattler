@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CombatResult, FxEvent } from '../engine/combat';
+import { REVIVE_TIME_PENALTY } from '../engine/config';
 import { getChar } from '../engine/data';
 import type { Element } from '../engine/types';
 import { Card } from './Card';
@@ -21,9 +22,8 @@ function Bar({ value, max, color, shield }: { value: number; max: number; color:
 
 /** Nombre corto de una habilidad, sacado del texto del kit ("Baron Bunny (10 s): ..."). */
 function abilityName(charId: string, ability: 'skill' | 'burst'): string {
-  const text = getChar(charId).kit[ability] ?? '';
-  const name = text.split(/\s*[(:]/)[0].trim();
-  return name || (ability === 'skill' ? 'Habilidad' : 'Definitiva');
+  const kit = getChar(charId).kit;
+  return (ability === 'skill' ? kit.skillName : kit.burstName) ?? (ability === 'skill' ? 'Habilidad' : 'Definitiva');
 }
 
 interface Span {
@@ -38,7 +38,7 @@ function buildStatuses(fx: FxEvent[]): StatusMap {
   for (const e of fx) {
     if (e.type === 'status') get(e.tgt)[e.status].push({ s: e.t, e: e.t + e.dur });
     if (e.type === 'statusEnd') {
-      const q = get(e.tgt).quicken;
+      const q = get(e.tgt)[e.status];
       const last = q[q.length - 1];
       if (last && last.e > e.t) last.e = e.t;
     }
@@ -51,7 +51,10 @@ const active = (spans: Span[], t: number) => spans.find((x) => x.s <= t && t < x
 function reactionColor(name: string, el: Element): string {
   if (name === 'Torbellino') return EL_COLOR.Anemo;
   if (name === 'Cristalizar') return EL_COLOR.Geo;
-  if (name === 'Aceleración' || name === 'Propagación') return EL_COLOR.Dendro;
+  if (name === 'Aceleración' || name === 'Propagación' || name === 'Núcleo Dendro') return EL_COLOR.Dendro;
+  if (name === 'Hiperflorecimiento') return EL_COLOR.Electro;
+  if (name === 'Florecimiento ardiente') return EL_COLOR.Pyro;
+  if (name === 'Fragmentación') return EL_COLOR.Cryo;
   if (name === 'Intensificación' || name === 'Superconductor' || name === 'Electrocargado') return EL_COLOR.Electro;
   if (name === 'Congelar') return EL_COLOR.Cryo;
   if (name === 'Sobrecarga' || name === 'Quemadura') return EL_COLOR.Pyro;
@@ -73,7 +76,15 @@ function playReaction(fx: FxStage, key: string, name: string, el: Element) {
     case 'Superconductor':
       return fx.superconduct(key);
     case 'Florecimiento':
+      return fx.core(key);
+    case 'Núcleo Dendro':
       return fx.bloom(key);
+    case 'Hiperflorecimiento':
+      return fx.hyperbloom(key);
+    case 'Florecimiento ardiente':
+      return fx.burgeon(key);
+    case 'Fragmentación':
+      return fx.shatter(key);
     case 'Electrocargado':
       fx.zap(key, 3);
       return fx.burst(key, { n: 8, color: [EL_COLOR.Electro, EL_COLOR.Hydro], size: [3, 6], dist: [20, 50], ms: 500 });
@@ -159,7 +170,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
         case 'revive':
           fx.ring(e.tgt, '#fff3b0', 160);
           fx.burst(e.tgt, { n: 18, color: '#fff3b0' });
-          fx.num(e.tgt, '¡Revive! −15 s', '#fff3b0', 'react');
+          fx.num(e.tgt, `¡Revive! −${REVIVE_TIME_PENALTY} s`, '#fff3b0', 'react');
           clockRef.current?.animate([{ color: '#e05656', transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 900 });
           break;
         case 'kill':
@@ -354,7 +365,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
               <h2 className={result.won ? 'win' : 'loss'}>{result.won ? '¡Victoria!' : 'Tiempo agotado'}</h2>
               <p className="small">
                 Duración: {result.duration} s de {result.timeLimit} s disponibles
-                {result.revives > 0 && ` · ${result.revives} ${result.revives === 1 ? 'revivida' : 'revividas'} (−${result.revives * 15} s)`}
+                {result.revives > 0 && ` · ${result.revives} ${result.revives === 1 ? 'revivida' : 'revividas'} (−${result.revives * REVIVE_TIME_PENALTY} s)`}
               </p>
               <p className="small">Daño por personaje</p>
               {result.allyInfo.map((a) => (

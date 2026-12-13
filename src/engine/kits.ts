@@ -101,6 +101,7 @@ export const KITS: Record<string, Kit> = {
     burstCd: 20,
     skill(c, a) {
       a.buffs.push({ stat: 'atkSpeed', value: 0.1, until: c.t + 10 });
+      imbue(c, a, 'Electro', 10);
       c.selfDamage(a, a.maxHp * 0.04);
     },
     burst(c, a) {
