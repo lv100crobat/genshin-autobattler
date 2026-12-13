@@ -53,7 +53,7 @@ export const BONDS: BondDef[] = [
   { id: 'adeptus', name: 'Adeptus', thresholds: [1, 2, 3, 4], tiers: ['Bono 1 al elegido', 'Bono 2 al elegido', 'Bono 3 al elegido', 'Bono 4 al elegido'], implemented: true },
   { id: 'mellizos', name: 'Mellizos Mágicos', thresholds: [2], tiers: ['Enemigos reciben +20% de daño'], implemented: true, note: 'Arlecchino: próximamente.' },
   { id: 'errante', name: 'Errante', thresholds: [1, 2, 3, 4], tiers: ['Bonos ×100%', 'Bonos ×110%', 'Bonos ×125%', 'Bonos ×150%'], implemented: true },
-  { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: false, note: 'Misiones de Katherine: próximamente.' },
+  { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: true, note: 'Elige una misión de tu escalón; solo avanza y se completa mientras el escalón esté activo.' },
   { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Andrius ralentiza 25% a los enemigos por 10 s'], implemented: true },
   { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['+1% vida por enemigo derrotado (máx. 40%)'], implemented: true },
 ];
@@ -71,11 +71,14 @@ export interface ActiveBond {
   level: number;
 }
 
-/** Cuenta personajes distintos en el campo por lazo. */
-export function computeBonds(fieldCharIds: string[]): ActiveBond[] {
+/**
+ * Cuenta personajes distintos en el campo por lazo.
+ * extra: lazos de medallas equipadas, por personaje.
+ */
+export function computeBonds(fieldCharIds: string[], extra: Record<string, string[]> = {}): ActiveBond[] {
   const unique = [...new Set(fieldCharIds)];
   const counts: Record<string, number> = {};
-  for (const id of unique) for (const b of getChar(id).bonds) counts[b] = (counts[b] ?? 0) + 1;
+  for (const id of unique) for (const b of new Set([...getChar(id).bonds, ...(extra[id] ?? [])])) counts[b] = (counts[b] ?? 0) + 1;
   return Object.entries(counts)
     .filter(([id]) => BOND_BY_ID[id])
     .map(([id, count]) => {

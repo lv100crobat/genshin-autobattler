@@ -17,6 +17,7 @@ import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { getChar } from './data';
 import type { EnemyDef } from './enemies';
 import { KITS, type Kit } from './kits';
+import type { RunMods } from './leylines';
 import { Rng } from './rng';
 import type { CharacterDef, Element, Role, Tier, Zone } from './types';
 
@@ -24,6 +25,8 @@ export interface CombatAllyInput {
   charId: string;
   tier: Tier;
   zone: Zone;
+  /** Lazos extra por medallas equipadas. */
+  extraBonds?: string[];
 }
 
 export interface AllyStats {
@@ -95,6 +98,8 @@ export interface Enemy {
   frozenUntil: number;
   frozenSince: number;
   defDownUntil: number;
+  /** Ruptura: −30% de defensa hasta este momento. */
+  ruptureUntil: number;
   resShred: number;
   resShredUntil: number;
   quickenUntil: number;
@@ -226,9 +231,15 @@ const FRAME_EVERY = 0.5;
 const AURA_DURATION = 6;
 
 /** Estadísticas finales de cada aliado con Tier y lazos aplicados. */
-export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | null): { stats: AllyStats[]; mods: TeamMods } {
+export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | null, run: RunMods = {}): { stats: AllyStats[]; mods: TeamMods } {
   const charIds = allies.map((a) => a.charId);
-  const bonds = computeBonds(charIds);
+  const extra: Record<string, string[]> = {};
+  for (const a of allies) if (a.extraBonds?.length) extra[a.charId] = [...(extra[a.charId] ?? []), ...a.extraBonds];
+  const bonds = computeBonds(charIds, extra);
+  const firstOn = allies.findIndex((a) => a.zone === 'on');
+  const inversion = !!run.inversionEco && allies.length > 0 && allies.every((a) => getChar(a.charId).rarity <= 2);
+  const ultimatum = !!run.ultimatum && allies.length >= 2 && new Set(allies.map((a) => getChar(a.charId).element)).size === 1;
+  const liyueMult = run.contratos ? 2 : 1;
   const lvl = (id: string) => bondLevel(bonds, id);
   const present = new Set(charIds);
 
@@ -249,12 +260,12 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   // La recarga de energía de los Errantes se convierte en menos enfriamiento (no hay energía en este combate).
   const erCdMult = 1 / (1 + (err.energyRecharge ?? 0));
 
-  const stats = allies.map((a) => {
+  const stats = allies.map((a, idx) => {
     const c = getChar(a.charId);
     const base = BASE_STATS[c.rarity];
     const role = ROLE_MODS[c.role];
     const tm = TIER_MULT[a.tier];
-    const member = (bond: string) => c.bonds.includes(bond);
+    const member = (bond: string) => c.bonds.includes(bond) || !!a.extraBonds?.includes(bond);
     const isChosen = chosen === a.charId;
 
     let hpBonus = 0;
@@ -269,9 +280,12 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       cdr += BOND_VALUES.mondstadt.skillCdr[mon];
     }
     const liy = lvl('liyue');
-    if (liy >= 0 && member('liyue')) defBonus += BOND_VALUES.liyue.def[liy];
+    if (liy >= 0 && member('liyue')) defBonus += BOND_VALUES.liyue.def[liy] * liyueMult;
     const fon = lvl('fontaine');
-    if (fon >= 0 && member('fontaine')) hpBonus += BOND_VALUES.fontaine.hp[fon];
+    if (fon >= 0 && member('fontaine')) {
+      hpBonus += BOND_VALUES.fontaine.hp[fon];
+      if (run.draconicas) atkBonus += BOND_VALUES.fontaine.hp[fon];
+    }
     const fav = lvl('favonius');
     if (fav >= 0 && member('favonius')) atkBonus += BOND_VALUES.favonius.atk[fav];
     const hex = lvl('hexerei');
@@ -280,6 +294,24 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       atkBonus += adeptusVal('atk');
       defBonus += adeptusVal('def');
     }
+    // Líneas Ley.
+    let emBonus = 0;
+    if (run.carisma && idx === firstOn) atkBonus += 0.2;
+    if (run.barbatos && a.zone === 'on') atkSpeed += 0.15;
+    if (inversion) {
+      atkBonus += 0.1;
+      defBonus += 0.1;
+      emBonus += 25;
+    }
+    if (ultimatum) {
+      atkBonus += 0.4;
+      defBonus += 0.4;
+    }
+    if (run.waltz && a.charId === 'fischl') {
+      atkBonus += 0.2;
+      atkSpeed += 0.15;
+    }
+    if (run.forense && a.charId === 'emilie') emBonus += 100;
 
     return {
       maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
@@ -293,7 +325,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
-      em: BASE_EM + (err.em ?? 0),
+      em: BASE_EM + (err.em ?? 0) + emBonus,
       moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
       adeptusChosen: isChosen,
     };
@@ -353,9 +385,12 @@ export function simulateCombat(
   baseTimeLimit: number,
   seed: number,
   adeptusChoice: string | null = null,
+  run: RunMods = {},
 ): CombatResult {
   const rng = new Rng(seed);
-  const { stats, mods } = buildTeam(input, adeptusChoice);
+  const { stats, mods } = buildTeam(input, adeptusChoice, run);
+  const shenheInTeam = !!run.espirituales && input.some((a) => a.charId === 'shenhe');
+  const emilieInTeam = !!run.forense && input.some((a) => a.charId === 'emilie');
 
   const allies: Ally[] = input.map((a, i) => {
     const c = getChar(a.charId);
@@ -372,7 +407,7 @@ export function simulateCombat(
       element: c.element,
       role: c.role,
       zone: a.zone,
-      active: c.zones.includes(a.zone),
+      active: c.zones.includes(a.zone) || (!!run.waltz && a.charId === 'fischl'),
       hp: s.maxHp,
       baseMaxHp: s.maxHp,
       shield: 0,
@@ -404,6 +439,7 @@ export function simulateCombat(
     frozenUntil: 0,
     frozenSince: 0,
     defDownUntil: 0,
+    ruptureUntil: 0,
     resShred: 0,
     resShredUntil: 0,
     quickenUntil: 0,
@@ -465,7 +501,7 @@ export function simulateCombat(
     meta: { el: Element | null; crit?: boolean; kind: HitKind | 'reaction' | 'dot' } = { el: null, kind: 'reaction' },
   ) => {
     if (!target.alive) return;
-    const defMult = t < target.defDownUntil ? 0.8 : 1;
+    const defMult = (t < target.defDownUntil ? 0.8 : 1) * (t < target.ruptureUntil ? 0.7 : 1);
     const dmg = amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken);
     const dealt = Math.min(target.hp, dmg);
     emit({ type: 'dmg', src: attacker.key, tgt: target.key, amount: Math.round(dmg), el: meta.el, crit: !!meta.crit, kind: meta.kind });
@@ -501,10 +537,11 @@ export function simulateCombat(
     // Aceleración activa: un golpe Dendro provoca Propagación y uno Electro, Intensificación.
     if (t < target.quickenUntil && (el === 'Dendro' || el === 'Electro')) {
       const name = el === 'Dendro' ? 'Propagación' : 'Intensificación';
+      const rb = el === 'Electro' && run.cortoCircuito ? 1.25 : 1;
       target.quickenUntil = 0;
       emit({ type: 'react', src: attacker.key, tgt: target.key, name, el });
       emit({ type: 'statusEnd', tgt: target.key, status: 'quicken' });
-      return 1.25 * (1 + amplifyingBonus(emOf(attacker)));
+      return 1.25 * rb * (1 + amplifyingBonus(emOf(attacker)));
     }
     if (t >= target.auraUntil) target.aura = null;
     const aura = target.aura;
@@ -528,7 +565,9 @@ export function simulateCombat(
     target.aura = null;
     target.auraLockUntil = t + 1;
     target.auraUntil = t + 3;
-    const amp = 1 + amplifyingBonus(emOf(attacker));
+    // Corto Circuito / Llamas Ardientes: +25% a las reacciones con Electro / Pyro.
+    const rb = 1 + (run.cortoCircuito && (el === 'Electro' || aura === 'Electro') ? 0.25 : 0) + (run.llamas && (el === 'Pyro' || aura === 'Pyro') ? 0.25 : 0);
+    const amp = (1 + amplifyingBonus(emOf(attacker))) * rb;
     switch (r) {
       case 'vaporize':
         return (el === 'Hydro' ? 2 : 1.5) * amp;
@@ -540,7 +579,7 @@ export function simulateCombat(
         return 1;
       case 'overload': {
         const bonus = 1 + mods.overloadDmg + (t < team.overloadBonusUntil ? 0.15 : 0);
-        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 2) * bonus, { el: 'Pyro', kind: 'reaction' });
+        for (const e of aliveEnemies()) applyRaw(attacker, e, transformative(attacker, 2) * bonus * rb, { el: 'Pyro', kind: 'reaction' });
         return 1;
       }
       case 'bloom':
@@ -548,13 +587,13 @@ export function simulateCombat(
         return 1;
       case 'superconduct':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, transformative(attacker, 0.5), { el: 'Cryo', kind: 'reaction' });
+          applyRaw(attacker, e, transformative(attacker, 0.5) * rb, { el: 'Cryo', kind: 'reaction' });
           e.defDownUntil = t + 8;
         }
         return 1;
       case 'swirl':
         for (const e of aliveEnemies()) {
-          applyRaw(attacker, e, transformative(attacker, 0.6) * (1 + mods.swirlDmg), { el: aura, kind: 'reaction' });
+          applyRaw(attacker, e, transformative(attacker, 0.6) * (1 + mods.swirlDmg) * rb, { el: aura, kind: 'reaction' });
           if (e !== target && !e.aura) {
             e.aura = aura;
             e.auraUntil = t + AURA_DURATION;
@@ -571,12 +610,20 @@ export function simulateCombat(
         emit({ type: 'status', tgt: target.key, status: 'freeze', dur: target.elite ? 1 : 2 });
         return 1;
       case 'electrocharged':
-        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4), until: t + 4, timer: 1, burning: false });
+        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4) * rb, until: t + 4, timer: 1, burning: false });
         return 1;
       case 'burning':
-        emit({ type: 'status', tgt: target.key, status: 'burn', dur: 6 });
-        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.25), until: t + 6, timer: 1, burning: true });
+      {
+        const perSecond = transformative(attacker, 0.25) * rb * (emilieInTeam ? 1.2 : 1);
+        const burnTargets = [target];
+        // Estudios Forenses: 15% de que la Quemadura se extienda a los demás enemigos.
+        if (emilieInTeam && rng.next() < 0.15) burnTargets.push(...aliveEnemies().filter((e) => e !== target));
+        for (const bt of burnTargets) {
+          emit({ type: 'status', tgt: bt.key, status: 'burn', dur: 6 });
+          dots.push({ owner: attacker, target: bt, perSecond, until: t + 6, timer: 1, burning: true });
+        }
         return 1;
+      }
     }
     return 1;
   };
@@ -600,10 +647,14 @@ export function simulateCombat(
     if (el === 'Cryo' && a.zone === 'on' && t < team.cryoOnFieldBonusUntil) bonus += 0.15;
     if (a.charId === 'lyney' && el === 'Pyro' && team.lyneyMark?.target.alive) bonus += 0.35 * team.lyneyMark.stacks;
     if ((el === 'Hydro' || el === 'Cryo') && t < target.resShredUntil) bonus += target.resShred;
+    if (el === 'Cryo' && shenheInTeam) bonus += 0.25;
     let dmg = baseAtk(a) * mult * (1 + bonus);
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
     const crit = rng.next() < a.critRate;
-    if (crit) dmg *= 1 + a.critDmg;
+    if (crit) {
+      dmg *= 1 + a.critDmg;
+      if (run.ruptura && rng.next() < 0.2) target.ruptureUntil = t + 6;
+    }
     // Fragmentación: un golpe Geo rompe a un enemigo congelado.
     if (el === 'Geo' && t < target.frozenUntil) {
       target.frozenUntil = t;
@@ -618,10 +669,10 @@ export function simulateCombat(
         core.spent = true;
         if (el === 'Electro') {
           emit({ type: 'react', src: a.key, tgt: target.key, name: REACTION_NAMES.hyperbloom, el: 'Electro' });
-          applyRaw(a, target, transformative(a, 3), { el: 'Dendro', kind: 'reaction' });
+          applyRaw(a, target, transformative(a, 3) * (run.cortoCircuito ? 1.25 : 1), { el: 'Dendro', kind: 'reaction' });
         } else {
           emit({ type: 'react', src: a.key, tgt: target.key, name: REACTION_NAMES.burgeon, el: 'Pyro' });
-          for (const e of aliveEnemies()) applyRaw(a, e, transformative(a, 3), { el: 'Dendro', kind: 'reaction' });
+          for (const e of aliveEnemies()) applyRaw(a, e, transformative(a, 3) * (run.llamas ? 1.25 : 1), { el: 'Dendro', kind: 'reaction' });
         }
       }
     }
@@ -730,6 +781,8 @@ export function simulateCombat(
     });
   };
 
+  // Bendición de Morax: escudo Geo del 10% de la vida máxima a los On-Field.
+  if (run.morax) for (const a of onField()) a.shield = Math.max(a.shield, a.maxHp * 0.1);
   // Efectos al iniciar el combate (solo si el personaje está en su zona).
   for (const a of allies) if (a.active) a.kit.onStart?.(ctx, a);
 
@@ -813,6 +866,8 @@ export function simulateCombat(
       }
       const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
       hit(a, target, 1, el, { kind: 'normal', apply: el ? a.normalCount % 3 === 0 : false });
+      // Mitternachts Waltz: Oz ataca en sincronía con Fischl.
+      if (run.waltz && a.charId === 'fischl') hit(a, target, 0.6, 'Electro', { kind: 'passive', apply: a.normalCount % 3 === 0 });
     }
 
     for (const c of cores) {

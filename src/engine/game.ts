@@ -5,7 +5,6 @@ import {
   COST,
   DAMAGE_PER_10_PERCENT,
   FIELD_SIZE,
-  INTEREST,
   MADNESS_NODES_PER_PLANE,
   MAP,
   LOSS_PENALTY,
@@ -28,12 +27,25 @@ import {
   XP_PER_NODE,
   XP_TO_LEVEL,
 } from './config';
+import {
+  GUILD_BY_ID,
+  GUILD_MISSIONS,
+  HAMMERS_PER_REWARD_NODE,
+  LEY_BY_ID,
+  LEY_DIFFICULTY,
+  LEY_LINES,
+  LEY_NODES,
+  LEY_ODDS,
+  MEDAL_NAME,
+  runModsFrom,
+  type LeyRarity,
+} from './leylines';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { simulateCombat, type CombatResult } from './combat';
 import { CHARACTERS, charsOfRarity, getChar } from './data';
 import { encounterFor, nodeInfo } from './enemies';
 import { Rng } from './rng';
-import type { GameState, NodeOutcome, Rarity, Tier, Unit, Zone } from './types';
+import type { GameState, GuildState, NodeOutcome, Rarity, RunCounters, Tier, Unit, Zone } from './types';
 
 export type Result<T = GameState> = { ok: true; state: T } | { ok: false; error: string };
 
@@ -53,7 +65,69 @@ function withRng<T>(s: GameState, fn: (rng: Rng) => T): T {
 export const fieldCapacity = (s: GameState) => FIELD_SIZE[s.level - 1];
 export const xpNeeded = (s: GameState) => (s.level >= MAX_LEVEL ? 0 : XP_TO_LEVEL[s.level - 1]);
 export const fieldCharIds = (s: GameState) => s.field.map((f) => s.units[f.uid].charId);
-export const currentBonds = (s: GameState) => computeBonds(fieldCharIds(s));
+export const hasLey = (s: GameState, id: string) => s.leyLines.includes(id);
+/** Lazos de medallas equipadas en el campo, por personaje. */
+export function fieldExtraBonds(s: GameState): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const f of s.field) {
+    const m = s.equipment[f.uid];
+    if (m) (out[s.units[f.uid].charId] ??= []).push(m);
+  }
+  return out;
+}
+export const currentBonds = (s: GameState) => computeBonds(fieldCharIds(s), fieldExtraBonds(s));
+/** Espacios usados en el campo (Shenhe no ocupa espacio con Artes Espirituales). */
+export function fieldUsed(s: GameState): number {
+  const freeShenhe = hasLey(s, 'espirituales') && s.field.some((f) => s.units[f.uid].charId === 'shenhe') ? 1 : 0;
+  return s.field.length - freeShenhe;
+}
+/** Lazos de una unidad, incluida su medalla. */
+export function unitBonds(s: GameState, uid: number): string[] {
+  const u = s.units[uid];
+  const m = s.equipment[uid];
+  return [...getChar(u.charId).bonds, ...(m ? [m] : [])];
+}
+
+function newRun(): RunCounters {
+  return { moraOnXp: 0, moraOnRefresh: 0, spentThisNode: false, refreshedWithMoraThisNode: false, riqueza: -1, largoPlazoPaid: false, alquimiaLeft: -1, dice: false, premium5Planes: [] };
+}
+function newGuild(): GuildState {
+  return { active: null, done: [], baseXpMora: 0, baseRefreshMora: 0, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
+}
+
+/** Completa campos que faltan en partidas guardadas con versiones anteriores. */
+export function normalize(s: GameState): GameState {
+  s.maxHp ??= START_HP;
+  s.leyLines ??= [];
+  s.leyOffer ??= null;
+  s.enemyBuff ??= 0;
+  s.medals ??= [];
+  s.hammers ??= 0;
+  s.equipment ??= {};
+  s.run = { ...newRun(), ...(s.run ?? {}) };
+  s.guild = { ...newGuild(), ...(s.guild ?? {}) };
+  s.commission ??= null;
+  s.madness ??= [];
+  return s;
+}
+
+/** Gasta Mora y actualiza los contadores de Líneas Ley y misiones. */
+function spendMora(s: GameState, amount: number, kind: 'buy' | 'refresh' | 'xp') {
+  if (amount <= 0) return;
+  s.mora -= amount;
+  s.run.spentThisNode = true;
+  if (kind === 'refresh') {
+    s.run.moraOnRefresh += amount;
+    s.run.refreshedWithMoraThisNode = true;
+  }
+  if (kind === 'xp') s.run.moraOnXp += amount;
+  if (s.run.riqueza >= 0) {
+    s.run.riqueza = -1;
+    s.log.push('Líneas Ley de Riqueza: usaste Mora, el efecto se pierde.');
+  }
+  s.guild.noMoraNodes = 0;
+  if (kind === 'refresh') s.guild.noRefreshNodes = 0;
+}
 
 /** Cuántas copias base representa una unidad (para vender y devolver al pool). */
 export function copiesIn(unit: Unit): number {
@@ -93,6 +167,16 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     madness: [],
     lastOutcome: null,
     log: ['¡Comienza la partida! Recibes 5 Mora y un personaje de 1★.'],
+    maxHp: START_HP,
+    leyLines: [],
+    leyOffer: null,
+    enemyBuff: 0,
+    medals: [],
+    hammers: 0,
+    equipment: {},
+    run: newRun(),
+    guild: newGuild(),
+    commission: null,
   };
   // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
   s.madness = withRng(s, (rng) => {
@@ -156,10 +240,11 @@ export function refreshShop(state: GameState): Result {
   if (state.phase !== 'shop') return fail('Solo puedes refrescar en la fase de tienda.');
   const s = clone(state);
   if (s.freeRefreshes > 0) s.freeRefreshes--;
-  else if (s.mora >= REFRESH_COST) s.mora -= REFRESH_COST - nodKraiDiscount(s);
+  else if (s.mora >= REFRESH_COST) spendMora(s, REFRESH_COST - nodKraiDiscount(s), 'refresh');
   else return fail(`Necesitas ${REFRESH_COST} Mora para refrescar.`);
   s.shopLocked = false;
   rollShop(s);
+  checkGuild(s);
   return ok(s);
 }
 
@@ -200,9 +285,16 @@ function mergeAll(s: GameState): string[] {
       if (uids.length < need) continue;
       const used = uids.slice(0, need);
       // La unidad mejorada queda donde estaba la primera que esté en el campo (si hay).
-      const keep = used.find((u) => s.field.some((f) => f.uid === u)) ?? used[0];
+      const keep = used.find((u) => s.field.some((f) => f.uid === u)) ?? used.find((u) => s.equipment[u]) ?? used[0];
       for (const u of used) {
         if (u === keep) continue;
+        // La medalla de una copia que se fusiona vuelve al inventario (o pasa a la unidad mejorada).
+        const m = s.equipment[u];
+        if (m) {
+          if (!s.equipment[keep] && !getChar(charId).bonds.includes(m)) s.equipment[keep] = m;
+          else s.medals.push(m);
+          delete s.equipment[u];
+        }
         s.field = s.field.filter((f) => f.uid !== u);
         s.bench = s.bench.filter((b) => b !== u);
         delete s.units[u];
@@ -230,10 +322,11 @@ export function buy(state: GameState, slot: number): Result {
   if (state.mora < cost) return fail(`Necesitas ${cost} Mora.`);
   if (state.bench.length >= BENCH_SIZE && !wouldMerge(state, id)) return fail('La banca está llena.');
   const s = clone(state);
-  s.mora -= cost;
+  spendMora(s, cost, 'buy');
   s.shop[slot] = null;
   addUnit(s, id);
   s.log.push(...mergeAll(s));
+  checkGuild(s);
   return ok(s);
 }
 
@@ -244,6 +337,11 @@ export function sell(state: GameState, uid: number): Result {
   const s = clone(state);
   s.mora += sellValue(unit);
   s.pool[unit.charId] += copiesIn(unit);
+  if (s.equipment[uid]) {
+    s.medals.push(s.equipment[uid]);
+    s.log.push(`${MEDAL_NAME[s.equipment[uid]]} vuelve al inventario.`);
+    delete s.equipment[uid];
+  }
   s.field = s.field.filter((f) => f.uid !== uid);
   s.bench = s.bench.filter((b) => b !== uid);
   delete s.units[uid];
@@ -253,10 +351,17 @@ export function sell(state: GameState, uid: number): Result {
 export function buyXp(state: GameState): Result {
   if (state.phase !== 'shop') return fail('Solo puedes comprar experiencia en la fase de tienda.');
   if (state.level >= MAX_LEVEL) return fail('Ya estás en el nivel máximo.');
-  if (state.mora < XP_BUY_COST) return fail(`Necesitas ${XP_BUY_COST} Mora.`);
   const s = clone(state);
-  s.mora -= XP_BUY_COST;
+  if (hasLey(s, 'pacto')) {
+    // Pacto de Sangre: la experiencia cuesta vida.
+    if (s.hp <= PACTO_HP_COST) return fail(`Pacto de Sangre: necesitas más de ${PACTO_HP_COST} de vida.`);
+    s.hp -= PACTO_HP_COST;
+  } else {
+    if (s.mora < XP_BUY_COST) return fail(`Necesitas ${XP_BUY_COST} Mora.`);
+    spendMora(s, XP_BUY_COST, 'xp');
+  }
   addXp(s, XP_BUY_AMOUNT);
+  checkGuild(s);
   return ok(s);
 }
 
@@ -268,14 +373,22 @@ function addXp(s: GameState, amount: number) {
     s.log.push(`¡Subes a nivel ${s.level}! Ahora caben ${FIELD_SIZE[s.level - 1]} personajes en el campo.`);
   }
   if (s.level >= MAX_LEVEL) s.xp = 0;
+  if (hasLey(s, 'largoplazo') && !s.run.largoPlazoPaid && s.level >= 5) {
+    s.run.largoPlazoPaid = true;
+    s.mora += 30;
+    s.log.push('Inversión a Largo Plazo: +30 Mora por llegar a nivel 5.');
+  }
 }
+
+const PACTO_HP_COST = 8;
 
 // ---------- Campo ----------
 
 export function moveToField(state: GameState, uid: number, zone: Zone = 'on'): Result {
   if (state.phase !== 'shop') return fail('Solo puedes mover personajes en la fase de tienda.');
   if (!state.bench.includes(uid)) return fail('Esa unidad no está en la banca.');
-  if (state.field.length >= fieldCapacity(state)) return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
+  const shenheFree = hasLey(state, 'espirituales') && state.units[uid].charId === 'shenhe' && !state.field.some((f) => state.units[f.uid].charId === 'shenhe');
+  if (!shenheFree && fieldUsed(state) >= fieldCapacity(state)) return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
   const s = clone(state);
   s.bench = s.bench.filter((b) => b !== uid);
   s.field.push({ uid, zone });
@@ -326,9 +439,16 @@ export function canFight(s: GameState): string | null {
 /** Simula el combate del nodo actual. No cambia el estado: el resultado se aplica con resolveNode. */
 export function runCombat(s: GameState): CombatResult {
   const info = nodeInfo(s.node);
-  const allies = s.field.map((f) => ({ charId: s.units[f.uid].charId, tier: s.units[f.uid].tier, zone: f.zone }));
+  const allies = s.field.map((f) => ({
+    charId: s.units[f.uid].charId,
+    tier: s.units[f.uid].tier,
+    zone: f.zone,
+    extraBonds: s.equipment[f.uid] ? [s.equipment[f.uid]] : undefined,
+  }));
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
-  return simulateCombat(allies, encounterFor(s.node, isMadness(s)), NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus);
+  const k = 1 + (s.enemyBuff ?? 0);
+  const enemies = encounterFor(s.node, isMadness(s)).map((e) => (k === 1 ? e : { ...e, hp: Math.round(e.hp * k), atk: Math.round(e.atk * k * 10) / 10, def: Math.round(e.def * k) }));
+  return simulateCombat(allies, enemies, NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus, runModsFrom(s.leyLines ?? []));
 }
 
 export function isMadness(s: GameState, node: number = s.node): boolean {
@@ -353,17 +473,33 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
     damage = remainingTens * DAMAGE_PER_10_PERCENT + (info.type === 'jefe' ? BOSS_LOSS_PENALTY : LOSS_PENALTY)[info.plane];
   }
   s.hp = Math.max(0, s.hp - damage);
+  if (s.hp > 0 && hasLey(s, 'chuychu')) {
+    const before = s.hp;
+    s.hp = Math.min(s.maxHp, s.hp + 2);
+    if (s.hp > before) extra.push(`Chuychu: +${s.hp - before} de vida`);
+  }
+  if (s.hp > 0 && hasLey(s, 'pacto') && info.type === 'jefe') {
+    const before = s.hp;
+    s.hp = Math.min(s.maxHp, s.hp + 40);
+    extra.push(`Pacto de Sangre: +${s.hp - before} de vida tras el jefe`);
+  }
+  if (info.type === 'recompensa') {
+    s.hammers += HAMMERS_PER_REWARD_NODE;
+    extra.push(`Obtienes ${HAMMERS_PER_REWARD_NODE} Martillos de Herrero`);
+  }
 
   if (won) {
     s.winStreak++;
     s.lossStreak = 0;
+    s.guild.wins++;
   } else {
     s.lossStreak++;
     s.winStreak = 0;
+    s.guild.wins = 0;
   }
 
   const breakdown: { label: string; amount: number }[] = [];
-  const interest = INTEREST(s.mora);
+  const interest = interestFor(s);
   if (interest) breakdown.push({ label: 'Interés', amount: interest });
   breakdown.push({ label: 'Combate completado', amount: MORA_PER_NODE });
   if (won) breakdown.push({ label: 'Victoria', amount: MORA_WIN });
@@ -423,6 +559,7 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   const moraGained = breakdown.reduce((sum, b) => sum + b.amount, 0);
   s.mora += moraGained;
   addXp(s, XP_PER_NODE);
+  extra.push(...checkGuild(s));
 
   const outcome: NodeOutcome = { won, completion: result.completion, damageTaken: damage, moraGained, moraBreakdown: breakdown, extra };
   s.lastOutcome = outcome;
@@ -443,15 +580,360 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
 /** Pasa al siguiente nodo: Mora de Liyue y tienda nueva (si no está bloqueada). */
 export function nextNode(state: GameState): GameState {
   const s = clone(state);
+  // Contadores del nodo que termina.
+  if (s.run.spentThisNode) s.guild.noMoraNodes = 0;
+  else s.guild.noMoraNodes++;
+  if (s.run.refreshedWithMoraThisNode) s.guild.noRefreshNodes = 0;
+  else s.guild.noRefreshNodes++;
+  if (s.run.riqueza >= 0 && !s.run.spentThisNode) {
+    s.run.riqueza++;
+    if (s.run.riqueza >= 5) {
+      s.run.riqueza = -1;
+      s.mora += 20;
+      s.log.push('Líneas Ley de Riqueza: 5 nodos sin usar Mora, +20 Mora.');
+    }
+  }
+  s.run.spentThisNode = false;
+  s.run.refreshedWithMoraThisNode = false;
+
   s.node++;
   s.phase = 'shop';
   const liy = bondLevel(currentBonds(s), 'liyue');
   if (liy >= 0) {
-    const m = BOND_VALUES.liyue.mora[liy];
+    const m = BOND_VALUES.liyue.mora[liy] * (hasLey(s, 'contratos') ? 2 : 1);
     s.mora += m;
     s.log.push(`Liyue: +${m} Mora al iniciar el nodo.`);
   }
+  // Líneas Ley que actúan al iniciar cada nodo.
+  if (hasLey(s, 'ingresos')) {
+    s.mora += 2;
+    s.log.push('Ingresos: +2 Mora.');
+  }
+  if (hasLey(s, 'banco')) {
+    addXp(s, 4);
+    s.log.push('Banco del Norte: +4 de experiencia.');
+  }
+  if (hasLey(s, 'erudicion') && s.node % 6 === 0) {
+    addXp(s, 8);
+    s.log.push('Erudición: +8 de experiencia al iniciar el Plano.');
+  }
+  if (s.run.alquimiaLeft > 0) {
+    s.run.alquimiaLeft--;
+    if (s.run.alquimiaLeft === 0) {
+      s.run.alquimiaLeft = -1;
+      s.log.push(`Alquimia++: ${grantUnit(s, 'albedo')}`);
+    }
+  }
+  if (s.run.dice) rollDice(s);
   if (s.shopLocked) s.shopLocked = false;
   else rollShop(s);
+  checkGuild(s);
+  // Disturbación de Líneas Ley al iniciar 1-3, 2-2 y 3-2.
+  if (LEY_NODES.includes(s.node)) {
+    s.leyOffer = rollLeyOffer(s);
+    if (s.leyOffer.length) s.phase = 'ley';
+  }
   return s;
+}
+
+// ---------- Interés ----------
+
+export function interestFor(s: GameState): number {
+  if (hasLey(s, 'banco')) return 0;
+  const cap = 3 + (hasLey(s, 'ganancias') ? 9 : 0);
+  return Math.min(cap, Math.floor(s.mora / 10));
+}
+
+// ---------- Recompensas de personajes ----------
+
+/** Da un personaje (sacándolo del pool). Si la banca está llena, da su valor en Mora. */
+function grantUnit(s: GameState, charId: string, tier: Tier = 1): string {
+  const c = getChar(charId);
+  const copies = COPIES_TO_MERGE(c.rarity) ** (tier - 1);
+  if (s.bench.length >= BENCH_SIZE && !(tier === 1 && wouldMerge(s, charId))) {
+    const value = COST[c.rarity] * copies;
+    s.mora += value;
+    return `${c.name}: banca llena, recibes ${value} Mora.`;
+  }
+  s.pool[charId] = Math.max(0, (s.pool[charId] ?? 0) - copies);
+  addUnit(s, charId, tier);
+  const merges = mergeAll(s);
+  s.log.push(...merges);
+  return `obtienes a ${c.name}${tier > 1 ? ` en Tier ${tier}` : ''}.`;
+}
+
+function randomOfRarity(s: GameState, rng: Rng, rarity: Rarity): string {
+  const withCopies = charsOfRarity(rarity).filter((c) => s.pool[c.id] > 0);
+  return rng.pick(withCopies.length ? withCopies : charsOfRarity(rarity)).id;
+}
+
+function rollDice(s: GameState) {
+  const [a, b] = withRng(s, (rng) => [rng.int(6) + 1, rng.int(6) + 1]);
+  if (a === b) {
+    s.run.dice = false;
+    s.log.push(`Juego de Apuestas: ¡dobles (${a} y ${b})! Los dados desaparecen y ${grantUnit(s, 'yelan')}`);
+  } else s.log.push(`Juego de Apuestas: los dados Hydro dan ${a} y ${b}.`);
+}
+
+// ---------- Líneas Ley ----------
+
+function rollLeyOffer(s: GameState): { id: string; rarity: LeyRarity }[] {
+  return withRng(s, (rng) => {
+    const out: { id: string; rarity: LeyRarity }[] = [];
+    for (let i = 0; i < 3; i++) {
+      let roll = rng.next() * 100;
+      let rarity: LeyRarity = 'comun';
+      for (const r of ['comun', 'raro', 'legendario'] as LeyRarity[]) {
+        if (roll < LEY_ODDS[r]) {
+          rarity = r;
+          break;
+        }
+        roll -= LEY_ODDS[r];
+      }
+      const taken = (id: string) => s.leyLines.includes(id) || out.some((o) => o.id === id);
+      let options = LEY_LINES.filter((l) => l.rarity === rarity && !taken(l.id));
+      if (!options.length) options = LEY_LINES.filter((l) => !taken(l.id));
+      if (!options.length) break;
+      const pick = rng.pick(options);
+      out.push({ id: pick.id, rarity: pick.rarity });
+    }
+    return out;
+  });
+}
+
+export function chooseLey(state: GameState, index: number): Result {
+  if (state.phase !== 'ley' || !state.leyOffer) return fail('No hay Líneas Ley para elegir.');
+  const opt = state.leyOffer[index];
+  if (!opt) return fail('Opción inválida.');
+  const s = clone(state);
+  const def = LEY_BY_ID[opt.id];
+  s.leyLines.push(def.id);
+  s.leyOffer = null;
+  s.phase = 'shop';
+  s.enemyBuff = Math.round((s.enemyBuff + LEY_DIFFICULTY[def.rarity]) * 100) / 100;
+  const msgs: string[] = [];
+  const give = (id: string, tier: Tier = 1) => msgs.push(grantUnit(s, id, tier));
+  const medal = (bond: string, charId: string) => {
+    s.medals.push(bond);
+    msgs.push(`Recibes una ${MEDAL_NAME[bond]}.`);
+    give(charId);
+  };
+  switch (def.id) {
+    case 'riqueza':
+      s.run.riqueza = 0;
+      break;
+    case 'sabiduria':
+      addXp(s, 16);
+      break;
+    case 'reinicio':
+      s.freeRefreshes += 8;
+      break;
+    case 'reclutamiento':
+      for (let i = 0; i < 4; i++) give(withRng(s, (rng) => randomOfRarity(s, rng, 2)));
+      break;
+    case 'revitalizacion':
+      s.maxHp += 20;
+      s.hp = Math.min(s.maxHp, s.hp + 20);
+      break;
+    case 'apuestas':
+      s.hp = Math.max(1, s.hp - 30);
+      s.run.dice = true;
+      rollDice(s);
+      break;
+    case 'largoplazo':
+      addXp(s, 0); // paga al instante si ya estás en nivel 5
+      break;
+    case 'medalla_mondstadt':
+      medal('mondstadt', 'jean');
+      break;
+    case 'medalla_liyue':
+      medal('liyue', 'xiangling');
+      break;
+    case 'medalla_errante':
+      medal('errante', 'clorinde');
+      break;
+    case 'medalla_fontaine':
+      medal('fontaine', 'navia');
+      break;
+    case 'medalla_gremio':
+      medal('gremio', 'fischl');
+      break;
+    case 'medalla_favonius':
+      medal('favonius', 'amber');
+      break;
+    case 'reclutamiento2':
+      for (const r of [3, 2, 1] as Rarity[]) give(withRng(s, (rng) => randomOfRarity(s, rng, r)));
+      break;
+    case 'ingresos':
+      s.mora += 4;
+      break;
+    case 'erudicion':
+      addXp(s, 8);
+      break;
+    case 'waltz':
+      give('fischl');
+      break;
+    case 'reclutamiento3':
+      give(withRng(s, (rng) => randomOfRarity(s, rng, 4)));
+      s.freeRefreshes += 3;
+      break;
+    case 'banco':
+      s.mora += 15;
+      break;
+    case 'ganancias':
+      s.mora += 30;
+      break;
+    case 'alquimia':
+      s.run.alquimiaLeft = 5;
+      break;
+    case 'contratos':
+      give('hutao');
+      break;
+    case 'draconicas':
+      give('escoffier');
+      break;
+    case 'espirituales':
+      give('shenhe');
+      break;
+    case 'promocion':
+      give(withRng(s, (rng) => randomOfRarity(s, rng, 1)), 3);
+      break;
+    case 'forense':
+      give('emilie');
+      break;
+  }
+  s.log.push(`Línea Ley elegida: ${def.name}.${msgs.length ? ' ' + msgs.join(' ') : ''}${LEY_DIFFICULTY[def.rarity] ? ` Enemigos +${Math.round(LEY_DIFFICULTY[def.rarity] * 100)}% (total +${Math.round(s.enemyBuff * 100)}%).` : ''}`);
+  checkGuild(s);
+  return ok(s);
+}
+
+// ---------- Equipamiento ----------
+
+export function equipMedal(state: GameState, uid: number, medalIndex: number): Result {
+  if (state.phase !== 'shop') return fail('Solo puedes equipar en la fase de tienda.');
+  const unit = state.units[uid];
+  const bond = state.medals[medalIndex];
+  if (!unit || !bond) return fail('No se puede equipar.');
+  if (state.equipment[uid]) return fail('Ya tiene equipamiento. Usa un Martillo de Herrero para quitarlo.');
+  if (getChar(unit.charId).bonds.includes(bond)) return fail(`${getChar(unit.charId).name} ya pertenece a ese lazo.`);
+  const s = clone(state);
+  s.medals.splice(medalIndex, 1);
+  s.equipment[uid] = bond;
+  s.log.push(`${getChar(unit.charId).name} equipa la ${MEDAL_NAME[bond]}.`);
+  checkGuild(s);
+  return ok(s);
+}
+
+export function useHammer(state: GameState, uid: number): Result {
+  if (state.phase !== 'shop') return fail('Solo puedes usar el martillo en la fase de tienda.');
+  if (state.hammers <= 0) return fail('No tienes Martillos de Herrero.');
+  if (!state.equipment[uid]) return fail('Esa unidad no tiene equipamiento.');
+  const s = clone(state);
+  s.medals.push(s.equipment[uid]);
+  delete s.equipment[uid];
+  s.hammers--;
+  s.log.push(`Martillo de Herrero: ${getChar(s.units[uid].charId).name} devuelve su medalla al inventario.`);
+  return ok(s);
+}
+
+// ---------- Misiones del Gremio ----------
+
+export const guildLevel = (s: GameState) => bondLevel(currentBonds(s), 'gremio');
+
+/** Misiones que se pueden aceptar ahora (las del escalón activo, sin hacer). */
+export function availableMissions(s: GameState) {
+  const lvl = guildLevel(s);
+  if (lvl < 0 || s.guild.active) return [];
+  return GUILD_MISSIONS.filter((m) => m.tier === lvl && m.available !== false && !s.guild.done.includes(m.id));
+}
+
+export function acceptMission(state: GameState, id: string): Result {
+  if (!availableMissions(state).some((m) => m.id === id)) return fail('No puedes aceptar esa misión ahora.');
+  const s = clone(state);
+  s.guild = { ...s.guild, active: id, baseXpMora: s.run.moraOnXp, baseRefreshMora: s.run.moraOnRefresh, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
+  s.log.push(`Gremio: aceptas la misión "${GUILD_BY_ID[id].text}".`);
+  checkGuild(s);
+  return ok(s);
+}
+
+export function abandonMission(state: GameState): Result {
+  if (!state.guild.active) return fail('No hay misión activa.');
+  const s = clone(state);
+  s.log.push(`Gremio: abandonas la misión "${GUILD_BY_ID[s.guild.active!].text}".`);
+  s.guild.active = null;
+  return ok(s);
+}
+
+/** Progreso de la misión activa: [actual, meta]. */
+export function missionProgress(s: GameState, id: string): [number, number] {
+  const units = [...s.field.map((f) => f.uid), ...s.bench].map((u) => s.units[u]);
+  const tier3 = units.filter((u) => u.tier === 3).length;
+  switch (id) {
+    case 'g_racha':
+      return [Math.min(3, s.guild.wins), 3];
+    case 'g_norefresh':
+      return [Math.min(6, s.guild.noRefreshNodes), 6];
+    case 'g_xp12':
+      return [Math.min(12, s.run.moraOnXp - s.guild.baseXpMora), 12];
+    case 'g_nivel4':
+      return [Math.min(4, s.level), 4];
+    case 'g_tier3':
+      return [Math.min(1, tier3), 1];
+    case 'g_refresh20':
+      return [Math.min(20, s.run.moraOnRefresh - s.guild.baseRefreshMora), 20];
+    case 'g_dostier3':
+      return [Math.min(2, tier3), 2];
+    case 'g_nivel5':
+      return [Math.min(5, s.level), 5];
+    case 'g_nivel6':
+      return [Math.min(6, s.level), 6];
+    case 'g_nomora3':
+      return [Math.min(3, s.guild.noMoraNodes), 3];
+  }
+  return [0, 1];
+}
+
+/** Completa la misión activa si se cumple y su escalón está activo. Devuelve mensajes. */
+function checkGuild(s: GameState): string[] {
+  const id = s.guild.active;
+  if (!id) return [];
+  const m = GUILD_BY_ID[id];
+  if (guildLevel(s) < m.tier) return [];
+  const [cur, goal] = missionProgress(s, id);
+  if (cur < goal) return [];
+  s.guild.active = null;
+  s.guild.done.push(id);
+  const msgs = [`Gremio: ¡misión completada! "${m.text}"`];
+  if (m.reward === 'mora5') {
+    s.mora += 5;
+    msgs.push('Gremio: +5 Mora');
+  } else if (m.reward === 'gremioUnit') {
+    const members = CHARACTERS.filter((c) => c.rarity <= 2 && c.bonds.includes('gremio'));
+    const pick = withRng(s, (rng) => rng.pick(members));
+    msgs.push(`Gremio: ${grantUnit(s, pick.id)}`);
+  } else {
+    const premium = m.reward === 'commissionPremium';
+    const plane = Math.floor(s.node / 6);
+    const max5 = premium && !s.run.premium5Planes.includes(plane) ? 5 : premium ? 4 : 3;
+    const pool = CHARACTERS.filter((c) => c.rarity <= max5);
+    const options = withRng(s, (rng) => {
+      const copy = [...pool];
+      const out: string[] = [];
+      while (out.length < 3 && copy.length) out.push(copy.splice(rng.int(copy.length), 1)[0].id);
+      return out;
+    });
+    s.commission = { options, premium };
+    msgs.push(`Gremio: comisión de copia${premium ? ' premium' : ''}, elige un personaje.`);
+  }
+  s.log.push(...msgs);
+  return msgs;
+}
+
+export function chooseCommission(state: GameState, charId: string): Result {
+  if (!state.commission || !state.commission.options.includes(charId)) return fail('No hay comisión para elegir.');
+  const s = clone(state);
+  if (s.commission!.premium && getChar(charId).rarity === 5) s.run.premium5Planes.push(Math.floor(s.node / 6));
+  s.commission = null;
+  s.log.push(`Comisión de copia: ${grantUnit(s, charId)}`);
+  return ok(s);
 }

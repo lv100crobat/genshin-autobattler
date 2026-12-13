@@ -1,6 +1,6 @@
 import { COST, MAX_LEVEL } from './config';
 import { getChar } from './data';
-import { buy, buyXp, canFight, fieldCapacity, moveToBench, moveToField, nextNode, resolveNode, runCombat, sell, setZone } from './game';
+import { acceptMission, availableMissions, buy, buyXp, canFight, chooseCommission, chooseLey, equipMedal, fieldCapacity, moveToBench, moveToField, nextNode, resolveNode, runCombat, sell, setZone } from './game';
 import type { GameState } from './types';
 
 /**
@@ -37,9 +37,35 @@ function arrange(s: GameState): GameState {
   return s;
 }
 
-export function botShop(start: GameState): GameState {
+/** Decisiones fuera de la tienda: Línea Ley al azar, comisión, misión y medallas. */
+function botChoices(start: GameState): GameState {
   let s = start;
-  while (s.level < MAX_LEVEL && s.level < LEVEL_TARGET_BY_NODE[s.node] && s.mora >= 6) {
+  if (s.phase === 'ley' && s.leyOffer) {
+    const r = chooseLey(s, (s.node * 7 + s.seed) % s.leyOffer.length);
+    if (r.ok) s = r.state;
+  }
+  if (s.commission) {
+    const best = [...s.commission.options].sort((a, b) => getChar(b).rarity - getChar(a).rarity)[0];
+    const r = chooseCommission(s, best);
+    if (r.ok) s = r.state;
+  }
+  const missions = availableMissions(s);
+  if (missions.length) {
+    const r = acceptMission(s, missions[0].id);
+    if (r.ok) s = r.state;
+  }
+  for (let i = s.medals.length - 1; i >= 0; i--) {
+    const target = [...s.field.map((f) => f.uid), ...s.bench].find((uid) => !s.equipment[uid] && !getChar(s.units[uid].charId).bonds.includes(s.medals[i]));
+    if (target === undefined) continue;
+    const r = equipMedal(s, target, i);
+    if (r.ok) s = r.state;
+  }
+  return s;
+}
+
+export function botShop(start: GameState): GameState {
+  let s = botChoices(start);
+  while (s.level < MAX_LEVEL && s.level < LEVEL_TARGET_BY_NODE[s.node] && s.mora >= 6 && !(s.leyLines.includes('pacto') && s.hp < 50)) {
     const r = buyXp(s);
     if (!r.ok) break;
     s = r.state;

@@ -32,7 +32,7 @@ export interface FieldSlot {
 
 export type NodeType = 'recompensa' | 'combate' | 'elite' | 'jefe';
 
-export type Phase = 'shop' | 'combat' | 'result' | 'gameover' | 'victory';
+export type Phase = 'shop' | 'ley' | 'combat' | 'result' | 'gameover' | 'victory';
 
 export interface NodeOutcome {
   won: boolean;
@@ -67,4 +67,49 @@ export interface GameState {
   madness: number[];
   lastOutcome: NodeOutcome | null;
   log: string[];
+  /** Vida máxima del jugador (Revitalización la sube). */
+  maxHp: number;
+  /** Líneas Ley elegidas (ids de leylines.ts). */
+  leyLines: string[];
+  /** Opciones de Líneas Ley que se están ofreciendo (fase 'ley'). */
+  leyOffer: { id: string; rarity: 'comun' | 'raro' | 'legendario' }[] | null;
+  /** Aumento acumulado de ataque, defensa y vida de los enemigos. */
+  enemyBuff: number;
+  /** Medallas en el inventario (id del lazo). */
+  medals: string[];
+  /** Martillos de Herrero. */
+  hammers: number;
+  /** Equipamiento por unidad (uid → id del lazo de la medalla). */
+  equipment: Record<number, string>;
+  /** Contadores para Líneas Ley y misiones. */
+  run: RunCounters;
+  guild: GuildState;
+  /** Comisión de copia del Gremio pendiente de elegir. */
+  commission: { options: string[]; premium: boolean } | null;
+}
+
+export interface RunCounters {
+  moraOnXp: number;
+  moraOnRefresh: number;
+  spentThisNode: boolean;
+  refreshedWithMoraThisNode: boolean;
+  /** Riqueza: nodos seguidos sin usar Mora (−1 = inactiva). */
+  riqueza: number;
+  largoPlazoPaid: boolean;
+  /** Alquimia++: nodos que faltan para Albedo (−1 = inactiva). */
+  alquimiaLeft: number;
+  dice: boolean;
+  /** Planos en los que ya se dio un 5★ gratis por comisión premium. */
+  premium5Planes: number[];
+}
+
+export interface GuildState {
+  active: string | null;
+  done: string[];
+  /** Valores al aceptar la misión, para medir el progreso. */
+  baseXpMora: number;
+  baseRefreshMora: number;
+  wins: number;
+  noMoraNodes: number;
+  noRefreshNodes: number;
 }
