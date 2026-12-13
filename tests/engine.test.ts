@@ -80,7 +80,7 @@ describe('tienda y Tiers', () => {
     }
     const normal = encounterFor(9)[0];
     const mad = encounterFor(9, true)[0];
-    expect(mad.hp / normal.hp).toBeCloseTo(2.75, 1);
+    expect(mad.hp / normal.hp).toBeCloseTo(1.75, 1);
   });
 });
 

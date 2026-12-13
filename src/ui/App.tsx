@@ -221,7 +221,7 @@ export function App() {
               </h2>
               <button className="primary" disabled={!!fightBlock} title={fightBlock ?? ''} onClick={() => setCombat(G.runCombat(state))}>
                 ⚔ Combatir: {NODE_LABEL[info.type]} {info.label}
-                {G.isMadness(state) && ' · Locura (+175% vida y ataque)'}
+                {G.isMadness(state) && ' · Locura (+75% vida y ataque)'}
               </button>
             </div>
             {(['on', 'off'] as const).map((zone) => (
@@ -535,7 +535,7 @@ function MapStrip({ node, madness }: { node: number; madness: number[] }) {
               <span
                 key={i}
                 className={`node ${type}${n === node ? ' current' : ''}${n < node ? ' done' : ''}${madness.includes(n) ? ' madness' : ''}`}
-                title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}${madness.includes(n) ? ' · Locura (+175% vida y ataque)' : ''}`}
+                title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}${madness.includes(n) ? ' · Locura (+75% vida y ataque)' : ''}`}
               >
                 {type === 'jefe' ? '☠' : type === 'elite' ? '◆' : type === 'recompensa' ? '🎁' : '⚔'}
               </span>
@@ -557,7 +557,7 @@ function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
           <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
           <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde {REVIVE_TIME_PENALTY} s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
           <li>Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).</li>
-          <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +175% de vida y ataque.</li>
+          <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +75% de vida y ataque.</li>
           <li>Al iniciar los nodos 1-3, 2-2 y 3-2 eliges una Línea Ley: las raras y legendarias son más fuertes pero endurecen a los enemigos.</li>
           <li>Las medallas dan su lazo a quien las equipa. El Martillo de Herrero las quita (los nodos de Recompensa dan 2).</li>
           <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>

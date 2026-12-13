@@ -14,7 +14,7 @@ describe('balance (jugador automático)', () => {
     const wins = runs.filter((r) => r.victory).length / N;
     console.log(`Plano 1 superado: ${(pastPlane1 * 100).toFixed(0)}% · victorias: ${(wins * 100).toFixed(0)}%`);
     expect(pastPlane1).toBeGreaterThan(0.6);
-    // Con Locura (+175%) el jugador automático casi nunca gana; por eso no hay mínimo de victorias.
+    // Con Locura (+75%) el jugador automático casi nunca gana; por eso no hay mínimo de victorias.
     expect(wins).toBeLessThan(0.8);
   });
 });

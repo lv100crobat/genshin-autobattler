@@ -26,6 +26,17 @@ describe('Líneas Ley', () => {
     expect(s.node).toBe(2);
     expect(s.phase).toBe('ley');
     expect(s.leyOffer).toHaveLength(3);
+    expect(new Set(s.leyOffer!.map((o) => o.rarity)).size).toBe(1);
+  });
+
+  it('las 3 opciones siempre comparten rareza', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      let s = G.newGame(seed);
+      s.node = 1;
+      s.phase = 'result';
+      s = G.nextNode(s);
+      expect(new Set(s.leyOffer!.map((o) => o.rarity)).size).toBe(1);
+    }
   });
 
   it('las raras y legendarias suben a los enemigos', () => {

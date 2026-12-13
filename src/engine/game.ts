@@ -679,22 +679,20 @@ function rollDice(s: GameState) {
 
 function rollLeyOffer(s: GameState): { id: string; rarity: LeyRarity }[] {
   return withRng(s, (rng) => {
-    const out: { id: string; rarity: LeyRarity }[] = [];
-    for (let i = 0; i < 3; i++) {
-      let roll = rng.next() * 100;
-      let rarity: LeyRarity = 'comun';
-      for (const r of ['comun', 'raro', 'legendario'] as LeyRarity[]) {
-        if (roll < LEY_ODDS[r]) {
-          rarity = r;
-          break;
-        }
-        roll -= LEY_ODDS[r];
+    // Una sola rareza por elección: las 3 opciones son de la misma rareza.
+    let roll = rng.next() * 100;
+    let rarity: LeyRarity = 'comun';
+    for (const r of ['comun', 'raro', 'legendario'] as LeyRarity[]) {
+      if (roll < LEY_ODDS[r]) {
+        rarity = r;
+        break;
       }
-      const taken = (id: string) => s.leyLines.includes(id) || out.some((o) => o.id === id);
-      let options = LEY_LINES.filter((l) => l.rarity === rarity && !taken(l.id));
-      if (!options.length) options = LEY_LINES.filter((l) => !taken(l.id));
-      if (!options.length) break;
-      const pick = rng.pick(options);
+      roll -= LEY_ODDS[r];
+    }
+    const options = LEY_LINES.filter((l) => l.rarity === rarity && !s.leyLines.includes(l.id));
+    const out: { id: string; rarity: LeyRarity }[] = [];
+    while (out.length < 3 && options.length) {
+      const pick = options.splice(rng.int(options.length), 1)[0];
       out.push({ id: pick.id, rarity: pick.rarity });
     }
     return out;

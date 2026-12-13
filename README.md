@@ -6,7 +6,7 @@ Autobattler de navegador inspirado en Genshin Impact: armas tu equipo en una tie
 
 ## Estado: versión mínima
 
-- 3 Planos × 6 nodos (Recompensa, Combate, Élite y Jefe) con el mapa del documento de diseño. En los Planos 2 y 3, 2 nodos al azar por Plano tienen Locura (+175% de vida y ataque).
+- 3 Planos × 6 nodos (Recompensa, Combate, Élite y Jefe) con el mapa del documento de diseño. En los Planos 2 y 3, 2 nodos al azar por Plano tienen Locura (+75% de vida y ataque).
 - 21 personajes de Mondstadt, Liyue y Fontaine.
 - Tienda, economía (interés, rachas, venta), experiencia y niveles (4 / 12 / 40 / 52 / 72 XP), Tiers (×1,7 / ×2,8; 3 copias por Tier, 9 para Tier 3).
 - Campo On-Field / Off-Field: los On-Field atacan y, si caen, reviven con 70% de vida a cambio de 15 s de combate; los Off-Field no atacan ni reciben daño. Cada personaje usa sus habilidades solo en su zona.

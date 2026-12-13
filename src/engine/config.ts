@@ -59,8 +59,8 @@ export const MAP: NodeType[][] = [
 export const PLANE_INFLATION = [1.3, 1.7, 2.2];
 /** Locura: en los Planos 2 y 3, este número de nodos al azar por Plano (nunca de Recompensa)... */
 export const MADNESS_NODES_PER_PLANE = 2;
-/** ...tienen +175% de vida y ataque. */
-export const MADNESS_MULT = 2.75;
+/** ...tienen +75% de vida y ataque. */
+export const MADNESS_MULT = 1.75;
 /** Ajuste extra de balance sobre las estadísticas de los enemigos (vida, ataque) por Plano. */
 export const ENEMY_HP_TUNING = [1,1.05,1];
 export const ENEMY_ATK_TUNING = [0.9,0.85,0.8];
