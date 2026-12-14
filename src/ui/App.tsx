@@ -9,6 +9,9 @@ import * as G from '../engine/game';
 import type { GameState, NodeType } from '../engine/types';
 import { Card } from './Card';
 import { CombatView } from './CombatView';
+import { DetailModal, KitInfo, Shell } from './common';
+import { Encyclopedia, StartMenu } from './Menu';
+import { recordProgress } from './progress';
 
 const SAVE_KEY = 'genshin-autobattler-save-v1';
 const NODE_LABEL: Record<NodeType, string> = { recompensa: 'Recompensa', combate: 'Combate', elite: 'Élite', jefe: 'Jefe' };
@@ -37,15 +40,33 @@ export function App() {
   const [combat, setCombat] = useState<CombatResult | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
+  const [screen, setScreen] = useState<'menu' | 'game' | 'enciclopedia'>('menu');
 
-  useEffect(() => save(state), [state]);
+  useEffect(() => {
+    save(state);
+    if (state) recordProgress(state);
+  }, [state]);
   useEffect(() => {
     if (!error) return;
     const id = setTimeout(() => setError(null), 2600);
     return () => clearTimeout(id);
   }, [error]);
 
-  if (!state) return <Title onStart={() => setState(G.newGame())} hasSave={false} />;
+  const startNew = () => {
+    setCombat(null);
+    setSelected(null);
+    setState(G.newGame());
+    setScreen('game');
+  };
+  if (screen === 'enciclopedia') return <Encyclopedia onBack={() => setScreen('menu')} />;
+  if (screen === 'menu' || !state) {
+    const canContinue = !!state && state.phase !== 'gameover' && state.phase !== 'victory';
+    return <StartMenu hasSave={canContinue} onContinue={() => setScreen('game')} onNew={startNew} onEncyclopedia={() => setScreen('enciclopedia')} />;
+  }
+  const toMenu = () => {
+    setSelected(null);
+    setScreen('menu');
+  };
 
   const act = (r: G.Result) => {
     if (r.ok) {
@@ -66,15 +87,13 @@ export function App() {
               ? `Completaste los 3 Planos con ${state.hp} de vida.`
               : `Tu vida llegó a 0 en el nodo ${info.label}.`}
           </p>
-          <button
-            className="primary"
-            onClick={() => {
-              setCombat(null);
-              setState(G.newGame());
-            }}
-          >
-            Jugar de nuevo
-          </button>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="primary" onClick={startNew}>
+              Jugar de nuevo
+            </button>
+            <button onClick={() => setScreen('enciclopedia')}>Enciclopedia</button>
+            <button onClick={toMenu}>Menú</button>
+          </div>
         </div>
       </Shell>
     );
@@ -475,90 +494,12 @@ export function App() {
                 </div>
               ))}
           </section>
-          <button
-            className="danger subtle"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                setCombat(null);
-                setSelected(null);
-                setState(G.newGame());
-              }
-            }}
-          >
-            Reiniciar partida
+          <button className="subtle" onClick={toMenu}>
+            Menú (la partida se guarda)
           </button>
         </aside>
       </div>
     </Shell>
-  );
-}
-
-function DetailModal({ charId, onClose }: { charId: string; onClose: () => void }) {
-  const c = getChar(charId);
-  const base = BASE_STATS[c.rarity];
-  const role = ROLE_MODS[c.role];
-  return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <Card charId={charId} showCost />
-          <div>
-            <h2>{c.name}</h2>
-            <p className="small">
-              {c.rarity}★ · {c.region} · {c.element}
-            </p>
-            <p className="small">
-              Tier 1: {Math.round(base.hp * role.hp)} de vida · {Math.round(base.atk * role.atk)} de ataque · {base.def} de defensa
-            </p>
-            <p className="small">
-              <b>Lazos:</b> {c.bonds.map((b) => BOND_BY_ID[b]?.name ?? b).join(', ')}
-            </p>
-          </div>
-        </div>
-        <KitInfo charId={charId} />
-        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-          <button onClick={onClose}>Cerrar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function KitInfo({ charId }: { charId: string }) {
-  const c = getChar(charId);
-  return (
-    <ul className="kit">
-      <li>
-        <b>Usa habilidades en:</b> {c.zones.length > 1 ? 'On-Field y Off-Field' : c.zones[0] === 'on' ? 'On-Field' : 'Off-Field'}
-      </li>
-      {c.kit.skill && (
-        <li>
-          <b>Habilidad{c.kit.skillName ? ` · ${c.kit.skillName}` : ''}</b> {c.kit.skill}
-        </li>
-      )}
-      {c.kit.burst && (
-        <li>
-          <b>Definitiva{c.kit.burstName ? ` · ${c.kit.burstName}` : ''}</b> {c.kit.burst}
-        </li>
-      )}
-      {c.kit.passive && (
-        <li>
-          <b>Pasiva:</b> {c.kit.passive}
-        </li>
-      )}
-    </ul>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="app">
-      {children}
-      <footer>
-        Proyecto de fans no oficial y sin fines de lucro, inspirado en Genshin Impact. Genshin Impact, sus personajes y nombres son propiedad de
-        HoYoverse (COGNOSPHERE PTE. LTD.). Este proyecto no está afiliado ni respaldado por HoYoverse.
-      </footer>
-    </div>
   );
 }
 
@@ -605,26 +546,3 @@ function MapStrip({ node, madness }: { node: number; madness: number[] }) {
   );
 }
 
-function Title({ onStart }: { onStart: () => void; hasSave: boolean }) {
-  return (
-    <Shell>
-      <div className="end">
-        <h1>Genshin Autobattler</h1>
-        <p>Arma tu equipo en la tienda, activa lazos y supera los 3 Planos. El combate es automático.</p>
-        <ul className="rules">
-          <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
-          <li>On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde {REVIVE_TIME_PENALTY} s. Off-Field: no atacan ni reciben daño, solo usan habilidades.</li>
-          <li>Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).</li>
-          <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +75% de vida y ataque.</li>
-          <li>Al iniciar los nodos 1-3, 2-2 y 3-2 eliges una Línea Ley: las raras y legendarias son más fuertes pero endurecen a los enemigos.</li>
-          <li>Las medallas dan su lazo a quien las equipa. El Martillo de Herrero las quita (los nodos de Recompensa dan 2).</li>
-          <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>
-        </ul>
-        <button className="primary" onClick={onStart}>
-          Nueva partida
-        </button>
-        <p className="small">Versión mínima: Mondstadt, Liyue y Fontaine ({Object.keys(BOND_BY_ID).length} lazos).</p>
-      </div>
-    </Shell>
-  );
-}

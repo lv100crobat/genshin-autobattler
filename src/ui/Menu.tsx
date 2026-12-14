@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { BONDS, bondMembers } from '../engine/bonds';
+import { REVIVE_TIME_PENALTY } from '../engine/config';
+import { CHARACTERS, getChar } from '../engine/data';
+import { LEY_DIFFICULTY, LEY_LINES, LEY_RARITY_LABEL, MEDAL_NAME, type LeyRarity } from '../engine/leylines';
+import { Card } from './Card';
+import { DetailModal, Shell } from './common';
+import { loadProgress } from './progress';
+
+// ---------- Menú de inicio ----------
+
+export function StartMenu({
+  hasSave,
+  onContinue,
+  onNew,
+  onEncyclopedia,
+}: {
+  hasSave: boolean;
+  onContinue: () => void;
+  onNew: () => void;
+  onEncyclopedia: () => void;
+}) {
+  const [confirmNew, setConfirmNew] = useState(false);
+  return (
+    <Shell>
+      <div className="start-menu">
+        <h1>Genshin Autobattler</h1>
+        <p className="small">Arma tu equipo, activa lazos y supera los 3 Planos. El combate es automático.</p>
+        <div className="menu-buttons">
+          {hasSave && (
+            <button className="primary" onClick={onContinue}>
+              Continuar partida
+            </button>
+          )}
+          {confirmNew ? (
+            <div className="menu-confirm">
+              <span className="small">Se perderá la partida guardada.</span>
+              <button className="danger" onClick={onNew}>
+                Empezar de nuevo
+              </button>
+              <button onClick={() => setConfirmNew(false)}>Cancelar</button>
+            </div>
+          ) : (
+            <button className={hasSave ? '' : 'primary'} onClick={() => (hasSave ? setConfirmNew(true) : onNew())}>
+              Nueva partida
+            </button>
+          )}
+          <button onClick={onEncyclopedia}>Enciclopedia</button>
+        </div>
+        <details className="how-to">
+          <summary>Cómo se juega</summary>
+          <ul className="rules">
+            <li>Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).</li>
+            <li>
+              On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde {REVIVE_TIME_PENALTY} s. Off-Field: no atacan ni reciben daño, solo
+              usan habilidades.
+            </li>
+            <li>Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).</li>
+            <li>En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +75% de vida y ataque.</li>
+            <li>Al iniciar los nodos 1-3, 2-2 y 3-2 eliges una Línea Ley: las raras y legendarias son más fuertes pero endurecen a los enemigos.</li>
+            <li>Las medallas dan su lazo a quien las equipa. El Martillo de Herrero las quita (los nodos de Recompensa dan 2).</li>
+            <li>Si no completas un combate, pierdes vida. Llega al final con vida para ganar.</li>
+          </ul>
+        </details>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------- Enciclopedia ----------
+
+type Tab = 'personajes' | 'lazos' | 'medallas' | 'ley';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'personajes', label: 'Personajes' },
+  { id: 'lazos', label: 'Lazos' },
+  { id: 'medallas', label: 'Medallas' },
+  { id: 'ley', label: 'Líneas Ley' },
+];
+
+/** Línea Ley que da cada medalla. */
+const MEDAL_SOURCE: Record<string, string> = Object.fromEntries(
+  LEY_LINES.filter((l) => l.id.startsWith('medalla_')).map((l) => [l.id.replace('medalla_', ''), l.name]),
+);
+
+export function Encyclopedia({ onBack }: { onBack: () => void }) {
+  const [tab, setTab] = useState<Tab>('personajes');
+  const [detail, setDetail] = useState<string | null>(null);
+  const progress = loadProgress();
+  const chars = [...CHARACTERS].sort((a, b) => a.rarity - b.rarity || a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
+  const counts: Record<Tab, [number, number]> = {
+    personajes: [chars.filter((c) => progress.chars.includes(c.id)).length, chars.length],
+    lazos: [BONDS.filter((b) => progress.bonds.includes(b.id)).length, BONDS.length],
+    medallas: [Object.keys(MEDAL_NAME).filter((m) => progress.medals.includes(m)).length, Object.keys(MEDAL_NAME).length],
+    ley: [LEY_LINES.filter((l) => progress.ley.includes(l.id)).length, LEY_LINES.length],
+  };
+
+  return (
+    <Shell>
+      <div className="encyclopedia">
+        <div className="enc-head">
+          <button onClick={onBack}>← Menú</button>
+          <h1>Enciclopedia</h1>
+        </div>
+        <p className="small">Lo que descubres en tus partidas queda registrado aquí: personajes que obtuviste, lazos que activaste, medallas que conseguiste y Líneas Ley que elegiste.</p>
+        <div className="enc-tabs">
+          {TABS.map((t) => (
+            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              {t.label} <span className="enc-count">{counts[t.id][0]}/{counts[t.id][1]}</span>
+            </button>
+          ))}
+        </div>
+
+        {tab === 'personajes' && (
+          <div className="cards enc-cards">
+            {chars.map((c) =>
+              progress.chars.includes(c.id) ? (
+                <Card key={c.id} charId={c.id} onClick={() => setDetail(c.id)} />
+              ) : (
+                <div key={c.id} className="card locked" title="Aún no descubierto">
+                  <div className="locked-face">?</div>
+                  <div className="locked-name">???</div>
+                  <div className="small">{'★'.repeat(c.rarity)}</div>
+                </div>
+              ),
+            )}
+          </div>
+        )}
+
+        {tab === 'lazos' && (
+          <div className="enc-list">
+            {BONDS.map((b) => {
+              const known = progress.bonds.includes(b.id);
+              return (
+                <div key={b.id} className={`enc-entry${known ? '' : ' locked'}`}>
+                  <strong>{known ? b.name : '???'}</strong>
+                  {known ? (
+                    <>
+                      <ul className="small">
+                        {b.thresholds.map((th, i) => (
+                          <li key={i}>
+                            <b>{th}:</b> {b.tiers[i]}
+                          </li>
+                        ))}
+                      </ul>
+                      {b.note && <div className="small note">{b.note}</div>}
+                      <div className="small">Miembros: {bondMembers(b.id).filter((id) => getChar(id).id !== 'mavuika5').map((id) => getChar(id).name).join(', ') || '—'}</div>
+                    </>
+                  ) : (
+                    <div className="small">Actívalo en una partida para descubrirlo.</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'medallas' && (
+          <div className="enc-list">
+            {Object.entries(MEDAL_NAME).map(([bond, name]) => {
+              const known = progress.medals.includes(bond);
+              const bondName = BONDS.find((b) => b.id === bond)?.name ?? bond;
+              return (
+                <div key={bond} className={`enc-entry${known ? '' : ' locked'}`}>
+                  <strong>{known ? `🎖 ${name}` : '???'}</strong>
+                  <div className="small">
+                    {known
+                      ? `Da el lazo ${bondName} al personaje que la equipa. Se obtiene con la Línea Ley "${MEDAL_SOURCE[bond] ?? name}".`
+                      : 'Consíguela en una partida para descubrirla.'}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="enc-entry">
+              <strong>🔨 Martillo de Herrero</strong>
+              <div className="small">Quita la medalla de un personaje y la devuelve al inventario. Los nodos de Recompensa dan 2.</div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'ley' &&
+          (['comun', 'raro', 'legendario'] as LeyRarity[]).map((r) => (
+            <div key={r}>
+              <h3>
+                {LEY_RARITY_LABEL[r]}
+                {LEY_DIFFICULTY[r] ? ` · enemigos +${Math.round(LEY_DIFFICULTY[r] * 100)}%` : ''}
+              </h3>
+              <div className="enc-list">
+                {LEY_LINES.filter((l) => l.rarity === r).map((l) => {
+                  const known = progress.ley.includes(l.id);
+                  return (
+                    <div key={l.id} className={`enc-entry ley-line ${r}${known ? '' : ' locked'}`}>
+                      <strong>{known ? l.name : '???'}</strong>
+                      <div className="small">{known ? l.desc : 'Elígela en una partida para descubrirla.'}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+      </div>
+      {detail && <DetailModal charId={detail} onClose={() => setDetail(null)} />}
+    </Shell>
+  );
+}
