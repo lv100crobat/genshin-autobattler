@@ -424,8 +424,9 @@ export function sell(state: GameState, uid: number): Result {
   s.field = s.field.filter((f) => f.uid !== uid);
   s.bench = s.bench.filter((b) => b !== uid);
   delete s.units[uid];
-  // Mavuika: al vender la única copia, la 2★ vuelve a la tienda.
-  if ((unit.charId === 'mavuika' || unit.charId === 'mavuika5') && !uniqueOwned(s, 'mavuika')) s.pool.mavuika = 1;
+  // Mavuika 2★: al vender la única copia, vuelve a la tienda (salvo que ya haya llegado a 5★).
+  if (unit.charId === 'mavuika' && !uniqueOwned(s, 'mavuika')) s.pool.mavuika = 1;
+  if (unit.charId === 'mavuika5') s.pool.mavuika = 0;
   return ok(s);
 }
 
@@ -832,6 +833,7 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
         delete u.stars;
         delete u.growth;
         if (!s.unlocked.includes('mavuika5')) s.unlocked.push('mavuika5');
+        s.pool.mavuika = 0;
         s.pool.mavuika5 = Math.max(0, (s.pool.mavuika5 ?? 0) - 1);
         out.push('¡Mavuika llega a 5★! Gana el lazo Arconte y sus copias ya salen en la tienda.');
       } else out.push(`Arconte en Crecimiento: Mavuika sube a ${u.stars}★`);
@@ -939,6 +941,8 @@ function randomOfRarity(s: GameState, rng: Rng, rarity: Rarity): string {
 /** Mavuika 2★ es única: si ya la tienes (en cualquier forma), no se ofrece ni se vuelve a dar. */
 export function uniqueOwned(s: GameState, charId: string): boolean {
   if (charId !== 'mavuika') return false;
+  // Al llegar a 5★, Mavuika pasa a ser 5★ para siempre: la 2★ ya no vuelve.
+  if (s.unlocked?.includes('mavuika5')) return true;
   return Object.values(s.units).some((u) => u.charId === 'mavuika' || u.charId === 'mavuika5');
 }
 

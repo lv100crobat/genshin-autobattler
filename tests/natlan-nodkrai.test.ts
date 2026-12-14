@@ -90,6 +90,11 @@ describe('Natlan y Nod Krai', () => {
     expect(s.units[1].charId).toBe('mavuika5');
     expect(s.unlocked).toContain('mavuika5');
     expect(G.currentBonds(s).some((b) => b.def.id === 'arconte' && b.level >= 0)).toBe(true);
+    // Es 5★ para siempre: al venderla, la 2★ no vuelve a la tienda.
+    s.phase = 'shop';
+    const sold = G.sell(s, 1);
+    expect(sold.ok && sold.state.pool.mavuika).toBe(0);
+    expect(sold.ok && G.uniqueOwned(sold.state, 'mavuika')).toBe(true);
   });
 
   it('Hexerei: Klee elegida lanza la Bomba Saltarina', () => {
