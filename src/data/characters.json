@@ -340,7 +340,7 @@
    "liyue"
   ],
   "kit": {
-   "skill": "(al iniciar): cuando el primer aliado On-Field ataca, Yelan hace 80% de daño Hydro. Una vez por combate.",
+   "skill": "(al iniciar): lanza los Dados Clarividentes, que duran todo el combate: cada ataque normal del primer aliado On-Field va acompañado de un ataque de 110% de daño Hydro de Yelan.",
    "passive": "Lanza 2 dados y gana después del combate: 2–3 = 1 Mora; 4–7 = 2 Mora; 8–11 = 2 refrescadas gratis; 12 = un 3★ de Liyue.",
    "skillName": "Dado clarividente"
   }

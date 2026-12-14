@@ -271,9 +271,14 @@ export const KITS: Record<string, Kit> = {
 
   yelan: {
     onStart(c, a) {
+      // Dados Clarividentes: todo el combate, atacan junto al primer aliado On-Field.
+      c.token(a, 'Dados Clarividentes', 999);
+      let n = 0;
+      c.team.leadAttackHooks.push((target) => {
+        n++;
+        c.hit(a, target.alive ? target : c.front(), 1.1, 'Hydro', { kind: 'skill', apply: n % 3 === 1 });
+      });
       c.team.firstAttackHooks.push(() => {
-        c.log('Yelan activa el Dado Clarividente');
-        c.hit(a, c.front(), 0.8, 'Hydro', { kind: 'skill' });
         const roll = 2 + c.rng.int(6) + c.rng.int(6);
         if (roll < 4) c.rewards.mora += 1;
         else if (roll < 8) c.rewards.mora += 2;

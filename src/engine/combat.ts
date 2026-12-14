@@ -189,6 +189,8 @@ export interface CombatCtx {
     lyneyMark: { target: Enemy; stacks: number } | null;
     /** Cáliz Dorado de Nilou: núcleos más rápidos y fuertes. */
     nilouBloom: boolean;
+    /** Ataques coordinados con cada ataque normal del primer aliado On-Field. */
+    leadAttackHooks: ((target: Enemy) => void)[];
   };
   rewards: CombatRewards;
 }
@@ -507,6 +509,7 @@ export function simulateCombat(
     firstAttackHooks: [],
     lyneyMark: null,
     nilouBloom: false,
+    leadAttackHooks: [],
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
@@ -929,6 +932,7 @@ export function simulateCombat(
       const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
       hit(a, target, 1, el, { kind: 'normal', apply: el ? a.normalCount % 3 === 0 : false });
       if (a.active) kit.onNormal?.(ctx, a, target);
+      if (a === onField()[0]) for (const fn of team.leadAttackHooks) fn(target);
       // Mitternachts Waltz: Oz ataca en sincronía con Fischl.
       if (run.waltz && a.charId === 'fischl') hit(a, target, 0.6, 'Electro', { kind: 'passive', apply: a.normalCount % 3 === 0 });
     }
