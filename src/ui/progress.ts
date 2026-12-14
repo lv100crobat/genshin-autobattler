@@ -6,9 +6,9 @@ import * as G from '../engine/game';
 import type { GameState } from '../engine/types';
 
 export interface Progress {
-  /** Personajes obtenidos alguna vez. */
+  /** Personajes obtenidos alguna vez (hoy la Enciclopedia los muestra todos). */
   chars: string[];
-  /** Lazos activados alguna vez. */
+  /** Lazos activados alguna vez (hoy la Enciclopedia los muestra todos). */
   bonds: string[];
   /** Medallas obtenidas alguna vez (id del lazo). */
   medals: string[];
