@@ -39,7 +39,26 @@ const dmgBuff = (c: CombatCtx, a: Ally, value: number, duration: number, onlyNor
   a.flags[onlyNormal ? 'normalBonus' : 'allBonus'] = value;
   a.flags[onlyNormal ? 'normalBonusUntil' : 'allBonusUntil'] = c.t + duration;
 };
+const ozTickers = new WeakMap<Ally, { ticker: { until: number }; extended: number; until: number }>();
 const mirrors = (c: CombatCtx, a: Ally) => (c.t < Number(a.flags.mirrorsUntil ?? -1) ? Number(a.flags.mirrors ?? 0) : 0);
+
+function mavuikaKit(): Kit {
+  return {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.2, 'Pyro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 2, 'Pyro', { kind: 'burst' });
+      dmgBuff(c, a, 0.3, 8);
+    },
+    // Nightsoul: sus ataques normales son Pyro.
+    normalElement(c, a) {
+      return c.t < Number(a.flags.nightsoulUntil ?? -1) ? 'Pyro' : a.imbue;
+    },
+  };
+}
 
 export const KITS: Record<string, Kit> = {
   amber: {
@@ -120,9 +139,20 @@ export const KITS: Record<string, Kit> = {
 
   fischl: {
     skillCd: 15,
+    onStart(c, a) {
+      // Hexerei: las reacciones Electro alargan a Oz 3 s (máx. 12 s por invocación).
+      if (!a.flags.hexerei) return;
+      c.team.reactionHooks.push((els) => {
+        const oz = ozTickers.get(a);
+        if (!oz || oz.until <= c.t || !els.includes('Electro') || oz.extended >= 12) return;
+        oz.ticker.until += 3;
+        oz.extended += 3;
+      });
+    },
     skill(c, a) {
       c.token(a, 'Oz', 10);
-      c.every(a, 3, 10, () => c.hit(a, c.front(), 1, 'Electro', { kind: 'skill' }));
+      const ticker = c.every(a, 3, 10, () => c.hit(a, c.front(), 1, 'Electro', { kind: 'skill' }));
+      ozTickers.set(a, { ticker, extended: 0, get until() { return ticker.until; } });
     },
   },
 
@@ -233,6 +263,10 @@ export const KITS: Record<string, Kit> = {
 
   klee: {
     onStart(c, a) {
+      if (a.flags.hexerei) {
+        c.log('Klee (Hexerei): ¡Bomba Saltarina!');
+        c.aoe(a, 1.75, 'Pyro', { kind: 'skill' });
+      }
       c.every(a, 2, 999, () => c.hit(a, c.front(), 0.2, 'Pyro', { kind: 'skill' }));
     },
     onDamaged(c, a) {
@@ -257,7 +291,7 @@ export const KITS: Record<string, Kit> = {
     },
     burst(c, a) {
       c.aoe(a, 1.25, 'Geo', { kind: 'burst' });
-      c.every(a, 4, 16, () => c.aoe(a, 0.25, 'Geo', { kind: 'burst' }));
+      c.every(a, 4, a.flags.hexerei ? 22 : 16, () => c.aoe(a, 0.25, 'Geo', { kind: 'burst' }));
     },
   },
 
@@ -280,8 +314,9 @@ export const KITS: Record<string, Kit> = {
       });
       c.team.firstAttackHooks.push(() => {
         const roll = 2 + c.rng.int(6) + c.rng.int(6);
-        if (roll < 4) c.rewards.mora += 1;
-        else if (roll < 8) c.rewards.mora += 2;
+        if (roll < 8) {
+          // Sin recompensa.
+        } else if (roll < 11) c.rewards.mora += 1;
         else if (roll < 12) c.rewards.refreshes += 2;
         else {
           const options = charsOfRarity(3).filter((ch) => ch.region === 'Liyue');
@@ -411,8 +446,8 @@ export const KITS: Record<string, Kit> = {
     skillCd: 10,
     burstOnce: true,
     skill(c, a) {
-      c.hit(a, c.front(), 1, 'Geo', { kind: 'skill' });
-      c.taunt('Ushi', a.maxHp * 0.5, 6, undefined, a);
+      c.log('Itto lanza a Ushi');
+      c.aoe(a, 1.5, 'Geo', { kind: 'skill' });
     },
     burst(c, a) {
       c.log('Itto: ¡Contemplad a Itto el Malvado!');
@@ -526,6 +561,140 @@ export const KITS: Record<string, Kit> = {
       c.log('Nahida despliega el Santuario de Maya');
       c.team.emBuff = Math.max(c.team.emBuff, 100);
       c.team.emBuffUntil = c.t + 10;
+    },
+  },
+
+  // ---------- Natlan ----------
+  bennett: {
+    skillCd: 8,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.3, 'Pyro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 1.2, 'Pyro', { kind: 'burst' });
+      c.token(a, 'Fantastic Voyage', 8);
+      c.every(a, 1, 8, () => {
+        for (const x of c.allies) if (x.zone === 'on') c.heal(x, x.maxHp * 0.03);
+      });
+    },
+  },
+
+  kachina: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.token(a, 'Turbo Twirly', 8);
+      c.every(a, 1, 8, () => c.hit(a, c.front(), 0.4, 'Geo', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.aoe(a, 1.5, 'Geo', { kind: 'burst' });
+    },
+  },
+
+  mavuika: mavuikaKit(),
+  mavuika5: mavuikaKit(),
+
+  xilonen: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Geo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 1, 'Geo', { kind: 'burst' });
+      for (const x of c.allies) if (x.zone === 'on') c.heal(x, x.maxHp * 0.1);
+    },
+  },
+
+  citlali: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.7, 'Cryo', { kind: 'skill' });
+      c.token(a, 'Itzpapa', 10);
+      c.every(a, 2, 10, () => c.hit(a, c.random(), 0.4, 'Cryo', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.aoe(a, 1.5, 'Cryo', { kind: 'burst' });
+      c.every(a, 0.5, 1, () => c.hit(a, c.random(), 0.8, 'Cryo', { kind: 'burst' }));
+    },
+  },
+
+  ineffa: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.8, 'Electro', { kind: 'skill' });
+      c.token(a, 'Birgitta', 10);
+      c.every(a, 2, 10, () => c.hit(a, c.front(), 0.5, 'Electro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.aoe(a, 1.8, 'Electro', { kind: 'burst' });
+    },
+  },
+
+  // ---------- Nod Krai ----------
+  aino: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 1, 'Hydro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.every(a, 1.5, 9, () => c.hit(a, c.random(), 0.4, 'Hydro', { kind: 'burst' }), 0.1);
+    },
+  },
+
+  lauma: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.8, 'Dendro', { kind: 'skill' });
+      c.every(a, 2, 8, () => c.aoe(a, 0.4, 'Dendro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.log('Lauma: +100 de Maestría Elemental al equipo');
+      c.team.emBuff = Math.max(c.team.emBuff, 100);
+      c.team.emBuffUntil = c.t + 10;
+    },
+  },
+
+  flins: {
+    skillCd: 10,
+    burstCd: 20,
+    skill(c, a) {
+      imbue(c, a, 'Electro', 10);
+      dmgBuff(c, a, 0.2, 10);
+    },
+    burst(c, a) {
+      const f = c.front();
+      c.hit(a, f, 2, 'Electro', { kind: 'burst' });
+      for (const e of c.enemies) if (e.alive && e !== f) c.hit(a, e, 1, 'Electro', { kind: 'burst' });
+    },
+  },
+
+  linnea: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.token(a, 'Lumi', 10);
+      c.every(a, 2, 10, () => c.hit(a, c.front(), 0.5, 'Geo', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.aoe(a, 1.2, 'Geo', { kind: 'burst' });
+      for (const x of c.allies) if (x.zone === 'on') c.heal(x, x.maxHp * 0.1);
+    },
+  },
+
+  columbina: {
+    skillCd: 12,
+    burstCd: 25,
+    skill(c, a) {
+      c.aoe(a, 1.5, 'Hydro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 3, 'Hydro', { kind: 'burst' });
     },
   },
 

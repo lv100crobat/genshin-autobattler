@@ -47,8 +47,11 @@ export function Card({
   onClick,
   selected,
   warning,
+  stars,
 }: {
   charId: string;
+  /** Estrellas actuales si crecen (Mavuika). */
+  stars?: number;
   tier?: Tier;
   showCost?: boolean;
   compact?: boolean;
@@ -58,17 +61,18 @@ export function Card({
   warning?: string;
 }) {
   const c = getChar(charId);
+  const rarity = (stars ?? c.rarity) as typeof c.rarity;
   return (
     <div
       className={`card${compact ? ' compact' : ''}${selected ? ' selected' : ''}${onClick ? ' clickable' : ''}`}
-      style={{ borderColor: RARITY_COLOR[c.rarity] }}
+      style={{ borderColor: RARITY_COLOR[rarity] }}
       onClick={onClick}
     >
       <Portrait id={charId} element={c.element} />
       <div className="card-body">
         <div className="card-name">{c.name}</div>
         <div className="card-meta">
-          <span style={{ color: RARITY_COLOR[c.rarity] }}>{'★'.repeat(c.rarity)}</span>
+          <span style={{ color: RARITY_COLOR[rarity] }}>{'★'.repeat(rarity)}</span>
           {tier && tier > 1 && <span className="tier">T{tier}</span>}
           {showCost && <span className="cost">{COST[c.rarity]} Mora</span>}
         </div>

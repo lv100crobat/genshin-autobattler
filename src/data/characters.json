@@ -121,7 +121,8 @@
   ],
   "kit": {
    "skill": "(15 s): Oz ataca cada 3 s con 100% de daño Electro durante 10 s.",
-   "skillName": "Nightrider"
+   "skillName": "Nightrider",
+   "passive": "Hexerei: las reacciones Electro alargan a Oz 3 s (máx. 12 s)."
   }
  },
  {
@@ -280,7 +281,7 @@
   ],
   "kit": {
    "skill": "(al iniciar): 20% de daño Pyro cada 2 s al enemigo que ataca Klee.",
-   "passive": "Al bajar al 40% de vida, Alice hace 300% de daño Pyro al último enemigo que la atacó (un cuarto contra élites y jefes). Una vez por combate.",
+   "passive": "Al bajar al 40% de vida, Alice hace 300% de daño Pyro al último enemigo que la atacó (un cuarto contra élites y jefes). Una vez por combate. Hexerei: al iniciar el combate lanza una Bomba Saltarina, 175% de daño Pyro a todos los enemigos.",
    "skillName": "Sparks 'n' Splash"
   }
  },
@@ -302,7 +303,7 @@
   "kit": {
    "skill": "(al iniciar): escudo Geo a los aliados igual al 150% de su defensa.",
    "burst": "(25 s): 125% de daño Geo a los enemigos y luego 25% de daño Geo cada 4 s durante 16 s.",
-   "passive": "Antes de cada combate crea y toma una poción común al azar.",
+   "passive": "Antes de cada combate crea y toma una poción común al azar. Hexerei: su definitiva dura 6 s más.",
    "skillName": "Abiogénesis: Isotoma solar",
    "burstName": "Rite of Progeniture: Tectonic Tide"
   }
@@ -341,7 +342,7 @@
   ],
   "kit": {
    "skill": "(al iniciar): lanza los Dados Clarividentes, que duran todo el combate: cada ataque normal del primer aliado On-Field va acompañado de un ataque de 110% de daño Hydro de Yelan.",
-   "passive": "Lanza 2 dados y gana después del combate: 2–3 = 1 Mora; 4–7 = 2 Mora; 8–11 = 2 refrescadas gratis; 12 = un 3★ de Liyue.",
+   "passive": "Lanza 2 dados y gana después del combate: 8–10 = 1 Mora; 11 = 2 refrescadas gratis; 12 = un 3★ de Liyue.",
    "skillName": "Dado clarividente"
   }
  },
@@ -552,7 +553,7 @@
   "kit": {
    "skillName": "Masatsu Zetsugi: Akaushi Burst!",
    "burstName": "Royal Descent: Behold, Itto the Evil!",
-   "skill": "(10 s): lanza a Ushi, que hace 100% de daño Geo y atrae a los enemigos durante 6 s (aguanta 50% de la vida máxima de Itto).",
+   "skill": "(10 s): lanza a Ushi, que hace 150% de daño Geo en área.",
    "burst": "(una vez por combate): durante 11 s sus ataques son Geo, con +40% de velocidad de ataque y +50% de daño."
   }
  },
@@ -703,6 +704,262 @@
    "skill": "(10 s): 120% de daño Dendro en área y marca a los enemigos con la Semilla de Skandha: cada 3 s reciben 60% de daño Dendro (Purificación Trikarma).",
    "burst": "(25 s): Santuario de Maya: +100 de Maestría Elemental al equipo durante 10 s.",
    "passive": "Solo se obtiene con el lazo Rescate a Kusanali (llega en Tier 2)."
+  }
+ },
+ {
+  "id": "bennett",
+  "name": "Bennett",
+  "rarity": 1,
+  "region": "Natlan",
+  "element": "Pyro",
+  "role": "soporte",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "natlan",
+   "gremio"
+  ],
+  "kit": {
+   "skillName": "Passion Overload",
+   "burstName": "Fantastic Voyage",
+   "skill": "(8 s): 130% de daño Pyro al enemigo del frente.",
+   "burst": "(20 s): 120% de daño Pyro en área; durante 8 s cura a los aliados On-Field un 3% de su vida máxima por segundo.",
+   "passive": "Nightsoul (25 s al iniciar): +20% de ataque."
+  }
+ },
+ {
+  "id": "kachina",
+  "name": "Kachina",
+  "rarity": 1,
+  "region": "Natlan",
+  "element": "Geo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "natlan"
+  ],
+  "kit": {
+   "skillName": "Cloud-Strider",
+   "burstName": "Time to Get Serious!",
+   "skill": "(12 s): Turbo Twirly hace 40% de daño Geo al enemigo del frente cada segundo durante 8 s.",
+   "burst": "(20 s): 150% de daño Geo en área.",
+   "passive": "Nightsoul (25 s al iniciar): todo su daño es Geo y +10% de defensa."
+  }
+ },
+ {
+  "id": "mavuika",
+  "name": "Mavuika",
+  "rarity": 2,
+  "region": "Natlan",
+  "element": "Pyro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "natlan",
+   "crecimiento"
+  ],
+  "kit": {
+   "skillName": "The Named Moment",
+   "burstName": "Hour of Burning Skies",
+   "skill": "(12 s): 120% de daño Pyro al enemigo del frente.",
+   "burst": "(20 s): 200% de daño Pyro en área y +30% de daño durante 8 s.",
+   "passive": "Nightsoul (25 s al iniciar): ataques normales Pyro, +25% de probabilidad y +50% de daño crítico (más alto con más miembros de Natlan). Arconte en Crecimiento: una sola copia; cada 3 combates sube una estrella hasta 5★."
+  }
+ },
+ {
+  "id": "mavuika5",
+  "name": "Mavuika",
+  "rarity": 5,
+  "region": "Natlan",
+  "element": "Pyro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "natlan",
+   "arconte"
+  ],
+  "obtain": "bond",
+  "kit": {
+   "skillName": "The Named Moment",
+   "burstName": "Hour of Burning Skies",
+   "skill": "(12 s): 120% de daño Pyro al enemigo del frente.",
+   "burst": "(20 s): 200% de daño Pyro en área y +30% de daño durante 8 s.",
+   "passive": "Nightsoul (25 s al iniciar): ataques normales Pyro, +25% de probabilidad y +50% de daño crítico (más alto con más miembros de Natlan). Llega al crecer Mavuika; desde entonces sus copias salen en la tienda."
+  }
+ },
+ {
+  "id": "xilonen",
+  "name": "Xilonen",
+  "rarity": 2,
+  "region": "Natlan",
+  "element": "Geo",
+  "role": "soporte",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "natlan"
+  ],
+  "kit": {
+   "skillName": "Yohual's Scratch",
+   "burstName": "Ocelotlicue Point!",
+   "skill": "(12 s): 100% de daño Geo al enemigo del frente.",
+   "burst": "(20 s): 100% de daño Geo en área y cura a los aliados On-Field un 10% de su vida máxima.",
+   "passive": "Nightsoul (25 s al iniciar): si el equipo tiene al menos 2 personajes del mismo elemento (excepto Dendro), ese daño elemental sube 30%. El daño Geo siempre recibe el bono."
+  }
+ },
+ {
+  "id": "citlali",
+  "name": "Citlali",
+  "rarity": 4,
+  "region": "Natlan",
+  "element": "Cryo",
+  "role": "soporte",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "natlan"
+  ],
+  "kit": {
+   "skillName": "Dawnfrost Darkstar",
+   "burstName": "Edict of Entwined Splendor",
+   "skill": "(15 s): 70% de daño Cryo en área; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada 2 s durante 10 s.",
+   "burst": "(20 s): 150% de daño Cryo en área y 2 calaveras de 80% de daño Cryo.",
+   "passive": "Nightsoul (25 s al iniciar): escudo Cryo a los aliados On-Field igual al 150% de su Maestría Elemental."
+  }
+ },
+ {
+  "id": "ineffa",
+  "name": "Ineffa",
+  "rarity": 4,
+  "region": "Natlan",
+  "element": "Electro",
+  "role": "offfield",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "natlan",
+   "nodkrai"
+  ],
+  "kit": {
+   "skillName": "Cleaning Mode: Carrier Frequency",
+   "burstName": "Supreme Instruction: Cyclonic Exterminator",
+   "skill": "(15 s): 80% de daño Electro en área; Birgitta hace 50% de daño Electro al enemigo del frente cada 2 s durante 10 s.",
+   "burst": "(20 s): 180% de daño Electro en área.",
+   "passive": "Nightsoul (25 s al iniciar): Electrocargado hace 15% más de daño."
+  }
+ },
+ {
+  "id": "aino",
+  "name": "Aino",
+  "rarity": 1,
+  "region": "Nod Krai",
+  "element": "Hydro",
+  "role": "offfield",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "nodkrai"
+  ],
+  "kit": {
+   "skillName": "Musecatcher",
+   "burstName": "Precision Hydronic Cooler",
+   "skill": "(12 s): 100% de daño Hydro en área.",
+   "burst": "(20 s): durante 9 s, una bola de agua hace 40% de daño Hydro a un enemigo al azar cada 1,5 s."
+  }
+ },
+ {
+  "id": "lauma",
+  "name": "Lauma",
+  "rarity": 2,
+  "region": "Nod Krai",
+  "element": "Dendro",
+  "role": "soporte",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "nodkrai"
+  ],
+  "kit": {
+   "skillName": "Runo: Dawnless Rest of Karsikko",
+   "burstName": "Runo: All Hearts Become the Beating Moon",
+   "skill": "(15 s): 80% de daño Dendro en área; un santuario hace 40% de daño Dendro en área cada 2 s durante 8 s.",
+   "burst": "(20 s): +100 de Maestría Elemental al equipo durante 10 s."
+  }
+ },
+ {
+  "id": "flins",
+  "name": "Flins",
+  "rarity": 3,
+  "region": "Nod Krai",
+  "element": "Electro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "nodkrai"
+  ],
+  "kit": {
+   "skillName": "Ancient Ritual: Cometh the Night",
+   "burstName": "Ancient Liturgy: Midnight Chants",
+   "skill": "(10 s): durante 10 s sus ataques son Electro con +20% de daño.",
+   "burst": "(20 s): 200% de daño Electro al enemigo del frente y 100% a los demás."
+  }
+ },
+ {
+  "id": "linnea",
+  "name": "Linnea",
+  "rarity": 3,
+  "region": "Nod Krai",
+  "element": "Geo",
+  "role": "soporte",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "nodkrai",
+   "gremio"
+  ],
+  "kit": {
+   "skillName": "Lumi Assist",
+   "burstName": "Field Researcher's Remedy",
+   "skill": "(15 s): Lumi hace 50% de daño Geo al enemigo del frente cada 2 s durante 10 s.",
+   "burst": "(20 s): 120% de daño Geo en área y cura a los aliados On-Field un 10% de su vida máxima."
+  }
+ },
+ {
+  "id": "columbina",
+  "name": "Columbina",
+  "rarity": 5,
+  "region": "Nod Krai",
+  "element": "Hydro",
+  "role": "dano",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "nodkrai",
+   "trilunar"
+  ],
+  "kit": {
+   "skillName": "Moonlit Melancholy",
+   "burstName": "Moonlit Lullaby",
+   "skill": "(12 s): 150% de daño Hydro en área.",
+   "burst": "(25 s): 300% de daño Hydro en área.",
+   "passive": "Autoridad Tri-Lunar: al inicio de cada nodo, un aliado del campo al azar (ella incluida) gana +25% de ataque, vida y defensa en ese nodo."
   }
  }
 ]

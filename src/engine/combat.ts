@@ -27,9 +27,14 @@ export interface CombatAllyInput {
   zone: Zone;
   /** Lazos extra por medallas equipadas (y el lazo elegido por Nefer). */
   extraBonds?: string[];
-  /** Bonos permanentes (Yokai): fracción de ataque y vida. */
+  /** Bonos permanentes (Yokai) o del nodo (Tri-Lunar): fracción de ataque, vida y defensa. */
   permAtk?: number;
   permHp?: number;
+  permDef?: number;
+  /** Rareza efectiva si cambia (Mavuika al crecer). */
+  rarity?: CharacterDef['rarity'];
+  /** Elegido de Hexerei: desbloquea su habilidad Hexerei. */
+  hexerei?: boolean;
 }
 
 export interface AllyStats {
@@ -53,6 +58,9 @@ export interface AllyStats {
 
 export interface TeamMods {
   inazuma: number;
+  natlan: number;
+  /** Reacciones lunares (2+ de Nod Krai). */
+  lunar: boolean;
   arconte: number;
   gang: boolean;
   overloadDmg: number;
@@ -99,6 +107,8 @@ export interface Enemy {
   maxHp: number;
   attackTimer: number;
   aura: Element | null;
+  /** Aliado que aplicó el aura (para las reacciones lunares). */
+  auraBy: Ally | null;
   auraUntil: number;
   auraLockUntil: number;
   frozenUntil: number;
@@ -167,7 +177,7 @@ export interface CombatCtx {
   hit(a: Ally, target: Enemy | undefined, mult: number, el: Element | null, opts: HitOpts): void;
   aoe(a: Ally, mult: number, el: Element | null, opts: HitOpts): void;
   aura(a: Ally, target: Enemy, el: Element): void;
-  every(owner: Ally, interval: number, duration: number, fn: () => void, firstDelay?: number): void;
+  every(owner: Ally, interval: number, duration: number, fn: () => void, firstDelay?: number): { until: number };
   heal(target: Ally, amount: number): void;
   selfDamage(a: Ally, amount: number): void;
   taunt(name: string, hp: number, duration: number, onEnd?: () => void, owner?: Ally): void;
@@ -191,6 +201,8 @@ export interface CombatCtx {
     nilouBloom: boolean;
     /** Ataques coordinados con cada ataque normal del primer aliado On-Field. */
     leadAttackHooks: ((target: Enemy) => void)[];
+    /** Se llaman tras cada reacción (elementos que participaron). */
+    reactionHooks: ((els: Element[]) => void)[];
   };
   rewards: CombatRewards;
 }
@@ -206,7 +218,7 @@ export interface CombatFrame {
 export type FxEvent =
   | { t: number; type: 'dmg'; src: string; tgt: string; amount: number; el: Element | null; crit: boolean; kind: HitKind | 'reaction' | 'dot' }
   | { t: number; type: 'react'; src: string; tgt: string; name: string; el: Element }
-  | { t: number; type: 'status'; tgt: string; status: 'freeze' | 'burn' | 'quicken'; dur: number }
+  | { t: number; type: 'status'; tgt: string; status: 'freeze' | 'burn' | 'quicken' | 'cloud'; dur: number }
   | { t: number; type: 'statusEnd'; tgt: string; status: 'quicken' | 'freeze' }
   | { t: number; type: 'hurt'; src: string; tgt: string; amount: number }
   | { t: number; type: 'heal'; tgt: string; amount: number }
@@ -272,7 +284,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
 
   const stats = allies.map((a, idx) => {
     const c = getChar(a.charId);
-    const base = BASE_STATS[c.rarity];
+    const base = BASE_STATS[a.rarity ?? c.rarity];
     const role = ROLE_MODS[c.role];
     const tm = TIER_MULT[a.tier];
     const member = (bond: string) => c.bonds.includes(bond) || !!a.extraBonds?.includes(bond);
@@ -298,14 +310,13 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     }
     const fav = lvl('favonius');
     if (fav >= 0 && member('favonius')) atkBonus += BOND_VALUES.favonius.atk[fav];
-    const hex = lvl('hexerei');
-    if (hex >= 0 && member('hexerei')) hpBonus += BOND_VALUES.hexerei.hp[hex];
     if (isChosen) {
       atkBonus += adeptusVal('atk');
       defBonus += adeptusVal('def');
     }
     // Líneas Ley.
     let emBonus = 0;
+    let emMult = 0;
     if (run.carisma && idx === firstOn) atkBonus += 0.2;
     if (run.barbatos && a.zone === 'on') atkSpeed += 0.15;
     if (inversion) {
@@ -327,9 +338,19 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     if (sum >= 0 && member('sumeru')) atkBonus += BOND_VALUES.sumeru.atk[sum];
     const res = lvl('rescate');
     if (res >= 0 && member('rescate')) atkBonus += BOND_VALUES.rescate.atk[res];
-    // Yokai: bono permanente del elegido.
+    // Yokai / Tri-Lunar: bonos del elegido.
     atkBonus += a.permAtk ?? 0;
     hpBonus += a.permHp ?? 0;
+    defBonus += a.permDef ?? 0;
+    // Nod Krai: ataque a sus miembros.
+    const nod = lvl('nodkrai');
+    if (nod >= 0 && member('nodkrai')) atkBonus += BOND_VALUES.nodkrai.atk[nod];
+    // Hexerei: los 2 elegidos ganan ataque y Maestría Elemental.
+    const hex = lvl('hexerei');
+    if (hex >= 0 && a.hexerei && member('hexerei')) {
+      atkBonus += BOND_VALUES.hexerei.bonus[hex];
+      emMult += BOND_VALUES.hexerei.bonus[hex];
+    }
 
     return {
       maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
@@ -343,7 +364,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
-      em: BASE_EM + (err.em ?? 0) + emBonus,
+      em: (BASE_EM + (err.em ?? 0) + emBonus) * (1 + emMult),
       moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
       adeptusChosen: isChosen,
     };
@@ -352,6 +373,8 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   const mel = lvl('mellizos');
   const mods: TeamMods = {
     inazuma: lvl('inazuma'),
+    natlan: lvl('natlan'),
+    lunar: lvl('nodkrai') >= 0,
     arconte: lvl('arconte'),
     gang: lvl('gang') >= 0,
     overloadDmg: err.overloadDmg ?? 0,
@@ -443,9 +466,15 @@ export function simulateCombat(
       buffs: [],
       kills: 0,
       lastAttacker: null,
-      flags: {},
+      flags: {
+        // Modo Nightsoul: los de Natlan (o con su medalla) empiezan con 25 s de Phlogiston.
+        nightsoulUntil: c.bonds.includes('natlan') || a.extraBonds?.includes('natlan') ? BOND_VALUES.natlan.nightsoul : -1,
+        natlanMedal: !c.bonds.includes('natlan') && !!a.extraBonds?.includes('natlan'),
+        hexerei: !!a.hexerei,
+      },
     };
   });
+  const natlanCount = allies.filter((x) => Number(x.flags.nightsoulUntil) > 0).length;
 
   const enemies: Enemy[] = enemyDefs.map((d, i) => ({
     key: `e${i}`,
@@ -455,6 +484,7 @@ export function simulateCombat(
     maxHp: d.hp,
     attackTimer: 1 + i * 0.3,
     aura: d.element && d.element !== 'Anemo' && d.element !== 'Geo' ? d.element : null,
+    auraBy: null,
     auraUntil: Infinity,
     auraLockUntil: 0,
     frozenUntil: 0,
@@ -510,6 +540,7 @@ export function simulateCombat(
     lyneyMark: null,
     nilouBloom: false,
     leadAttackHooks: [],
+    reactionHooks: [],
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
@@ -555,6 +586,61 @@ export function simulateCombat(
 
   const transformative = (attacker: Ally, mult: number) => baseAtk(attacker) * mult * (1 + transformativeBonus(emOf(attacker)));
 
+  // ---------- Modo Nightsoul ----------
+  const nightsoul = (a: Ally) => t < Number(a.flags.nightsoulUntil ?? -1);
+  const xilonenAlly = allies.find((x) => x.charId === 'xilonen' && Number(x.flags.nightsoulUntil) > 0) ?? null;
+  // Xilonen: elementos con 2+ personajes (excepto Dendro) y siempre Geo.
+  const xilonenEls = new Set<Element>(['Geo']);
+  {
+    const counts: Partial<Record<Element, number>> = {};
+    for (const x of allies) counts[x.element] = (counts[x.element] ?? 0) + 1;
+    for (const [el, n] of Object.entries(counts)) if (el !== 'Dendro' && (n ?? 0) >= 2) xilonenEls.add(el as Element);
+  }
+  const ineffaNightsoul = () => allies.some((x) => x.charId === 'ineffa' && nightsoul(x));
+
+  // ---------- Reacciones lunares ----------
+  let lunarCores = 0;
+  const lunarHit = (src: Ally, target: Enemy, amount: number, el: Element, name: string) => {
+    if (!target.alive) return;
+    const crit = rng.next() < src.critRate;
+    applyRaw(src, target, amount * (crit ? 1 + src.critDmg : 1), { el, crit, kind: 'reaction' });
+    if (name) emit({ type: 'react', src: src.key, tgt: target.key, name, el });
+  };
+  /** Daño base lunar: el ataque de los dos personajes de la reacción, menos el 50%. */
+  const lunarBase = (a: Ally, b: Ally) => (baseAtk(a) + baseAtk(b)) * 0.5;
+  const lunarReaction = (r: string, attacker: Ally, partner: Ally, target: Enemy, el: Element, aura: Element): number => {
+    const base = lunarBase(attacker, partner);
+    const lname = r === 'electrocharged' ? 'Cargado-Lunar' : r === 'bloom' ? 'Florecimiento-Lunar' : 'Cristalización-Lunar';
+    if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${lname}`);
+    if (r === 'electrocharged') {
+      const src = attacker.element === 'Electro' ? attacker : partner;
+      emit({ type: 'react', src: attacker.key, tgt: target.key, name: 'Cargado-Lunar', el: 'Electro' });
+      emit({ type: 'status', tgt: target.key, status: 'cloud', dur: 8 });
+      tickers.push({
+        owner: src,
+        interval: 2,
+        timer: 1,
+        until: t + 8,
+        fn: () => lunarHit(src, target, base * 0.6 * (ineffaNightsoul() ? 1.15 : 1), 'Electro', 'Nube lunar'),
+      });
+    } else if (r === 'bloom') {
+      const dendro = el === 'Dendro' ? attacker : partner;
+      emit({ type: 'react', src: attacker.key, tgt: target.key, name: 'Florecimiento-Lunar', el: 'Dendro' });
+      lunarHit(dendro, target, base * 2 + emOf(dendro), 'Dendro', '');
+    } else {
+      const geo = el === 'Geo' ? attacker : partner;
+      emit({ type: 'react', src: attacker.key, tgt: target.key, name: 'Cristalización-Lunar', el: 'Geo' });
+      attacker.shield = Math.max(attacker.shield, attacker.maxHp * 0.15);
+      if (!lunarCores) {
+        lunarCores = 3;
+        ctx.token(geo, 'Núcleos lunares ×3', 999);
+      }
+      for (let i = 0; i < lunarCores; i++) lunarHit(geo, target, base * 0.5, 'Geo', i === 0 ? 'Núcleo lunar' : '');
+    }
+    void aura;
+    return 1;
+  };
+
   /** Aplica un elemento y devuelve el multiplicador de daño de la reacción (1 si no hay). */
   const applyElement = (attacker: Ally, target: Enemy, el: Element): number => {
     // Aceleración activa: un golpe Dendro provoca Propagación y uno Electro, Intensificación.
@@ -571,17 +657,29 @@ export function simulateCombat(
     if (!aura) {
       if (el !== 'Anemo' && el !== 'Geo' && t >= target.auraLockUntil) {
         target.aura = el;
+        target.auraBy = attacker;
         target.auraUntil = t + AURA_DURATION;
       }
       return 1;
     }
     if (aura === el) {
+      target.auraBy = attacker;
       if (target.auraUntil !== Infinity) target.auraUntil = t + AURA_DURATION;
       return 1;
     }
     const r = reactionOf(el, aura);
     if (!r) return 1;
+    const partner = target.auraBy && target.auraBy !== attacker ? target.auraBy : attacker;
     reactionCounts[r] = (reactionCounts[r] ?? 0) + 1;
+    for (const fn of team.reactionHooks) fn([el, aura]);
+    // Reacciones lunares: con 2+ de Nod Krai, las reacciones con Hydro cambian.
+    const hydro = el === 'Hydro' || aura === 'Hydro';
+    if (mods.lunar && hydro && (r === 'electrocharged' || r === 'bloom' || r === 'crystallize')) {
+      target.aura = null;
+      target.auraLockUntil = t + 1;
+      target.auraUntil = t + 3;
+      return lunarReaction(r, attacker, partner, target, el, aura);
+    }
     emit({ type: 'react', src: attacker.key, tgt: target.key, name: REACTION_NAMES[r], el: r === 'swirl' || r === 'crystallize' ? aura : el });
     if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${REACTION_NAMES[r]}`);
     // La reacción consume el aura. Las auras propias de los enemigos vuelven a los 3 s.
@@ -633,7 +731,7 @@ export function simulateCombat(
         emit({ type: 'status', tgt: target.key, status: 'freeze', dur: target.elite ? 1 : 2 });
         return 1;
       case 'electrocharged':
-        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4) * rb, until: t + 4, timer: 1, burning: false });
+        dots.push({ owner: attacker, target, perSecond: transformative(attacker, 0.4) * rb * (ineffaNightsoul() ? 1.15 : 1), until: t + 4, timer: 1, burning: false });
         return 1;
       case 'burning':
       {
@@ -673,11 +771,26 @@ export function simulateCombat(
     if (a.charId === 'lyney' && el === 'Pyro' && team.lyneyMark?.target.alive) bonus += 0.35 * team.lyneyMark.stacks;
     if ((el === 'Hydro' || el === 'Cryo') && t < target.resShredUntil) bonus += target.resShred;
     if (el === 'Cryo' && shenheInTeam) bonus += 0.25;
-    let dmg = baseAtk(a) * mult * (1 + bonus);
+    // Modo Nightsoul y lazo Natlan.
+    let atkMult = 1;
+    let critRate = a.critRate;
+    let critDmg = a.critDmg;
+    if (nightsoul(a)) {
+      if (a.charId === 'bennett') atkMult = 1.2;
+      if (a.charId === 'kachina') el = 'Geo';
+      if (a.charId === 'mavuika' || a.charId === 'mavuika5') {
+        const scale = 1 + 0.25 * (natlanCount - 1);
+        critRate += 0.25 * scale;
+        critDmg += 0.5 * scale;
+      }
+    }
+    if (mods.natlan >= 0 && a.charDef.bonds.includes('natlan')) bonus += BOND_VALUES.natlan.dmg[mods.natlan];
+    if (el && xilonenEls.has(el) && xilonenAlly && nightsoul(xilonenAlly)) bonus += 0.3;
+    let dmg = baseAtk(a) * atkMult * mult * (1 + bonus);
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
-    const crit = rng.next() < a.critRate;
+    const crit = rng.next() < critRate;
     if (crit) {
-      dmg *= 1 + a.critDmg;
+      dmg *= 1 + critDmg;
       if (run.ruptura && rng.next() < 0.2) target.ruptureUntil = t + 6;
     }
     // Fragmentación: un golpe Geo rompe a un enemigo congelado.
@@ -740,7 +853,9 @@ export function simulateCombat(
       if (target.alive) applyElement(a, target, el);
     },
     every: (owner, interval, duration, fn, firstDelay) => {
-      tickers.push({ owner, interval, timer: firstDelay ?? interval, until: t + duration, fn });
+      const tk = { owner, interval, timer: firstDelay ?? interval, until: t + duration, fn };
+      tickers.push(tk);
+      return tk;
     },
     heal,
     selfDamage: (a, amount) => {
@@ -772,7 +887,8 @@ export function simulateCombat(
   };
 
   const damageAlly = (target: Ally, raw: number, attacker: Enemy) => {
-    let dmg = raw * (100 / (100 + target.def));
+    const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1);
+    let dmg = raw * (100 / (100 + def));
     target.lastAttacker = attacker;
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, dmg);
@@ -846,6 +962,10 @@ export function simulateCombat(
       },
     });
   }
+  // Modo Nightsoul: barra de Phlogiston de 25 s.
+  for (const a of allies) if (Number(a.flags.nightsoulUntil) > 0) ctx.token(a, 'Nightsoul', BOND_VALUES.natlan.nightsoul);
+  const citlali = allies.find((x) => x.charId === 'citlali' && Number(x.flags.nightsoulUntil) > 0);
+  if (citlali) for (const a of onField()) a.shield = Math.max(a.shield, emOf(citlali) * 1.5);
   // Bendición de Morax: escudo Geo del 10% de la vida máxima a los On-Field.
   if (run.morax) for (const a of onField()) a.shield = Math.max(a.shield, a.maxHp * 0.1);
   // Efectos al iniciar el combate (solo si el personaje está en su zona).
@@ -874,7 +994,7 @@ export function simulateCombat(
       const kit = a.kit;
 
       if (a.active && kit.skill && kit.skillCd) {
-        const cd = Math.max(1, kit.skillCd * a.skillCdMult - a.skillCdFlat);
+        const cd = Math.max(1, kit.skillCd * a.skillCdMult * (a.flags.natlanMedal && nightsoul(a) ? 1 - BOND_VALUES.natlan.medalCdr : 1) - a.skillCdFlat);
         const maxCharges = kit.skillCharges ?? 1;
         if (a.skillCharges < maxCharges) {
           a.skillTimer -= DT;

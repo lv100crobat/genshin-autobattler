@@ -239,6 +239,7 @@ export function App() {
                         key={f.uid}
                         charId={state.units[f.uid].charId}
                         tier={state.units[f.uid].tier}
+                        stars={state.units[f.uid].stars}
                         selected={sel === f.uid}
                         onClick={() => setSelected(f.uid)}
                         warning={zoneOk(f.uid, f.zone) ? undefined : 'Sin habilidades aquí'}
@@ -258,7 +259,7 @@ export function App() {
             </h2>
             <div className="cards">
               {state.bench.map((uid) => (
-                <Card key={uid} charId={state.units[uid].charId} tier={state.units[uid].tier} selected={sel === uid} onClick={() => setSelected(uid)}>
+                <Card key={uid} charId={state.units[uid].charId} tier={state.units[uid].tier} stars={state.units[uid].stars} selected={sel === uid} onClick={() => setSelected(uid)}>
                   {medalBadge(uid)}
                 </Card>
               ))}
@@ -353,6 +354,34 @@ export function App() {
                   </div>
                 )}
                 {b.def.id === 'red' && <div className="small">Nefer se une ahora a: {G.neferBond(state) === 'sumeru' ? 'Sumeru' : 'Nod Krai'}</div>}
+                {b.def.id === 'red' && (
+                  <select value={state.neferChoice} onChange={(e) => act(G.setNeferChoice(state, e.target.value as 'sumeru' | 'nodkrai'))}>
+                    <option value="sumeru">En empate: Sumeru</option>
+                    <option value="nodkrai">En empate: Nod Krai</option>
+                  </select>
+                )}
+                {b.def.id === 'hexerei' &&
+                  b.level >= 0 &&
+                  G.hexereiChosen(state).map((uid, slot) => (
+                    <select key={slot} value={uid} onChange={(e) => act(G.setHexereiChoice(state, slot, Number(e.target.value)))}>
+                      {G.hexereiOnField(state).map((u) => (
+                        <option key={u} value={u}>
+                          Elegido {slot + 1}: {getChar(state.units[u].charId).name}
+                        </option>
+                      ))}
+                    </select>
+                  ))}
+                {b.def.id === 'crecimiento' &&
+                  Object.values(state.units)
+                    .filter((u) => u.charId === 'mavuika')
+                    .map((u) => (
+                      <div key={u.uid} className="small">
+                        Mavuika {u.stars ?? 2}★ · {u.growth ?? 0}/3 combates para la siguiente estrella
+                      </div>
+                    ))}
+                {b.def.id === 'trilunar' && state.triLunar?.node === state.node && state.units[state.triLunar.uid] && (
+                  <div className="small">Bendecido en este nodo: {getChar(state.units[state.triLunar.uid].charId).name}</div>
+                )}
                 {b.def.id === 'rescate' && !state.rescate.given && <div className="small">Combates con los tres juntos: {state.rescate.combats}/2</div>}
                 {b.def.id === 'adeptus' && b.level >= 0 && (
                   <select value={state.adeptusChoice ?? adeptusOnField[0]} onChange={(e) => act(G.setAdeptusChoice(state, e.target.value))}>

@@ -30,11 +30,11 @@ interface Span {
   s: number;
   e: number;
 }
-type StatusMap = Record<string, { freeze: Span[]; burn: Span[]; quicken: Span[] }>;
+type StatusMap = Record<string, { freeze: Span[]; burn: Span[]; quicken: Span[]; cloud: Span[] }>;
 
 function buildStatuses(fx: FxEvent[]): StatusMap {
   const map: StatusMap = {};
-  const get = (k: string) => (map[k] ??= { freeze: [], burn: [], quicken: [] });
+  const get = (k: string) => (map[k] ??= { freeze: [], burn: [], quicken: [], cloud: [] });
   for (const e of fx) {
     if (e.type === 'status') get(e.tgt)[e.status].push({ s: e.t, e: e.t + e.dur });
     if (e.type === 'statusEnd') {
@@ -52,7 +52,10 @@ function reactionColor(name: string, el: Element): string {
   if (name === 'Torbellino') return EL_COLOR.Anemo;
   if (name === 'Cristalizar') return EL_COLOR.Geo;
   if (name === 'Aceleración' || name === 'Propagación' || name === 'Núcleo Dendro') return EL_COLOR.Dendro;
-  if (name === 'Hiperflorecimiento' || name === 'Rayo de Inazuma') return EL_COLOR.Electro;
+  if (name === 'Hiperflorecimiento' || name === 'Rayo de Inazuma' || name === 'Nube lunar') return EL_COLOR.Electro;
+  if (name === 'Cargado-Lunar') return '#cbb8ff';
+  if (name === 'Florecimiento-Lunar') return '#c9f5b0';
+  if (name === 'Cristalización-Lunar' || name === 'Núcleo lunar') return '#ffe9a8';
   if (name === 'Florecimiento ardiente') return EL_COLOR.Pyro;
   if (name === 'Fragmentación') return EL_COLOR.Cryo;
   if (name === 'Intensificación' || name === 'Superconductor' || name === 'Electrocargado') return EL_COLOR.Electro;
@@ -91,6 +94,14 @@ function playReaction(fx: FxStage, key: string, name: string, el: Element) {
     case 'Propagación':
     case 'Intensificación':
       return fx.spreadAggravate(key, name);
+    case 'Cargado-Lunar':
+      return fx.lunarCharged(key);
+    case 'Nube lunar':
+      return fx.zap(key, 2);
+    case 'Florecimiento-Lunar':
+      return fx.lunarBloom(key);
+    case 'Cristalización-Lunar':
+      return fx.lunarCrystal(key);
     case 'Rayo de Inazuma':
       fx.flash(key);
       return fx.zap(key, 2);
@@ -191,7 +202,9 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
         const face = el.querySelector('.face') as HTMLElement | null;
         const edge = el.querySelector('.edge') as HTMLElement | null;
         const bolts = el.querySelector('.bolts') as SVGElement | null;
+        const cloud = el.querySelector('.lunar-cloud') as HTMLElement | null;
         if (!ice || !face || !edge || !bolts) continue;
+        if (cloud) cloud.style.opacity = !dead && active(st.cloud, t) ? '1' : '0';
         const fz = !dead && active(st.freeze, t);
         if (fz) {
           const r = (fz.e - t) / (fz.e - fz.s);
@@ -337,6 +350,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                   </div>
                   <div className="edge" />
                   <svg className="bolts" viewBox="0 0 100 100" preserveAspectRatio="none" />
+                  <div className="lunar-cloud" />
                   <div className="ice" />
                 </div>
                 <div className="enemy-info">

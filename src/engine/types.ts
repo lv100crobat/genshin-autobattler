@@ -25,6 +25,10 @@ export interface Unit {
   uid: number;
   charId: string;
   tier: Tier;
+  /** Estrellas actuales si crecen (Mavuika). */
+  stars?: Rarity;
+  /** Combates acumulados para la siguiente estrella. */
+  growth?: number;
 }
 
 export interface FieldSlot {
@@ -96,6 +100,14 @@ export interface GameState {
   yokai: { choice: number | null; changedPlane: number; stacks: Record<number, number> };
   /** Rescate a Kusanali: combates con los tres juntos y si ya llegó Nahida. */
   rescate: { combats: number; given: boolean };
+  /** Hexerei: los 2 elegidos (uid). */
+  hexerei: number[];
+  /** Autoridad Tri-Lunar: aliado bendecido en este nodo. */
+  triLunar: { uid: number; node: number } | null;
+  /** Nefer en empate: lazo elegido. */
+  neferChoice: 'sumeru' | 'nodkrai';
+  /** Personajes que ya salen en la tienda aunque normalmente no (Mavuika 5★). */
+  unlocked: string[];
 }
 
 export interface RunCounters {

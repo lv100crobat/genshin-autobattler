@@ -41,7 +41,7 @@ import {
   type LeyRarity,
 } from './leylines';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
-import { simulateCombat, type CombatResult } from './combat';
+import { simulateCombat, type CombatAllyInput, type CombatResult } from './combat';
 import { CHARACTERS, charsOfRarity, getChar } from './data';
 import { encounterFor, nodeInfo } from './enemies';
 import { Rng } from './rng';
@@ -77,7 +77,38 @@ export function neferBond(s: GameState): 'sumeru' | 'nodkrai' {
     if (b.includes('sumeru')) sum++;
     if (b.includes('nodkrai')) nod++;
   }
+  if (nod === sum) return s.neferChoice ?? 'sumeru';
   return nod > sum ? 'nodkrai' : 'sumeru';
+}
+
+export function setNeferChoice(state: GameState, bond: 'sumeru' | 'nodkrai'): Result {
+  const s = clone(state);
+  s.neferChoice = bond;
+  return ok(s);
+}
+
+// ---------- Hexerei ----------
+
+const isHexerei = (s: GameState, uid: number) => getChar(s.units[uid].charId).bonds.includes('hexerei') || s.equipment[uid] === 'hexerei';
+/** Los 2 elegidos de Hexerei en el campo (si faltan, se completan con los primeros). */
+export function hexereiChosen(s: GameState): number[] {
+  const on = s.field.map((f) => f.uid).filter((u) => isHexerei(s, u));
+  const chosen = (s.hexerei ?? []).filter((u) => on.includes(u));
+  for (const u of on) if (chosen.length < BOND_VALUES.hexerei.chosen && !chosen.includes(u)) chosen.push(u);
+  return chosen.slice(0, BOND_VALUES.hexerei.chosen);
+}
+export const hexereiOnField = (s: GameState) => s.field.map((f) => f.uid).filter((u) => isHexerei(s, u));
+
+/** Cambia uno de los 2 elegidos de Hexerei (slot 0 o 1). */
+export function setHexereiChoice(state: GameState, slot: number, uid: number): Result {
+  if (!hexereiOnField(state).includes(uid)) return fail('Ese personaje no es Hexerei o no está en el campo.');
+  const s = clone(state);
+  const cur = hexereiChosen(s);
+  const other = cur[1 - slot];
+  if (other === uid) cur[1 - slot] = cur[slot];
+  cur[slot] = uid;
+  s.hexerei = cur.filter((u) => u !== undefined);
+  return ok(s);
 }
 
 /** Lazos extra de una unidad: su medalla y, para Nefer, el lazo al que se une. */
@@ -134,7 +165,11 @@ export function normalize(s: GameState): GameState {
   s.diplomas ??= 0;
   s.yokai ??= { choice: null, changedPlane: -1, stacks: {} };
   s.rescate ??= { combats: 0, given: false };
-  for (const c of CHARACTERS) s.pool[c.id] ??= POOL_COPIES[c.rarity];
+  for (const c of CHARACTERS) s.pool[c.id] ??= c.id === 'mavuika' ? 1 : POOL_COPIES[c.rarity];
+  s.hexerei ??= [];
+  s.triLunar ??= null;
+  s.neferChoice ??= 'sumeru';
+  s.unlocked ??= [];
   return s;
 }
 
@@ -173,6 +208,7 @@ export function sellValue(unit: Unit): number {
 export function newGame(seed: number = Date.now() % 2147483647): GameState {
   const pool: Record<string, number> = {};
   for (const c of CHARACTERS) pool[c.id] = POOL_COPIES[c.rarity];
+  pool.mavuika = 1; // Arconte en Crecimiento: una sola copia.
   const s: GameState = {
     seed,
     rngState: seed,
@@ -210,6 +246,10 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     diplomas: 0,
     yokai: { choice: null, changedPlane: -1, stacks: {} },
     rescate: { combats: 0, given: false },
+    hexerei: [],
+    triLunar: null,
+    neferChoice: 'sumeru',
+    unlocked: [],
   };
   // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
   s.madness = withRng(s, (rng) => {
@@ -243,7 +283,8 @@ function rollRarity(s: GameState, rng: Rng): Rarity {
 
 function pickFromPool(s: GameState, rng: Rng, rarity: Rarity): string | null {
   for (let r = rarity; r >= 1; r--) {
-    const options = charsOfRarity(r as Rarity).filter((c) => s.pool[c.id] > 0);
+    const unlocked = (s.unlocked ?? []).map(getChar).filter((c) => c.rarity === r);
+    const options = [...charsOfRarity(r as Rarity), ...unlocked].filter((c) => s.pool[c.id] > 0);
     const total = options.reduce((sum, c) => sum + s.pool[c.id], 0);
     if (total === 0) continue;
     let x = rng.next() * total;
@@ -281,8 +322,9 @@ export function refreshShop(state: GameState): Result {
   return ok(s);
 }
 
-function nodKraiDiscount(_s: GameState): number {
-  return 0; // Nod Krai no está en esta versión.
+function nodKraiDiscount(s: GameState): number {
+  const lvl = bondLevel(currentBonds(s), 'nodkrai');
+  return lvl >= 0 ? BOND_VALUES.nodkrai.refreshDiscount[lvl] : 0;
 }
 
 export function toggleLock(state: GameState): Result {
@@ -478,7 +520,7 @@ export function canFight(s: GameState): string | null {
 /** Simula el combate del nodo actual. No cambia el estado: el resultado se aplica con resolveNode. */
 export function runCombat(s: GameState): CombatResult {
   const info = nodeInfo(s.node);
-  const allies = s.field.map((f) => ({
+  const allies: CombatAllyInput[] = s.field.map((f) => ({
     charId: s.units[f.uid].charId,
     tier: s.units[f.uid].tier,
     zone: f.zone,
@@ -486,6 +528,18 @@ export function runCombat(s: GameState): CombatResult {
     permAtk: s.yokai.stacks[f.uid] ?? 0,
     permHp: s.yokai.stacks[f.uid] ?? 0,
   }));
+  const hexOn = bondLevel(currentBonds(s), 'hexerei') >= 0 ? hexereiChosen(s) : [];
+  s.field.forEach((f, i) => {
+    const u = s.units[f.uid];
+    if (u.stars) allies[i].rarity = u.stars;
+    if (hexOn.includes(f.uid)) allies[i].hexerei = true;
+    if (s.triLunar && s.triLunar.node === s.node && s.triLunar.uid === f.uid) {
+      const b = BOND_VALUES.trilunar.bonus;
+      allies[i].permAtk = (allies[i].permAtk ?? 0) + b;
+      allies[i].permHp = (allies[i].permHp ?? 0) + b;
+      allies[i].permDef = (allies[i].permDef ?? 0) + b;
+    }
+  });
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
   const k = 1 + (s.enemyBuff ?? 0);
   const enemies = encounterFor(s.node, isMadness(s)).map((e) => (k === 1 ? e : { ...e, hp: Math.round(e.hp * k), atk: Math.round(e.atk * k * 10) / 10, def: Math.round(e.def * k) }));
@@ -505,7 +559,8 @@ function defaultAdeptus(s: GameState): string | null {
 export function resolveNode(state: GameState, result: CombatResult): GameState {
   const s = clone(state);
   const info = nodeInfo(s.node);
-  const won = result.won;
+  // Los nodos de Recompensa no se pueden perder.
+  const won = result.won || info.type === 'recompensa';
   const extra: string[] = [];
 
   let damage = 0;
@@ -668,6 +723,12 @@ export function nextNode(state: GameState): GameState {
     }
   }
   if (s.run.dice) rollDice(s);
+  // Autoridad Tri-Lunar: un aliado al azar recibe +25% en este nodo.
+  if (s.field.some((f) => s.units[f.uid].charId === 'columbina')) {
+    const uid = withRng(s, (rng) => rng.pick(s.field).uid);
+    s.triLunar = { uid, node: s.node };
+    s.log.push(`Autoridad Tri-Lunar: ${getChar(s.units[uid].charId).name} gana +25% de ataque, vida y defensa en este nodo.`);
+  }
   if (s.shopLocked) s.shopLocked = false;
   else rollShop(s);
   checkGuild(s);
@@ -746,6 +807,25 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
     if (next > before) {
       s.yokai.stacks[chosen] = Math.round(next * 1000) / 1000;
       out.push(`Yokai: ${getChar(s.units[chosen].charId).name} llega a +${Math.round(next * 100)}% de ataque y vida`);
+    }
+  }
+  // Arconte en Crecimiento: Mavuika sube una estrella cada 3 combates.
+  for (const f of s.field) {
+    const u = s.units[f.uid];
+    if (u.charId !== 'mavuika') continue;
+    u.stars ??= 2;
+    u.growth = (u.growth ?? 0) + 1;
+    if (u.growth >= BOND_VALUES.crecimiento.combatsPerStar) {
+      u.growth = 0;
+      u.stars = Math.min(5, u.stars + 1) as Rarity;
+      if (u.stars >= 5) {
+        u.charId = 'mavuika5';
+        delete u.stars;
+        delete u.growth;
+        if (!s.unlocked.includes('mavuika5')) s.unlocked.push('mavuika5');
+        s.pool.mavuika5 = Math.max(0, (s.pool.mavuika5 ?? 0) - 1);
+        out.push('¡Mavuika llega a 5★! Gana el lazo Arconte y sus copias ya salen en la tienda.');
+      } else out.push(`Arconte en Crecimiento: Mavuika sube a ${u.stars}★`);
     }
   }
   // Rescate a Kusanali: los tres juntos en 2 combates traen a Nahida.

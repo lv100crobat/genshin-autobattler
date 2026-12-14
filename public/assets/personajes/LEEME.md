@@ -39,3 +39,15 @@ Si falta una imagen, el juego muestra una tarjeta provisional con el color de su
 | `nilou.png` | Nilou |
 | `nefer.png` | Nefer |
 | `nahida.png` | Nahida |
+| `bennett.png` | Bennett |
+| `kachina.png` | Kachina |
+| `mavuika.png` | Mavuika |
+| `mavuika5.png` | Mavuika 5★ |
+| `xilonen.png` | Xilonen |
+| `citlali.png` | Citlali |
+| `ineffa.png` | Ineffa |
+| `aino.png` | Aino |
+| `lauma.png` | Lauma |
+| `flins.png` | Flins |
+| `linnea.png` | Linnea |
+| `columbina.png` | Columbina |

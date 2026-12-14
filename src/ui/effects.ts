@@ -290,6 +290,55 @@ export class FxStage {
     this.burst(key, { n: 14, color: [EL_COLOR.Dendro, EL_COLOR.Hydro, '#eaffd0'], size: [6, 11], dist: [40, 85], shape: LEAF, cls: 'fx-shard', rot: true, ms: 800 });
   }
 
+  /** Cargado-Lunar: halo de luna plateada con descargas Electro. */
+  lunarCharged(key: string) {
+    this.boom(key, `radial-gradient(circle,#ffffff,#d9d2ff 30%,${EL_COLOR.Electro}99 55%,transparent 72%)`, 3, 650);
+    this.moon(key, '#e6ddff');
+    this.zap(key, 4);
+  }
+
+  /** Florecimiento-Lunar: luna creciente verde que se abre en pétalos de luz. */
+  lunarBloom(key: string) {
+    this.boom(key, `radial-gradient(circle,#f4fff0,${EL_COLOR.Dendro}aa 45%,transparent 70%)`, 3.2, 700);
+    this.moon(key, '#dfffd0');
+    this.burst(key, { n: 14, color: ['#f4fff0', EL_COLOR.Dendro, '#cfe9ff'], size: [4, 8], dist: [40, 90], shape: 'ellipse(50% 30% at 50% 50%)', rot: true, ms: 800 });
+  }
+
+  /** Cristalización-Lunar: tres fragmentos de luna caen sobre el objetivo. */
+  lunarCrystal(key: string) {
+    const p = this.center(key);
+    if (!p) return;
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+    for (let i = 0; i < 3; i++) {
+      const ang = (i / 3) * Math.PI * 2 - Math.PI / 2;
+      const sx = cx + Math.cos(ang) * 90;
+      const sy = cy + Math.sin(ang) * 90;
+      const d = this.add('fx-boom', {
+        left: sx + 'px',
+        top: sy + 'px',
+        width: '16px',
+        height: '16px',
+        background: `radial-gradient(circle,#fffbe8,${EL_COLOR.Geo} 60%,transparent 75%)`,
+        boxShadow: `0 0 14px ${EL_COLOR.Geo}`,
+        clipPath: 'polygon(50% 0,100% 50%,50% 100%,0 50%)',
+      });
+      this.anim(d, [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.35 }, { transform: `translate(calc(-50% + ${cx - sx}px),calc(-50% + ${cy - sy}px)) scale(.6)`, opacity: 1 }], 520 + i * 80, 'ease-in');
+    }
+    setTimeout(() => {
+      this.moon(key, '#fff2c2');
+      this.burst(key, { n: 12, color: ['#fffbe8', EL_COLOR.Geo], size: [5, 10], dist: [30, 70], shape: 'polygon(50% 0,100% 50%,50% 100%,0 50%)', rot: true, ms: 600 });
+    }, 600);
+  }
+
+  /** Luna creciente que aparece sobre la carta. */
+  private moon(key: string, color: string) {
+    const p = this.center(key);
+    if (!p) return;
+    const m = this.add('fx-boom', { left: p.x + p.w / 2 + 'px', top: p.y - 6 + 'px', width: '34px', height: '34px', borderRadius: '50%', background: 'transparent', boxShadow: `inset -9px 3px 0 0 ${color}`, filter: `drop-shadow(0 0 8px ${color})` });
+    this.anim(m, [{ transform: 'translate(-50%,-50%) rotate(-30deg) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(0) scale(1.15)', opacity: 1, offset: 0.4 }, { transform: 'translate(-50%,-70%) rotate(10deg) scale(1)', opacity: 0 }], 1100);
+  }
+
   /** Florecimiento: aparece un núcleo Dendro que late. */
   core(key: string) {
     const p = this.center(key);
