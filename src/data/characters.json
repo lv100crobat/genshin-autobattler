@@ -845,6 +845,7 @@
   "element": "Electro",
   "role": "offfield",
   "zones": [
+   "on",
    "off"
   ],
   "bonds": [
@@ -867,6 +868,7 @@
   "element": "Hydro",
   "role": "offfield",
   "zones": [
+   "on",
    "off"
   ],
   "bonds": [
@@ -887,6 +889,7 @@
   "element": "Dendro",
   "role": "soporte",
   "zones": [
+   "on",
    "off"
   ],
   "bonds": [
@@ -907,7 +910,8 @@
   "element": "Electro",
   "role": "dano",
   "zones": [
-   "on"
+   "on",
+   "off"
   ],
   "bonds": [
    "nodkrai"
@@ -927,6 +931,7 @@
   "element": "Geo",
   "role": "soporte",
   "zones": [
+   "on",
    "off"
   ],
   "bonds": [
