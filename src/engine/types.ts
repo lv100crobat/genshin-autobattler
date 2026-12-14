@@ -104,12 +104,8 @@ export interface RunCounters {
 }
 
 export interface GuildState {
-  active: string | null;
+  /** Misiones elegidas (una por escalón) con su progreso desde que se eligieron. */
+  missions: Record<string, { baseXpMora: number; baseRefreshMora: number; wins: number; noMoraNodes: number; noRefreshNodes: number }>;
+  /** Misiones completadas. */
   done: string[];
-  /** Valores al aceptar la misión, para medir el progreso. */
-  baseXpMora: number;
-  baseRefreshMora: number;
-  wins: number;
-  noMoraNodes: number;
-  noRefreshNodes: number;
 }

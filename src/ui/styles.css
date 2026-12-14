@@ -178,3 +178,5 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .row.equip { margin-top: 6px; align-items: center; }
 .loss { color: var(--red); }
 .bond > strong { font-size: 0.85rem; display: block; }
+.guild-tier { margin-top: 8px; }
+.guild-tier h3 { margin-bottom: 4px; }

@@ -17,7 +17,7 @@ export const LEY_NODES = [2, 7, 13];
 /** Probabilidad de cada rareza por opción, en %. */
 export const LEY_ODDS: Record<LeyRarity, number> = { comun: 50, raro: 35, legendario: 15 };
 /** Aumento de ataque, defensa y vida de los enemigos tras elegir (se acumula). */
-export const LEY_DIFFICULTY: Record<LeyRarity, number> = { comun: 0, raro: 0.1, legendario: 0.25 };
+export const LEY_DIFFICULTY: Record<LeyRarity, number> = { comun: 0, raro: 0.1, legendario: 0.2 };
 export const LEY_RARITY_LABEL: Record<LeyRarity, string> = { comun: 'Común', raro: 'Raro', legendario: 'Legendario' };
 
 export const LEY_LINES: LeyDef[] = [

@@ -53,7 +53,7 @@ export const BONDS: BondDef[] = [
   { id: 'adeptus', name: 'Adeptus', thresholds: [1, 2, 3, 4], tiers: ['Bono 1 al elegido', 'Bono 2 al elegido', 'Bono 3 al elegido', 'Bono 4 al elegido'], implemented: true },
   { id: 'mellizos', name: 'Mellizos Mágicos', thresholds: [2], tiers: ['Enemigos reciben +20% de daño'], implemented: true, note: 'Arlecchino: próximamente.' },
   { id: 'errante', name: 'Errante', thresholds: [1, 2, 3, 4], tiers: ['Bonos ×100%', 'Bonos ×110%', 'Bonos ×125%', 'Bonos ×150%'], implemented: true },
-  { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: true, note: 'Elige una misión de tu escalón; solo avanza y se completa mientras el escalón esté activo.' },
+  { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: true, note: 'Una misión por escalón; solo avanza y se completa mientras ese escalón esté activo.' },
   { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Andrius ralentiza 25% a los enemigos por 10 s'], implemented: true },
   { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['+1% vida por enemigo derrotado (máx. 40%)'], implemented: true },
 ];

@@ -92,7 +92,7 @@ function newRun(): RunCounters {
   return { moraOnXp: 0, moraOnRefresh: 0, spentThisNode: false, refreshedWithMoraThisNode: false, riqueza: -1, largoPlazoPaid: false, alquimiaLeft: -1, dice: false, premium5Planes: [] };
 }
 function newGuild(): GuildState {
-  return { active: null, done: [], baseXpMora: 0, baseRefreshMora: 0, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
+  return { missions: {}, done: [] };
 }
 
 /** Completa campos que faltan en partidas guardadas con versiones anteriores. */
@@ -105,7 +105,7 @@ export function normalize(s: GameState): GameState {
   s.hammers ??= 0;
   s.equipment ??= {};
   s.run = { ...newRun(), ...(s.run ?? {}) };
-  s.guild = { ...newGuild(), ...(s.guild ?? {}) };
+  if (!s.guild || !('missions' in s.guild)) s.guild = newGuild();
   s.commission ??= null;
   s.madness ??= [];
   return s;
@@ -125,8 +125,10 @@ function spendMora(s: GameState, amount: number, kind: 'buy' | 'refresh' | 'xp')
     s.run.riqueza = -1;
     s.log.push('Líneas Ley de Riqueza: usaste Mora, el efecto se pierde.');
   }
-  s.guild.noMoraNodes = 0;
-  if (kind === 'refresh') s.guild.noRefreshNodes = 0;
+  forEachActive(s, (p) => {
+    p.noMoraNodes = 0;
+    if (kind === 'refresh') p.noRefreshNodes = 0;
+  });
 }
 
 /** Cuántas copias base representa una unidad (para vender y devolver al pool). */
@@ -491,11 +493,11 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   if (won) {
     s.winStreak++;
     s.lossStreak = 0;
-    s.guild.wins++;
+    forEachActive(s, (p) => p.wins++);
   } else {
     s.lossStreak++;
     s.winStreak = 0;
-    s.guild.wins = 0;
+    forEachActive(s, (p) => (p.wins = 0));
   }
 
   const breakdown: { label: string; amount: number }[] = [];
@@ -581,10 +583,10 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
 export function nextNode(state: GameState): GameState {
   const s = clone(state);
   // Contadores del nodo que termina.
-  if (s.run.spentThisNode) s.guild.noMoraNodes = 0;
-  else s.guild.noMoraNodes++;
-  if (s.run.refreshedWithMoraThisNode) s.guild.noRefreshNodes = 0;
-  else s.guild.noRefreshNodes++;
+  forEachActive(s, (p) => {
+    p.noMoraNodes = s.run.spentThisNode ? 0 : p.noMoraNodes + 1;
+    p.noRefreshNodes = s.run.refreshedWithMoraThisNode ? 0 : p.noRefreshNodes + 1;
+  });
   if (s.run.riqueza >= 0 && !s.run.spentThisNode) {
     s.run.riqueza++;
     if (s.run.riqueza >= 5) {
@@ -838,47 +840,47 @@ export function useHammer(state: GameState, uid: number): Result {
 
 export const guildLevel = (s: GameState) => bondLevel(currentBonds(s), 'gremio');
 
-/** Misiones que se pueden aceptar ahora (las del escalón activo, sin hacer). */
+/** Escalón (0..3) de cada misión elegida: solo se elige una por escalón. */
+const pickedTiers = (s: GameState) => new Set(Object.keys(s.guild.missions).map((id) => GUILD_BY_ID[id].tier));
+
+/** Misiones elegidas que aún no se completan. */
+export const activeMissions = (s: GameState) => Object.keys(s.guild.missions).filter((id) => !s.guild.done.includes(id));
+
+/** Misiones que se pueden elegir: de los escalones alcanzados que aún no tienen misión. */
 export function availableMissions(s: GameState) {
   const lvl = guildLevel(s);
-  if (lvl < 0 || s.guild.active) return [];
-  return GUILD_MISSIONS.filter((m) => m.tier === lvl && m.available !== false && !s.guild.done.includes(m.id));
+  if (lvl < 0) return [];
+  const picked = pickedTiers(s);
+  return GUILD_MISSIONS.filter((m) => m.tier <= lvl && !picked.has(m.tier) && m.available !== false);
 }
 
 export function acceptMission(state: GameState, id: string): Result {
-  if (!availableMissions(state).some((m) => m.id === id)) return fail('No puedes aceptar esa misión ahora.');
+  if (!availableMissions(state).some((m) => m.id === id)) return fail('No puedes elegir esa misión ahora.');
   const s = clone(state);
-  s.guild = { ...s.guild, active: id, baseXpMora: s.run.moraOnXp, baseRefreshMora: s.run.moraOnRefresh, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
-  s.log.push(`Gremio: aceptas la misión "${GUILD_BY_ID[id].text}".`);
+  s.guild.missions[id] = { baseXpMora: s.run.moraOnXp, baseRefreshMora: s.run.moraOnRefresh, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
+  s.log.push(`Gremio: eliges la misión "${GUILD_BY_ID[id].text}".`);
   checkGuild(s);
   return ok(s);
 }
 
-export function abandonMission(state: GameState): Result {
-  if (!state.guild.active) return fail('No hay misión activa.');
-  const s = clone(state);
-  s.log.push(`Gremio: abandonas la misión "${GUILD_BY_ID[s.guild.active!].text}".`);
-  s.guild.active = null;
-  return ok(s);
-}
-
-/** Progreso de la misión activa: [actual, meta]. */
+/** Progreso de una misión elegida: [actual, meta]. */
 export function missionProgress(s: GameState, id: string): [number, number] {
+  const p = s.guild.missions[id] ?? { baseXpMora: s.run.moraOnXp, baseRefreshMora: s.run.moraOnRefresh, wins: 0, noMoraNodes: 0, noRefreshNodes: 0 };
   const units = [...s.field.map((f) => f.uid), ...s.bench].map((u) => s.units[u]);
   const tier3 = units.filter((u) => u.tier === 3).length;
   switch (id) {
     case 'g_racha':
-      return [Math.min(3, s.guild.wins), 3];
+      return [Math.min(3, p.wins), 3];
     case 'g_norefresh':
-      return [Math.min(6, s.guild.noRefreshNodes), 6];
+      return [Math.min(6, p.noRefreshNodes), 6];
     case 'g_xp12':
-      return [Math.min(12, s.run.moraOnXp - s.guild.baseXpMora), 12];
+      return [Math.min(12, s.run.moraOnXp - p.baseXpMora), 12];
     case 'g_nivel4':
       return [Math.min(4, s.level), 4];
     case 'g_tier3':
       return [Math.min(1, tier3), 1];
     case 'g_refresh20':
-      return [Math.min(20, s.run.moraOnRefresh - s.guild.baseRefreshMora), 20];
+      return [Math.min(20, s.run.moraOnRefresh - p.baseRefreshMora), 20];
     case 'g_dostier3':
       return [Math.min(2, tier3), 2];
     case 'g_nivel5':
@@ -886,21 +888,32 @@ export function missionProgress(s: GameState, id: string): [number, number] {
     case 'g_nivel6':
       return [Math.min(6, s.level), 6];
     case 'g_nomora3':
-      return [Math.min(3, s.guild.noMoraNodes), 3];
+      return [Math.min(3, p.noMoraNodes), 3];
   }
   return [0, 1];
 }
 
-/** Completa la misión activa si se cumple y su escalón está activo. Devuelve mensajes. */
+/** Avanza contadores de las misiones activas. */
+function forEachActive(s: GameState, fn: (p: GuildState['missions'][string]) => void) {
+  for (const id of activeMissions(s)) fn(s.guild.missions[id]);
+}
+
+/** Completa las misiones elegidas que se cumplan con su escalón activo. Devuelve mensajes. */
 function checkGuild(s: GameState): string[] {
-  const id = s.guild.active;
-  if (!id) return [];
+  const out: string[] = [];
+  for (const id of activeMissions(s)) {
+    const m = GUILD_BY_ID[id];
+    if (guildLevel(s) < m.tier) continue;
+    const [cur, goal] = missionProgress(s, id);
+    if (cur < goal) continue;
+    s.guild.done.push(id);
+    out.push(...completeMission(s, id));
+  }
+  return out;
+}
+
+function completeMission(s: GameState, id: string): string[] {
   const m = GUILD_BY_ID[id];
-  if (guildLevel(s) < m.tier) return [];
-  const [cur, goal] = missionProgress(s, id);
-  if (cur < goal) return [];
-  s.guild.active = null;
-  s.guild.done.push(id);
   const msgs = [`Gremio: ¡misión completada! "${m.text}"`];
   if (m.reward === 'mora5') {
     s.mora += 5;

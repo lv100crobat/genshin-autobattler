@@ -45,7 +45,7 @@ describe('Líneas Ley', () => {
     const a = okState(G.chooseLey(s, 0));
     expect(a.enemyBuff).toBeCloseTo(0.1);
     const b = okState(G.chooseLey(s, 1));
-    expect(b.enemyBuff).toBeCloseTo(0.25);
+    expect(b.enemyBuff).toBeCloseTo(0.2);
     expect(Object.values(b.units).some((u) => u.tier === 3)).toBe(true);
     const c = okState(G.chooseLey(s, 2));
     expect(c.enemyBuff).toBe(0);
@@ -90,23 +90,38 @@ describe('Líneas Ley', () => {
 });
 
 describe('Misiones del Gremio', () => {
-  it('se elige una del escalón activo y se completa solo con el escalón activo', () => {
+  it('una sola misión por escalón: al elegirla, las otras desaparecen', () => {
     let s = G.newGame(9);
     const uid = s.field[0].uid;
     s.units[uid].charId = 'fischl';
     expect(G.guildLevel(s)).toBe(0);
-    const ids = G.availableMissions(s).map((m) => m.id);
-    expect(ids).toEqual(['g_racha', 'g_norefresh', 'g_xp12']);
+    expect(G.availableMissions(s).map((m) => m.id)).toEqual(['g_racha', 'g_norefresh', 'g_xp12']);
     s = okState(G.acceptMission(s, 'g_xp12'));
-    expect(G.availableMissions(s)).toHaveLength(0); // solo una a la vez
+    expect(G.availableMissions(s)).toHaveLength(0);
+    expect(G.acceptMission(s, 'g_racha').ok).toBe(false);
     s.mora = 20;
     s = okState(G.buyXp(s));
     s = okState(G.buyXp(s));
-    expect(s.guild.active).toBe('g_xp12');
+    expect(s.guild.done).not.toContain('g_xp12');
     const before = s.mora;
     s = okState(G.buyXp(s));
-    expect(s.guild.active).toBeNull();
     expect(s.guild.done).toContain('g_xp12');
     expect(s.mora).toBe(before - 4 + 5);
+    // Completada: las otras dos del escalón 1 siguen sin aparecer.
+    expect(G.availableMissions(s)).toHaveLength(0);
+  });
+
+  it('al subir de escalón aparecen las misiones del nuevo escalón', () => {
+    let s = G.newGame(9);
+    s.units[s.field[0].uid].charId = 'fischl';
+    s = okState(G.acceptMission(s, 'g_racha'));
+    s.medals = ['gremio'];
+    s.level = 2;
+    const amber = Object.keys(s.units).length + 100;
+    s.units[amber] = { uid: amber, charId: 'amber', tier: 1 };
+    s.field.push({ uid: amber, zone: 'on' });
+    s = okState(G.equipMedal(s, amber, 0));
+    expect(G.guildLevel(s)).toBe(1);
+    expect(G.availableMissions(s).map((m) => m.tier)).toEqual([1, 1, 1]);
   });
 });

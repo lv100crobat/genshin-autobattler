@@ -4,7 +4,7 @@ import type { CombatResult } from '../engine/combat';
 import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, REVIVE_TIME_PENALTY, ROLE_MODS, XP_BUY_COST } from '../engine/config';
 import { getChar } from '../engine/data';
 import { nodeInfo } from '../engine/enemies';
-import { GUILD_BY_ID, GUILD_MISSIONS, GUILD_REWARD_TEXT, LEY_BY_ID, LEY_RARITY_LABEL, MEDAL_NAME, type LeyRarity } from '../engine/leylines';
+import { GUILD_MISSIONS, GUILD_REWARD_TEXT, LEY_BY_ID, LEY_RARITY_LABEL, MEDAL_NAME, type LeyRarity } from '../engine/leylines';
 import * as G from '../engine/game';
 import type { GameState, NodeType } from '../engine/types';
 import { Card } from './Card';
@@ -101,7 +101,7 @@ export function App() {
         <Header state={state} />
         <div className="result ley-choice">
           <h2>Disturbación de Líneas Ley · Nodo {info.label}</h2>
-          <p className="small">Elige una. Las raras suben 10% el ataque, la defensa y la vida de los enemigos; las legendarias, 25%. Se acumula (ahora: +{Math.round(state.enemyBuff * 100)}%).</p>
+          <p className="small">Elige una. Las raras suben 10% el ataque, la defensa y la vida de los enemigos; las legendarias, 20%. Se acumula (ahora: +{Math.round(state.enemyBuff * 100)}%).</p>
           <div className="ley-options">
             {state.leyOffer.map((o, k) => {
               const d = LEY_BY_ID[o.id];
@@ -110,7 +110,7 @@ export function App() {
                   <span className="ley-rarity">{LEY_RARITY_LABEL[o.rarity]}</span>
                   <strong>{d.name}</strong>
                   <span>{d.desc}</span>
-                  {o.rarity !== 'comun' && <span className="ley-cost">Enemigos +{o.rarity === 'raro' ? 10 : 25}%</span>}
+                  {o.rarity !== 'comun' && <span className="ley-cost">Enemigos +{o.rarity === 'raro' ? 10 : 20}%</span>}
                 </button>
               );
             })}
@@ -366,44 +366,48 @@ export function App() {
               {state.hammers > 0 && <div className="small">🔨 Martillo de Herrero ×{state.hammers}: quita el equipamiento de un personaje.</div>}
             </section>
           )}
-          {(gLvl >= 0 || state.guild.active) && (
+          {(gLvl >= 0 || Object.keys(state.guild.missions).length > 0) && (
             <section className="panel">
               <h2>Misiones del Gremio</h2>
-              {gLvl < 0 && <div className="small loss">El Gremio no está activo: la misión no avanza.</div>}
-              {state.guild.active && (() => {
-                const m = GUILD_BY_ID[state.guild.active!];
-                const [cur, goal] = G.missionProgress(state, m.id);
+              <div className="small">Una misión por escalón. Solo avanza y se completa mientras su escalón esté activo.</div>
+              {[0, 1, 2, 3].map((tier) => {
+                const picked = GUILD_MISSIONS.find((m) => m.tier === tier && state.guild.missions[m.id]);
+                if (!picked && tier > gLvl) return null;
                 return (
-                  <div className="bond active">
-                    <strong>{m.text}</strong>
-                    <div className="small">
-                      Progreso: {cur}/{goal} · Recompensa: {GUILD_REWARD_TEXT[m.reward]}
-                    </div>
-                    {gLvl < m.tier && <div className="small loss">Necesitas {m.tier + 1} miembros del Gremio para completarla.</div>}
-                    <button className="subtle" onClick={() => act(G.abandonMission(state))}>
-                      Abandonar
-                    </button>
+                  <div key={tier} className="guild-tier">
+                    <h3>
+                      Escalón {tier + 1} ({tier + 1} {tier ? 'miembros' : 'miembro'})
+                    </h3>
+                    {picked ? (
+                      (() => {
+                        const done = state.guild.done.includes(picked.id);
+                        const [cur, goal] = G.missionProgress(state, picked.id);
+                        return (
+                          <div className={`bond${done ? '' : ' active'}`}>
+                            <strong>{picked.text}</strong>
+                            <div className="small">
+                              {done ? 'Completada' : `Progreso: ${cur}/${goal}`} · Recompensa: {GUILD_REWARD_TEXT[picked.reward]}
+                            </div>
+                            {!done && gLvl < tier && <div className="small loss">Pausada: necesitas {tier + 1} miembros del Gremio.</div>}
+                          </div>
+                        );
+                      })()
+                    ) : (
+                      GUILD_MISSIONS.filter((m) => m.tier === tier).map((m) => (
+                        <div key={m.id} className="bond">
+                          <strong>{m.text}</strong>
+                          <div className="small">Recompensa: {GUILD_REWARD_TEXT[m.reward]}</div>
+                          {m.available === false ? (
+                            <div className="small">No disponible en esta versión</div>
+                          ) : (
+                            <button onClick={() => act(G.acceptMission(state, m.id))}>Elegir</button>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
                 );
-              })()}
-              {!state.guild.active &&
-                GUILD_MISSIONS.filter((m) => m.tier === gLvl).map((m) => {
-                  const done = state.guild.done.includes(m.id);
-                  const blocked = m.available === false;
-                  return (
-                    <div key={m.id} className="bond">
-                      <strong>{m.text}</strong>
-                      <div className="small">Recompensa: {GUILD_REWARD_TEXT[m.reward]}</div>
-                      {done ? (
-                        <div className="small">Completada</div>
-                      ) : blocked ? (
-                        <div className="small">No disponible en esta versión</div>
-                      ) : (
-                        <button onClick={() => act(G.acceptMission(state, m.id))}>Aceptar</button>
-                      )}
-                    </div>
-                  );
-                })}
+              })}
             </section>
           )}
           <section className="panel log">
