@@ -342,11 +342,13 @@ export function App() {
                   <select value={G.yokaiChosen(state) ?? ''} onChange={(e) => act(G.setYokaiChoice(state, Number(e.target.value)))}>
                     {G.yokaiOnField(state).map((uid) => (
                       <option key={uid} value={uid}>
-                        Elegido: {getChar(state.units[uid].charId).name} (+{Math.round((state.yokai.stacks[uid] ?? 0) * 100)}%)
+                        Elegido: {getChar(state.units[uid].charId).name}
                       </option>
                     ))}
                   </select>
                 )}
+                {b.def.id === 'yokai' && <div className="small">Bono permanente del elegido: +{Math.round(state.yokai.bonus * 100)}% ataque y vida (pasa al nuevo elegido si lo cambias)</div>}
+                {b.def.id === 'iudex' && <div className="small">Vida extra permanente de Neuvillette: +{Math.round(state.iudex * 100)}%</div>}
                 {b.def.id === 'sumeru' && (
                   <div className="small">
                     Grado {state.sumeru.grade}/10 · {state.sumeru.points}/10 puntos

@@ -833,8 +833,9 @@
    "burstName": "Edict of Entwined Splendor",
    "skill": "(15 s): 70% de daño Cryo en área; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada 2 s durante 10 s.",
    "burst": "(20 s): 150% de daño Cryo en área y 2 calaveras de 80% de daño Cryo.",
-   "passive": "Nightsoul (25 s al iniciar): escudo Cryo a los aliados On-Field igual al 150% de su Maestría Elemental."
-  }
+   "passive": "Nightsoul (25 s al iniciar): escudo Cryo a los aliados On-Field igual al 150% de su Maestría Elemental. Maestría Elemental base: 200."
+  },
+  "baseEm": 200
  },
  {
   "id": "ineffa",

@@ -18,6 +18,8 @@ export interface CharacterDef {
   kit: { skill?: string; burst?: string; passive?: string; skillName?: string; burstName?: string };
   /** 'bond' = no sale en la tienda; solo se obtiene por un lazo. */
   obtain?: 'shop' | 'bond';
+  /** Maestría Elemental base propia (si no, la común). */
+  baseEm?: number;
 }
 
 /** Una copia (o fusión de copias) de un personaje que posee el jugador. */
@@ -97,7 +99,9 @@ export interface GameState {
   /** Diplomas de Egreso (suben a Tier 3 a un personaje de Sumeru). */
   diplomas: number;
   /** Yokai: elegido, Plano en que se cambió y bono acumulado por unidad. */
-  yokai: { choice: number | null; changedPlane: number; stacks: Record<number, number> };
+  yokai: { choice: number | null; changedPlane: number; stacks: Record<number, number>; bonus: number };
+  /** Iudex: vida extra permanente de Neuvillette (fracción, máx. 0,4). */
+  iudex: number;
   /** Rescate a Kusanali: combates con los tres juntos y si ya llegó Nahida. */
   rescate: { combats: number; given: boolean };
   /** Hexerei: los 2 elegidos (uid). */

@@ -163,7 +163,9 @@ export function normalize(s: GameState): GameState {
   s.madness ??= [];
   s.sumeru ??= { points: 0, grade: 0 };
   s.diplomas ??= 0;
-  s.yokai ??= { choice: null, changedPlane: -1, stacks: {} };
+  s.yokai ??= { choice: null, changedPlane: -1, stacks: {}, bonus: 0 };
+  s.yokai.bonus ??= Math.max(0, ...Object.values(s.yokai.stacks ?? {}));
+  s.iudex ??= 0;
   s.rescate ??= { combats: 0, given: false };
   for (const c of CHARACTERS) s.pool[c.id] ??= c.id === 'mavuika' ? 1 : POOL_COPIES[c.rarity];
   s.hexerei ??= [];
@@ -244,7 +246,8 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     commission: null,
     sumeru: { points: 0, grade: 0 },
     diplomas: 0,
-    yokai: { choice: null, changedPlane: -1, stacks: {} },
+    yokai: { choice: null, changedPlane: -1, stacks: {}, bonus: 0 },
+    iudex: 0,
     rescate: { combats: 0, given: false },
     hexerei: [],
     triLunar: null,
@@ -284,7 +287,7 @@ function rollRarity(s: GameState, rng: Rng): Rarity {
 function pickFromPool(s: GameState, rng: Rng, rarity: Rarity): string | null {
   for (let r = rarity; r >= 1; r--) {
     const unlocked = (s.unlocked ?? []).map(getChar).filter((c) => c.rarity === r);
-    const options = [...charsOfRarity(r as Rarity), ...unlocked].filter((c) => s.pool[c.id] > 0);
+    const options = [...charsOfRarity(r as Rarity), ...unlocked].filter((c) => s.pool[c.id] > 0 && !uniqueOwned(s, c.id));
     const total = options.reduce((sum, c) => sum + s.pool[c.id], 0);
     if (total === 0) continue;
     let x = rng.next() * total;
@@ -364,11 +367,6 @@ function mergeAll(s: GameState): string[] {
       for (const u of used) {
         if (u === keep) continue;
         // La medalla de una copia que se fusiona vuelve al inventario (o pasa a la unidad mejorada).
-        const st = s.yokai?.stacks[u];
-        if (st) {
-          s.yokai.stacks[keep] = Math.max(s.yokai.stacks[keep] ?? 0, st);
-          delete s.yokai.stacks[u];
-        }
         if (s.yokai?.choice === u) s.yokai.choice = keep;
         const m = s.equipment[u];
         if (m) {
@@ -426,6 +424,8 @@ export function sell(state: GameState, uid: number): Result {
   s.field = s.field.filter((f) => f.uid !== uid);
   s.bench = s.bench.filter((b) => b !== uid);
   delete s.units[uid];
+  // Mavuika: al vender la única copia, la 2★ vuelve a la tienda.
+  if ((unit.charId === 'mavuika' || unit.charId === 'mavuika5') && !uniqueOwned(s, 'mavuika')) s.pool.mavuika = 1;
   return ok(s);
 }
 
@@ -525,8 +525,10 @@ export function runCombat(s: GameState): CombatResult {
     tier: s.units[f.uid].tier,
     zone: f.zone,
     extraBonds: unitExtraBonds(s, f.uid),
-    permAtk: s.yokai.stacks[f.uid] ?? 0,
-    permHp: s.yokai.stacks[f.uid] ?? 0,
+    // Yokai: el bono permanente lo lleva el elegido.
+    permAtk: yokaiChosen(s) === f.uid && bondLevel(currentBonds(s), 'yokai') >= 0 ? s.yokai.bonus : 0,
+    permHp: yokaiChosen(s) === f.uid && bondLevel(currentBonds(s), 'yokai') >= 0 ? s.yokai.bonus : 0,
+    iudexStart: s.units[f.uid].charId === 'neuvillette' && bondLevel(currentBonds(s), 'iudex') >= 0 ? s.iudex : 0,
   }));
   const hexOn = bondLevel(currentBonds(s), 'hexerei') >= 0 ? hexereiChosen(s) : [];
   s.field.forEach((f, i) => {
@@ -625,6 +627,7 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
       if (s.bench.length < BENCH_SIZE || wouldMerge(s, id)) {
         s.pool[id]--;
         addUnit(s, id);
+        purgeUniqueFromShop(s);
         extra.push(`Recompensa: ${getChar(id).name} (${getChar(id).rarity}★)`);
         extra.push(...mergeAll(s));
       } else {
@@ -653,6 +656,12 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   }
 
   extra.push(...afterCombatBonds(s, won));
+  // Iudex: la vida extra de Neuvillette es permanente.
+  const neuv = result.allyInfo.find((a) => a.charId === 'neuvillette');
+  if (neuv?.kills && bondLevel(currentBonds(s), 'iudex') >= 0 && s.iudex < BOND_VALUES.iudex.max) {
+    s.iudex = Math.min(BOND_VALUES.iudex.max, Math.round((s.iudex + neuv.kills * BOND_VALUES.iudex.hpPerKill) * 1000) / 1000);
+    extra.push(`Iudex: Neuvillette llega a +${Math.round(s.iudex * 100)}% de vida`);
+  }
 
   const moraGained = breakdown.reduce((sum, b) => sum + b.amount, 0);
   s.mora += moraGained;
@@ -777,7 +786,7 @@ export function setYokaiChoice(state: GameState, uid: number): Result {
   const s = clone(state);
   s.yokai.choice = uid;
   if (isChange) s.yokai.changedPlane = plane;
-  s.log.push(`Yokai: ${getChar(s.units[uid].charId).name} es el elegido.`);
+  s.log.push(`Yokai: ${getChar(s.units[uid].charId).name} es el elegido${s.yokai.bonus ? ` y recibe el bono acumulado (+${Math.round(s.yokai.bonus * 100)}%)` : ''}.`);
   return ok(s);
 }
 
@@ -802,10 +811,10 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
   const chosen = yokaiChosen(s);
   if (yok >= 0 && chosen !== null) {
     if (s.yokai.choice === null) s.yokai.choice = chosen;
-    const before = s.yokai.stacks[chosen] ?? 0;
+    const before = s.yokai.bonus;
     const next = Math.min(BOND_VALUES.yokai.max, before + BOND_VALUES.yokai.perCombat[yok]);
     if (next > before) {
-      s.yokai.stacks[chosen] = Math.round(next * 1000) / 1000;
+      s.yokai.bonus = Math.round(next * 1000) / 1000;
       out.push(`Yokai: ${getChar(s.units[chosen].charId).name} llega a +${Math.round(next * 100)}% de ataque y vida`);
     }
   }
@@ -915,14 +924,27 @@ function grantUnit(s: GameState, charId: string, tier: Tier = 1): string {
   }
   s.pool[charId] = Math.max(0, (s.pool[charId] ?? 0) - copies);
   addUnit(s, charId, tier);
+  purgeUniqueFromShop(s);
   const merges = mergeAll(s);
   s.log.push(...merges);
   return `obtienes a ${c.name}${tier > 1 ? ` en Tier ${tier}` : ''}.`;
 }
 
 function randomOfRarity(s: GameState, rng: Rng, rarity: Rarity): string {
-  const withCopies = charsOfRarity(rarity).filter((c) => s.pool[c.id] > 0);
-  return rng.pick(withCopies.length ? withCopies : charsOfRarity(rarity)).id;
+  const allowed = charsOfRarity(rarity).filter((c) => !uniqueOwned(s, c.id));
+  const withCopies = allowed.filter((c) => s.pool[c.id] > 0);
+  return rng.pick(withCopies.length ? withCopies : allowed).id;
+}
+
+/** Mavuika 2★ es única: si ya la tienes (en cualquier forma), no se ofrece ni se vuelve a dar. */
+export function uniqueOwned(s: GameState, charId: string): boolean {
+  if (charId !== 'mavuika') return false;
+  return Object.values(s.units).some((u) => u.charId === 'mavuika' || u.charId === 'mavuika5');
+}
+
+/** Quita de la tienda una copia única que ya se obtuvo por otra vía (vuelve al pool al venderla). */
+function purgeUniqueFromShop(s: GameState) {
+  s.shop = s.shop.map((id) => (id && uniqueOwned(s, id) ? null : id));
 }
 
 function rollDice(s: GameState) {

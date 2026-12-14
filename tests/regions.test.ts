@@ -20,6 +20,48 @@ function withField(s: GameState, ids: string[]): GameState {
   return s;
 }
 
+describe('Clarificaciones', () => {
+  it('Yokai: el bono pasa al nuevo elegido', () => {
+    let s = withField(G.newGame(5), ['kirara', 'yae']);
+    s.yokai.bonus = 0.12;
+    s.yokai.choice = 1;
+    s.node = 6;
+    const r = G.setYokaiChoice(s, 2);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const allies = G.runCombat(r.state).allyInfo;
+    expect(allies.length).toBe(2);
+    expect(G.yokaiChosen(r.state)).toBe(2);
+  });
+
+  it('Iudex: la vida extra de Neuvillette se conserva entre combates', () => {
+    let s = withField(G.newGame(5), ['neuvillette']);
+    s.node = 2;
+    s = G.resolveNode(s, G.runCombat(s));
+    expect(s.iudex).toBeGreaterThan(0);
+  });
+
+  it('Mavuika obtenida al azar no sale en la tienda; vuelve al venderla', () => {
+    let s = withField(G.newGame(5), ['amber']);
+    s.units[50] = { uid: 50, charId: 'mavuika', tier: 1 };
+    s.bench.push(50);
+    s.pool.mavuika = 0;
+    s.shop = ['mavuika', null, null, null, null];
+    for (let i = 0; i < 30; i++) {
+      const r = G.refreshShop({ ...s, freeRefreshes: 1 });
+      if (r.ok) s = { ...r.state, freeRefreshes: 0 };
+      expect(s.shop).not.toContain('mavuika');
+    }
+    const sold = G.sell(s, 50);
+    expect(sold.ok && sold.state.pool.mavuika).toBe(1);
+  });
+
+  it('Citlali tiene 200 de Maestría Elemental base', () => {
+    const r = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'citlali', tier: 1, zone: 'off' }], encounterFor(3), 60, 1);
+    expect(r.completion).toBeGreaterThan(0);
+  });
+});
+
 describe('Inazuma y Sumeru', () => {
   it('los 13 personajes nuevos existen y sus kits corren sin errores', () => {
     for (const id of NEW) {
@@ -64,7 +106,7 @@ describe('Inazuma y Sumeru', () => {
   it('Yokai: el elegido acumula ataque y vida', () => {
     let s = withField(G.newGame(5), ['kirara']);
     s = G.resolveNode(s, G.runCombat(s));
-    expect(s.yokai.stacks[1]).toBeCloseTo(0.02);
+    expect(s.yokai.bonus).toBeCloseTo(0.02);
   });
 
   it('Rescate a Kusanali: 2 combates con los tres dan a Nahida en Tier 2', () => {

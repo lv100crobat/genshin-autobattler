@@ -66,7 +66,7 @@ export const BONDS: BondDef[] = [
   { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: true, note: 'Una misión por escalón; solo avanza y se completa mientras ese escalón esté activo.' },
   { id: 'inazuma', name: 'Inazuma', thresholds: [2, 3, 4], tiers: ['Cada 10 s un rayo quita 1% de vida máxima a un enemigo', 'Cada 9 s, 1,5%', 'Cada 7 s, 2,5%'], implemented: true, note: 'Contra élites y jefes, un cuarto.' },
   { id: 'sumeru', name: 'Sumeru', thresholds: [2, 3, 4], tiers: ['+15% ataque, 2 puntos de Calificación por combate', '+25% ataque, 4 puntos', '+45% ataque, 5 puntos'], implemented: true, note: 'Puntos ×2 si ganas. Cada 10 puntos sube un grado con recompensa.' },
-  { id: 'yokai', name: 'Yokai', thresholds: [1, 2, 3, 4], tiers: ['El elegido gana +2% ataque y vida por combate', '+3% por combate', '+4% por combate', '+5% por combate'], implemented: true, note: 'Permanente, máx. +40%. La elección se cambia una vez por Plano.' },
+  { id: 'yokai', name: 'Yokai', thresholds: [1, 2, 3, 4], tiers: ['El elegido gana +2% ataque y vida por combate', '+3% por combate', '+4% por combate', '+5% por combate'], implemented: true, note: 'Permanente, máx. +40%. La elección se cambia una vez por Plano y el bono pasa al nuevo elegido.' },
   { id: 'rescate', name: 'Rescate a Kusanali', thresholds: [1, 2, 3], tiers: ['+10% ataque', '+15% ataque', '+20% ataque; 2 combates juntos los tres dan a Nahida'], implemented: true },
   { id: 'arconte', name: 'Arconte', thresholds: [1, 2, 3, 4], tiers: ['Enemigos empiezan con 8% menos vida', '15% menos', '22% menos', '30% menos'], implemented: true, note: 'La mitad contra jefes.' },
   { id: 'gang', name: 'Arataki Gang', thresholds: [1], tiers: ['Kuki Shinobu cura 5% a Itto y hace daño Electro igual al 1% de su vida cada segundo durante 20 s'], implemented: true },
@@ -76,7 +76,7 @@ export const BONDS: BondDef[] = [
   { id: 'crecimiento', name: 'Arconte en Crecimiento', thresholds: [1], tiers: ['Mavuika sube una estrella cada 3 combates; a 5★ gana el lazo Arconte'], implemented: true },
   { id: 'red', name: 'Red de Inteligencia del Norte', thresholds: [1], tiers: ['Nefer se une a Sumeru o Nod Krai, el que tenga más miembros'], implemented: true },
   { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Andrius ralentiza 25% a los enemigos por 10 s'], implemented: true },
-  { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['+1% vida por enemigo derrotado (máx. 40%)'], implemented: true },
+  { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['Neuvillette gana +1% de vida por enemigo derrotado (permanente, máx. 40%)'], implemented: true },
 ];
 
 export const BOND_BY_ID: Record<string, BondDef> = Object.fromEntries(BONDS.map((b) => [b.id, b]));

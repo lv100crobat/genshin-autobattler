@@ -35,6 +35,8 @@ export interface CombatAllyInput {
   rarity?: CharacterDef['rarity'];
   /** Elegido de Hexerei: desbloquea su habilidad Hexerei. */
   hexerei?: boolean;
+  /** Iudex: vida extra ya acumulada en combates anteriores. */
+  iudexStart?: number;
 }
 
 export interface AllyStats {
@@ -241,7 +243,7 @@ export interface CombatResult {
   revives: number;
   frames: CombatFrame[];
   events: CombatEvent[];
-  allyInfo: { key: string; charId: string; name: string; element: Element; zone: Zone; tier: Tier; active: boolean }[];
+  allyInfo: { key: string; charId: string; name: string; element: Element; zone: Zone; tier: Tier; active: boolean; kills: number }[];
   enemyInfo: { key: string; name: string; element?: Element; boss: boolean; elite: boolean }[];
   damageByAlly: Record<string, number>;
   rewards: CombatRewards;
@@ -364,7 +366,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
-      em: (BASE_EM + (err.em ?? 0) + emBonus) * (1 + emMult),
+      em: ((c.baseEm ?? BASE_EM) + (err.em ?? 0) + emBonus) * (1 + emMult),
       moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
       adeptusChosen: isChosen,
     };
@@ -442,6 +444,7 @@ export function simulateCombat(
     const kit = KITS[a.charId] ?? {};
     return {
       ...s,
+      maxHp: Math.round(s.maxHp * (1 + (a.iudexStart ?? 0))),
       key: `a${i}`,
       index: i,
       charId: a.charId,
@@ -452,7 +455,7 @@ export function simulateCombat(
       role: c.role,
       zone: a.zone,
       active: c.zones.includes(a.zone) || (!!run.waltz && a.charId === 'fischl'),
-      hp: s.maxHp,
+      hp: Math.round(s.maxHp * (1 + (a.iudexStart ?? 0))),
       baseMaxHp: s.maxHp,
       shield: 0,
       attackTimer: 0.5 + i * 0.15,
@@ -471,6 +474,7 @@ export function simulateCombat(
         nightsoulUntil: c.bonds.includes('natlan') || a.extraBonds?.includes('natlan') ? BOND_VALUES.natlan.nightsoul : -1,
         natlanMedal: !c.bonds.includes('natlan') && !!a.extraBonds?.includes('natlan'),
         hexerei: !!a.hexerei,
+        iudexStart: a.iudexStart ?? 0,
       },
     };
   });
@@ -576,7 +580,7 @@ export function simulateCombat(
       emit({ type: 'kill', tgt: target.key });
       if (team.lyneyMark?.target === target) team.lyneyMark = null;
       if (mods.iudex && attacker.charId === 'neuvillette') {
-        const bonus = Math.min(BOND_VALUES.iudex.max, attacker.kills * BOND_VALUES.iudex.hpPerKill);
+        const bonus = Math.min(BOND_VALUES.iudex.max, Number(attacker.flags.iudexStart ?? 0) + attacker.kills * BOND_VALUES.iudex.hpPerKill);
         const newMax = Math.round(attacker.baseMaxHp * (1 + bonus));
         attacker.hp += newMax - attacker.maxHp;
         attacker.maxHp = newMax;
@@ -1129,7 +1133,7 @@ export function simulateCombat(
     revives,
     frames,
     events,
-    allyInfo: allies.map((a, i) => ({ key: a.key, charId: a.charId, name: a.name, element: a.element, zone: a.zone, tier: input[i].tier, active: a.active })),
+    allyInfo: allies.map((a, i) => ({ key: a.key, charId: a.charId, name: a.name, element: a.element, zone: a.zone, tier: input[i].tier, active: a.active, kills: a.kills })),
     enemyInfo: enemies.map((e) => ({ key: e.key, name: e.name, element: e.def.element, boss: !!e.def.boss, elite: !!e.def.elite })),
     damageByAlly,
     rewards,
