@@ -49,7 +49,7 @@ export const BOND_VALUES = {
   sumeru: { points: [2, 4, 5], atk: [0.15, 0.25, 0.45] },
   yokai: { perCombat: [0.02, 0.03, 0.04, 0.05], max: 0.4 },
   rescate: { atk: [0.1, 0.15, 0.2], combatsForNahida: 2 },
-  gang: { heal: 0.05, dmgPct: 0.01, duration: 10 },
+  gang: { heal: 0.05, dmgPct: 0.01, duration: 20 },
   arconte: { enemyHp: [0.08, 0.15, 0.22, 0.3] },
   iudex: { hpPerKill: 0.01, max: 0.4 },
 };
@@ -69,7 +69,7 @@ export const BONDS: BondDef[] = [
   { id: 'yokai', name: 'Yokai', thresholds: [1, 2, 3, 4], tiers: ['El elegido gana +2% ataque y vida por combate', '+3% por combate', '+4% por combate', '+5% por combate'], implemented: true, note: 'Permanente, máx. +40%. La elección se cambia una vez por Plano.' },
   { id: 'rescate', name: 'Rescate a Kusanali', thresholds: [1, 2, 3], tiers: ['+10% ataque', '+15% ataque', '+20% ataque; 2 combates juntos los tres dan a Nahida'], implemented: true },
   { id: 'arconte', name: 'Arconte', thresholds: [1, 2, 3, 4], tiers: ['Enemigos empiezan con 8% menos vida', '15% menos', '22% menos', '30% menos'], implemented: true, note: 'La mitad contra jefes.' },
-  { id: 'gang', name: 'Arataki Gang', thresholds: [1], tiers: ['Kuki Shinobu cura 5% a Itto y hace daño igual al 1% de su vida cada segundo durante 10 s'], implemented: true },
+  { id: 'gang', name: 'Arataki Gang', thresholds: [1], tiers: ['Kuki Shinobu cura 5% a Itto y hace daño Electro igual al 1% de su vida cada segundo durante 20 s'], implemented: true },
   { id: 'natlan', name: 'Natlan', thresholds: [2, 3, 4], tiers: ['+10% daño a los de Natlan', '+15% daño', '+20% daño'], implemented: true, note: 'Los de Natlan empiezan cada combate en modo Nightsoul (25 s).' },
   { id: 'nodkrai', name: 'Nod Krai', thresholds: [2, 4], tiers: ['Reacciones lunares; +20% ataque a los de Nod Krai', '+40% ataque; refrescar cuesta 1 Mora menos'], implemented: true, note: 'Electrocargado, Florecimiento y Cristalización con Hydro pasan a ser lunares.' },
   { id: 'trilunar', name: 'Autoridad Tri-Lunar', thresholds: [1], tiers: ['Al inicio de cada nodo, +25% ataque, vida y defensa a un aliado al azar'], implemented: true },
