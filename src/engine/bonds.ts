@@ -41,6 +41,12 @@ export const BOND_VALUES = {
     } as Record<string, Record<string, number>>,
   },
   boreas: { slow: 0.25, duration: 10 },
+  inazuma: { interval: [10, 9, 7], hpPct: [0.01, 0.015, 0.025] },
+  sumeru: { points: [2, 4, 5], atk: [0.15, 0.25, 0.45] },
+  yokai: { perCombat: [0.02, 0.03, 0.04, 0.05], max: 0.4 },
+  rescate: { atk: [0.1, 0.15, 0.2], combatsForNahida: 2 },
+  gang: { heal: 0.05, dmgPct: 0.01, duration: 10 },
+  arconte: { enemyHp: [0.08, 0.15, 0.22, 0.3] },
   iudex: { hpPerKill: 0.01, max: 0.4 },
 };
 
@@ -54,6 +60,13 @@ export const BONDS: BondDef[] = [
   { id: 'mellizos', name: 'Mellizos Mágicos', thresholds: [2], tiers: ['Enemigos reciben +20% de daño'], implemented: true, note: 'Arlecchino: próximamente.' },
   { id: 'errante', name: 'Errante', thresholds: [1, 2, 3, 4], tiers: ['Bonos ×100%', 'Bonos ×110%', 'Bonos ×125%', 'Bonos ×150%'], implemented: true },
   { id: 'gremio', name: 'Gremio de Aventureros', thresholds: [1, 2, 3, 4], tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'], implemented: true, note: 'Una misión por escalón; solo avanza y se completa mientras ese escalón esté activo.' },
+  { id: 'inazuma', name: 'Inazuma', thresholds: [2, 3, 4], tiers: ['Cada 10 s un rayo quita 1% de vida máxima a un enemigo', 'Cada 9 s, 1,5%', 'Cada 7 s, 2,5%'], implemented: true, note: 'Contra élites y jefes, un cuarto.' },
+  { id: 'sumeru', name: 'Sumeru', thresholds: [2, 3, 4], tiers: ['+15% ataque, 2 puntos de Calificación por combate', '+25% ataque, 4 puntos', '+45% ataque, 5 puntos'], implemented: true, note: 'Puntos ×2 si ganas. Cada 10 puntos sube un grado con recompensa.' },
+  { id: 'yokai', name: 'Yokai', thresholds: [1, 2, 3, 4], tiers: ['El elegido gana +2% ataque y vida por combate', '+3% por combate', '+4% por combate', '+5% por combate'], implemented: true, note: 'Permanente, máx. +40%. La elección se cambia una vez por Plano.' },
+  { id: 'rescate', name: 'Rescate a Kusanali', thresholds: [1, 2, 3], tiers: ['+10% ataque', '+15% ataque', '+20% ataque; 2 combates juntos los tres dan a Nahida'], implemented: true },
+  { id: 'arconte', name: 'Arconte', thresholds: [1, 2, 3, 4], tiers: ['Enemigos empiezan con 8% menos vida', '15% menos', '22% menos', '30% menos'], implemented: true, note: 'La mitad contra jefes.' },
+  { id: 'gang', name: 'Arataki Gang', thresholds: [1], tiers: ['Kuki Shinobu cura 5% a Itto y hace daño igual al 1% de su vida cada segundo durante 10 s'], implemented: true },
+  { id: 'red', name: 'Red de Inteligencia del Norte', thresholds: [1], tiers: ['Nefer se une a Sumeru o Nod Krai, el que tenga más miembros'], implemented: true },
   { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Andrius ralentiza 25% a los enemigos por 10 s'], implemented: true },
   { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['+1% vida por enemigo derrotado (máx. 40%)'], implemented: true },
 ];

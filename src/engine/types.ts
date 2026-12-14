@@ -16,6 +16,8 @@ export interface CharacterDef {
   bonds: string[];
   /** skillName/burstName: nombre oficial de la habilidad en el juego. */
   kit: { skill?: string; burst?: string; passive?: string; skillName?: string; burstName?: string };
+  /** 'bond' = no sale en la tienda; solo se obtiene por un lazo. */
+  obtain?: 'shop' | 'bond';
 }
 
 /** Una copia (o fusión de copias) de un personaje que posee el jugador. */
@@ -86,6 +88,14 @@ export interface GameState {
   guild: GuildState;
   /** Comisión de copia del Gremio pendiente de elegir. */
   commission: { options: string[]; premium: boolean } | null;
+  /** Sumeru: puntos de Calificación y grado (0..10). */
+  sumeru: { points: number; grade: number };
+  /** Diplomas de Egreso (suben a Tier 3 a un personaje de Sumeru). */
+  diplomas: number;
+  /** Yokai: elegido, Plano en que se cambió y bono acumulado por unidad. */
+  yokai: { choice: number | null; changedPlane: number; stacks: Record<number, number> };
+  /** Rescate a Kusanali: combates con los tres juntos y si ya llegó Nahida. */
+  rescate: { combats: number; given: boolean };
 }
 
 export interface RunCounters {

@@ -66,12 +66,34 @@ export const fieldCapacity = (s: GameState) => FIELD_SIZE[s.level - 1];
 export const xpNeeded = (s: GameState) => (s.level >= MAX_LEVEL ? 0 : XP_TO_LEVEL[s.level - 1]);
 export const fieldCharIds = (s: GameState) => s.field.map((f) => s.units[f.uid].charId);
 export const hasLey = (s: GameState, id: string) => s.leyLines.includes(id);
-/** Lazos de medallas equipadas en el campo, por personaje. */
+/** Lazo al que se une Nefer: Sumeru o Nod Krai, el que tenga más miembros en el campo. */
+export function neferBond(s: GameState): 'sumeru' | 'nodkrai' {
+  let sum = 0;
+  let nod = 0;
+  for (const f of s.field) {
+    const u = s.units[f.uid];
+    if (u.charId === 'nefer') continue;
+    const b = [...getChar(u.charId).bonds, ...(s.equipment[f.uid] ? [s.equipment[f.uid]] : [])];
+    if (b.includes('sumeru')) sum++;
+    if (b.includes('nodkrai')) nod++;
+  }
+  return nod > sum ? 'nodkrai' : 'sumeru';
+}
+
+/** Lazos extra de una unidad: su medalla y, para Nefer, el lazo al que se une. */
+export function unitExtraBonds(s: GameState, uid: number): string[] {
+  const out: string[] = [];
+  if (s.equipment[uid]) out.push(s.equipment[uid]);
+  if (s.units[uid]?.charId === 'nefer') out.push(neferBond(s));
+  return out;
+}
+
+/** Lazos extra de las unidades en el campo, por personaje. */
 export function fieldExtraBonds(s: GameState): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const f of s.field) {
-    const m = s.equipment[f.uid];
-    if (m) (out[s.units[f.uid].charId] ??= []).push(m);
+    const extra = unitExtraBonds(s, f.uid);
+    if (extra.length) (out[s.units[f.uid].charId] ??= []).push(...extra);
   }
   return out;
 }
@@ -108,6 +130,11 @@ export function normalize(s: GameState): GameState {
   if (!s.guild || !('missions' in s.guild)) s.guild = newGuild();
   s.commission ??= null;
   s.madness ??= [];
+  s.sumeru ??= { points: 0, grade: 0 };
+  s.diplomas ??= 0;
+  s.yokai ??= { choice: null, changedPlane: -1, stacks: {} };
+  s.rescate ??= { combats: 0, given: false };
+  for (const c of CHARACTERS) s.pool[c.id] ??= POOL_COPIES[c.rarity];
   return s;
 }
 
@@ -179,6 +206,10 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     run: newRun(),
     guild: newGuild(),
     commission: null,
+    sumeru: { points: 0, grade: 0 },
+    diplomas: 0,
+    yokai: { choice: null, changedPlane: -1, stacks: {} },
+    rescate: { combats: 0, given: false },
   };
   // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
   s.madness = withRng(s, (rng) => {
@@ -291,6 +322,12 @@ function mergeAll(s: GameState): string[] {
       for (const u of used) {
         if (u === keep) continue;
         // La medalla de una copia que se fusiona vuelve al inventario (o pasa a la unidad mejorada).
+        const st = s.yokai?.stacks[u];
+        if (st) {
+          s.yokai.stacks[keep] = Math.max(s.yokai.stacks[keep] ?? 0, st);
+          delete s.yokai.stacks[u];
+        }
+        if (s.yokai?.choice === u) s.yokai.choice = keep;
         const m = s.equipment[u];
         if (m) {
           if (!s.equipment[keep] && !getChar(charId).bonds.includes(m)) s.equipment[keep] = m;
@@ -445,7 +482,9 @@ export function runCombat(s: GameState): CombatResult {
     charId: s.units[f.uid].charId,
     tier: s.units[f.uid].tier,
     zone: f.zone,
-    extraBonds: s.equipment[f.uid] ? [s.equipment[f.uid]] : undefined,
+    extraBonds: unitExtraBonds(s, f.uid),
+    permAtk: s.yokai.stacks[f.uid] ?? 0,
+    permHp: s.yokai.stacks[f.uid] ?? 0,
   }));
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
   const k = 1 + (s.enemyBuff ?? 0);
@@ -558,6 +597,8 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
     }
   }
 
+  extra.push(...afterCombatBonds(s, won));
+
   const moraGained = breakdown.reduce((sum, b) => sum + b.amount, 0);
   s.mora += moraGained;
   addXp(s, XP_PER_NODE);
@@ -636,6 +677,141 @@ export function nextNode(state: GameState): GameState {
     if (s.leyOffer.length) s.phase = 'ley';
   }
   return s;
+}
+
+// ---------- Lazos con progreso (Sumeru, Yokai, Rescate a Kusanali) ----------
+
+const SUMERU_GRADES = [
+  '2 Mora',
+  '2 refrescadas gratis',
+  '4 Mora',
+  '3 personajes de 2★ o menos',
+  '6 Mora',
+  '5 refrescadas gratis',
+  'Nilou',
+  '10 Mora',
+  '12 Mora y 6 refrescadas gratis',
+  'Diploma de Egreso',
+];
+export const sumeruGradeReward = (grade: number) => SUMERU_GRADES[grade - 1];
+
+/** Miembros Yokai en el campo (uid). */
+export function yokaiOnField(s: GameState): number[] {
+  return s.field.filter((f) => getChar(s.units[f.uid].charId).bonds.includes('yokai') || s.equipment[f.uid] === 'yokai').map((f) => f.uid);
+}
+
+/** Elegido Yokai efectivo: el elegido si está en el campo, si no el primero. */
+export function yokaiChosen(s: GameState): number | null {
+  const on = yokaiOnField(s);
+  if (s.yokai.choice !== null && on.includes(s.yokai.choice)) return s.yokai.choice;
+  return on[0] ?? null;
+}
+
+export function setYokaiChoice(state: GameState, uid: number): Result {
+  if (!yokaiOnField(state).includes(uid)) return fail('Ese personaje no es Yokai o no está en el campo.');
+  const plane = Math.floor(state.node / 6);
+  const current = state.yokai.choice;
+  const isChange = current !== null && current !== uid && !!state.units[current];
+  if (isChange && state.yokai.changedPlane === plane) return fail('Ya cambiaste al elegido Yokai en este Plano.');
+  const s = clone(state);
+  s.yokai.choice = uid;
+  if (isChange) s.yokai.changedPlane = plane;
+  s.log.push(`Yokai: ${getChar(s.units[uid].charId).name} es el elegido.`);
+  return ok(s);
+}
+
+function afterCombatBonds(s: GameState, won: boolean): string[] {
+  const out: string[] = [];
+  const bonds = currentBonds(s);
+  // Sumeru: puntos de Calificación y grados.
+  const sum = bondLevel(bonds, 'sumeru');
+  if (sum >= 0 && s.sumeru.grade < 10) {
+    const pts = BOND_VALUES.sumeru.points[sum] * (won ? 2 : 1);
+    s.sumeru.points += pts;
+    out.push(`Sumeru: +${pts} puntos de Calificación`);
+    while (s.sumeru.points >= 10 && s.sumeru.grade < 10) {
+      s.sumeru.points -= 10;
+      s.sumeru.grade++;
+      out.push(`Sumeru: ¡grado ${s.sumeru.grade}! ${sumeruGrade(s, s.sumeru.grade)}`);
+    }
+    if (s.sumeru.grade >= 10) s.sumeru.points = 0;
+  }
+  // Yokai: el elegido gana ataque y vida permanentes.
+  const yok = bondLevel(bonds, 'yokai');
+  const chosen = yokaiChosen(s);
+  if (yok >= 0 && chosen !== null) {
+    if (s.yokai.choice === null) s.yokai.choice = chosen;
+    const before = s.yokai.stacks[chosen] ?? 0;
+    const next = Math.min(BOND_VALUES.yokai.max, before + BOND_VALUES.yokai.perCombat[yok]);
+    if (next > before) {
+      s.yokai.stacks[chosen] = Math.round(next * 1000) / 1000;
+      out.push(`Yokai: ${getChar(s.units[chosen].charId).name} llega a +${Math.round(next * 100)}% de ataque y vida`);
+    }
+  }
+  // Rescate a Kusanali: los tres juntos en 2 combates traen a Nahida.
+  const ids = fieldCharIds(s);
+  if (!s.rescate.given && ['cyno', 'alhaitham', 'nilou'].every((id) => ids.includes(id))) {
+    s.rescate.combats++;
+    if (s.rescate.combats >= BOND_VALUES.rescate.combatsForNahida) {
+      s.rescate.given = true;
+      out.push(`Rescate a Kusanali: ${grantUnit(s, 'nahida', 2)}`);
+    } else out.push(`Rescate a Kusanali: ${s.rescate.combats}/${BOND_VALUES.rescate.combatsForNahida} combates juntos`);
+  }
+  return out;
+}
+
+function sumeruGrade(s: GameState, grade: number): string {
+  switch (grade) {
+    case 1:
+      s.mora += 2;
+      return '+2 Mora';
+    case 2:
+      s.freeRefreshes += 2;
+      return '+2 refrescadas gratis';
+    case 3:
+      s.mora += 4;
+      return '+4 Mora';
+    case 4: {
+      const got: string[] = [];
+      for (let i = 0; i < 3; i++) got.push(grantUnit(s, withRng(s, (rng) => randomOfRarity(s, rng, rng.int(2) ? 2 : 1))));
+      return got.join(' ');
+    }
+    case 5:
+      s.mora += 6;
+      return '+6 Mora';
+    case 6:
+      s.freeRefreshes += 5;
+      return '+5 refrescadas gratis';
+    case 7:
+      return grantUnit(s, 'nilou');
+    case 8:
+      s.mora += 10;
+      return '+10 Mora';
+    case 9:
+      s.mora += 12;
+      s.freeRefreshes += 6;
+      return '+12 Mora y 6 refrescadas gratis';
+    case 10:
+      s.diplomas++;
+      return 'Recibes un Diploma de Egreso.';
+  }
+  return '';
+}
+
+export function useDiploma(state: GameState, uid: number): Result {
+  if (state.phase !== 'shop') return fail('Solo en la fase de tienda.');
+  if (state.diplomas <= 0) return fail('No tienes Diplomas de Egreso.');
+  const u = state.units[uid];
+  if (!u) return fail('Esa unidad no existe.');
+  const bonds = [...getChar(u.charId).bonds, ...unitExtraBonds(state, uid)];
+  if (!bonds.includes('sumeru')) return fail('El Diploma solo sirve para personajes de Sumeru.');
+  if (u.tier >= 3) return fail('Ya está en Tier 3.');
+  const s = clone(state);
+  s.diplomas--;
+  s.units[uid].tier = 3;
+  s.log.push(`Diploma de Egreso: ${getChar(u.charId).name} sube a Tier 3.`);
+  checkGuild(s);
+  return ok(s);
 }
 
 // ---------- Interés ----------

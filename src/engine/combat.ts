@@ -25,8 +25,11 @@ export interface CombatAllyInput {
   charId: string;
   tier: Tier;
   zone: Zone;
-  /** Lazos extra por medallas equipadas. */
+  /** Lazos extra por medallas equipadas (y el lazo elegido por Nefer). */
   extraBonds?: string[];
+  /** Bonos permanentes (Yokai): fracción de ataque y vida. */
+  permAtk?: number;
+  permHp?: number;
 }
 
 export interface AllyStats {
@@ -49,6 +52,9 @@ export interface AllyStats {
 }
 
 export interface TeamMods {
+  inazuma: number;
+  arconte: number;
+  gang: boolean;
   overloadDmg: number;
   swirlDmg: number;
   enemyDmgTaken: number;
@@ -164,7 +170,7 @@ export interface CombatCtx {
   every(owner: Ally, interval: number, duration: number, fn: () => void, firstDelay?: number): void;
   heal(target: Ally, amount: number): void;
   selfDamage(a: Ally, amount: number): void;
-  taunt(name: string, hp: number, duration: number, onEnd?: () => void): void;
+  taunt(name: string, hp: number, duration: number, onEnd?: () => void, owner?: Ally): void;
   log(text: string): void;
   /** Muestra una invocación en la animación (no cambia las reglas). */
   token(owner: Ally, label: string, duration: number): void;
@@ -181,6 +187,8 @@ export interface CombatCtx {
     pyronadoUntil: number;
     firstAttackHooks: (() => void)[];
     lyneyMark: { target: Enemy; stacks: number } | null;
+    /** Cáliz Dorado de Nilou: núcleos más rápidos y fuertes. */
+    nilouBloom: boolean;
   };
   rewards: CombatRewards;
 }
@@ -312,6 +320,14 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       atkSpeed += 0.15;
     }
     if (run.forense && a.charId === 'emilie') emBonus += 100;
+    // Lazos de Sumeru y Rescate a Kusanali.
+    const sum = lvl('sumeru');
+    if (sum >= 0 && member('sumeru')) atkBonus += BOND_VALUES.sumeru.atk[sum];
+    const res = lvl('rescate');
+    if (res >= 0 && member('rescate')) atkBonus += BOND_VALUES.rescate.atk[res];
+    // Yokai: bono permanente del elegido.
+    atkBonus += a.permAtk ?? 0;
+    hpBonus += a.permHp ?? 0;
 
     return {
       maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
@@ -333,6 +349,9 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
 
   const mel = lvl('mellizos');
   const mods: TeamMods = {
+    inazuma: lvl('inazuma'),
+    arconte: lvl('arconte'),
+    gang: lvl('gang') >= 0,
     overloadDmg: err.overloadDmg ?? 0,
     swirlDmg: err.swirlDmg ?? 0,
     enemyDmgTaken: (mel >= 0 ? BOND_VALUES.mellizos.enemyDmgTaken[0] : 0) + (err.enemyDmgTaken ?? 0),
@@ -487,22 +506,23 @@ export function simulateCombat(
     pyronadoUntil: -1,
     firstAttackHooks: [],
     lyneyMark: null,
+    nilouBloom: false,
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
   const baseAtk = (a: Ally) => (a.charId === 'neuvillette' ? a.maxHp * NEUVILLETTE_HP_SCALING : a.atk);
-  const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0);
+  const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0) + (t < Number(a.flags.emBonusUntil ?? -1) ? Number(a.flags.emBonus ?? 0) : 0);
   const atkSpeedOf = (a: Ally) => a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0);
 
   const applyRaw = (
     attacker: Ally,
     target: Enemy,
     amount: number,
-    meta: { el: Element | null; crit?: boolean; kind: HitKind | 'reaction' | 'dot' } = { el: null, kind: 'reaction' },
+    meta: { el: Element | null; crit?: boolean; kind: HitKind | 'reaction' | 'dot'; trueDmg?: boolean } = { el: null, kind: 'reaction' },
   ) => {
     if (!target.alive) return;
     const defMult = (t < target.defDownUntil ? 0.8 : 1) * (t < target.ruptureUntil ? 0.7 : 1);
-    const dmg = amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken);
+    const dmg = meta.trueDmg ? amount : amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken);
     const dealt = Math.min(target.hp, dmg);
     emit({ type: 'dmg', src: attacker.key, tgt: target.key, amount: Math.round(dmg), el: meta.el, crit: !!meta.crit, kind: meta.kind });
     target.hp -= dmg;
@@ -636,8 +656,10 @@ export function simulateCombat(
   const hit: CombatCtx['hit'] = (a, target, mult, el, opts) => {
     if (!target || !target.alive) return;
     let bonus = 0;
+    if (t < Number(a.flags.allBonusUntil ?? -1)) bonus += Number(a.flags.allBonus ?? 0);
     if (opts.kind === 'normal') {
       bonus += a.normalDmg;
+      if (t < Number(a.flags.normalBonusUntil ?? -1)) bonus += Number(a.flags.normalBonus ?? 0);
       if (a.charId === 'hutao' && t < Number(a.flags.paramitaUntil ?? -1)) {
         const missing = 1 - a.hp / a.maxHp;
         bonus += 1 + 0.2 * Math.floor(missing / 0.3);
@@ -722,10 +744,10 @@ export function simulateCombat(
       a.hp -= amount;
       if (a.hp <= 0) revive(a);
     },
-    taunt: (name, hp, duration, onEnd) => {
+    taunt: (name, hp, duration, onEnd, ownerAlly) => {
       const tn: Taunt = { name, hp, until: t + duration, onEnd, ended: false };
       taunts.push(tn);
-      const owner = allies.find((x) => x.kit.skill && (name === 'Baron Bunny' ? x.charId === 'amber' : x.charId === 'lynette'));
+      const owner = ownerAlly ?? allies.find((x) => x.kit.skill && (name === 'Baron Bunny' ? x.charId === 'amber' : x.charId === 'lynette'));
       emit({ type: 'token', id: `tn${taunts.length}`, owner: owner?.key ?? 'a0', label: `${name} (señuelo)`, el: owner?.element ?? 'Anemo', until: t + duration, taunt: true });
       (tn as Taunt & { fxId?: string }).fxId = `tn${taunts.length}`;
     },
@@ -781,6 +803,46 @@ export function simulateCombat(
     });
   };
 
+  // Arconte: los enemigos empiezan con menos vida (la mitad contra jefes).
+  if (mods.arconte >= 0) {
+    const pct = BOND_VALUES.arconte.enemyHp[mods.arconte];
+    for (const e of enemies) e.hp = Math.round(e.maxHp * (1 - (e.def.boss ? pct / 2 : pct)));
+  }
+  // Inazuma: un rayo quita un % de la vida máxima de un enemigo al azar.
+  const inazumaAlly = allies.find((x) => x.charDef.bonds.includes('inazuma'));
+  if (mods.inazuma >= 0 && inazumaAlly) {
+    const lv = mods.inazuma;
+    tickers.push({
+      owner: inazumaAlly,
+      interval: BOND_VALUES.inazuma.interval[lv],
+      timer: BOND_VALUES.inazuma.interval[lv],
+      until: Infinity,
+      fn: () => {
+        const alive = aliveEnemies();
+        if (!alive.length) return;
+        const e = alive[rng.int(alive.length)];
+        const pct = BOND_VALUES.inazuma.hpPct[lv] * (e.elite ? PERCENT_HP_VS_ELITE : 1);
+        emit({ type: 'react', src: inazumaAlly.key, tgt: e.key, name: 'Rayo de Inazuma', el: 'Electro' });
+        applyRaw(inazumaAlly, e, e.maxHp * pct, { el: 'Electro', kind: 'passive', trueDmg: true });
+      },
+    });
+  }
+  // Arataki Gang: Kuki Shinobu cura a Itto y hace daño durante 10 s.
+  const itto = allies.find((x) => x.charId === 'itto');
+  if (mods.gang && itto) {
+    heal(itto, itto.maxHp * BOND_VALUES.gang.heal);
+    ctx.token(itto, 'Kuki Shinobu', BOND_VALUES.gang.duration);
+    tickers.push({
+      owner: itto,
+      interval: 1,
+      timer: 1,
+      until: BOND_VALUES.gang.duration,
+      fn: () => {
+        const e = ctx.front();
+        if (e) applyRaw(itto, e, itto.maxHp * BOND_VALUES.gang.dmgPct, { el: 'Electro', kind: 'passive' });
+      },
+    });
+  }
   // Bendición de Morax: escudo Geo del 10% de la vida máxima a los On-Field.
   if (run.morax) for (const a of onField()) a.shield = Math.max(a.shield, a.maxHp * 0.1);
   // Efectos al iniciar el combate (solo si el personaje está en su zona).
@@ -866,17 +928,18 @@ export function simulateCombat(
       }
       const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
       hit(a, target, 1, el, { kind: 'normal', apply: el ? a.normalCount % 3 === 0 : false });
+      if (a.active) kit.onNormal?.(ctx, a, target);
       // Mitternachts Waltz: Oz ataca en sincronía con Fischl.
       if (run.waltz && a.charId === 'fischl') hit(a, target, 0.6, 'Electro', { kind: 'passive', apply: a.normalCount % 3 === 0 });
     }
 
     for (const c of cores) {
-      if (c.spent || t < c.at + 6) continue;
+      if (c.spent || t < c.at + (team.nilouBloom ? 2 : 6)) continue;
       c.spent = true;
       const tgt = enemies.find((e) => e.alive);
       if (tgt) {
         emit({ type: 'react', src: c.owner.key, tgt: tgt.key, name: 'Núcleo Dendro', el: 'Dendro' });
-        for (const e of aliveEnemies()) applyRaw(c.owner, e, transformative(c.owner, 1.5), { el: 'Dendro', kind: 'reaction' });
+        for (const e of aliveEnemies()) applyRaw(c.owner, e, transformative(c.owner, team.nilouBloom ? 3 : 1.5), { el: 'Dendro', kind: 'reaction' });
       }
     }
 

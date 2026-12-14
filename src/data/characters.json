@@ -430,5 +430,279 @@
    "skillName": "Luces del desconcierto",
    "burstName": "Número final: Desfile prodigioso"
   }
+ },
+ {
+  "id": "kirara",
+  "name": "Kirara",
+  "rarity": 1,
+  "region": "Inazuma",
+  "element": "Dendro",
+  "role": "soporte",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "inazuma",
+   "yokai"
+  ],
+  "kit": {
+   "skillName": "Meow-teor Kick",
+   "burstName": "Secret Art: Surprise Dispatch",
+   "skill": "(12 s): 80% de daño Dendro y un escudo para sí misma igual al 25% de su vida máxima.",
+   "burst": "(20 s): 100% de daño Dendro en área y deja 3 cajas que explotan con 40% de daño Dendro a enemigos al azar."
+  }
+ },
+ {
+  "id": "yoimiya",
+  "name": "Yoimiya",
+  "rarity": 1,
+  "region": "Inazuma",
+  "element": "Pyro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "inazuma"
+  ],
+  "kit": {
+   "skillName": "Niwabi Fire-Dance",
+   "burstName": "Ryuukin Saxifrage",
+   "skill": "(15 s): durante 10 s sus ataques normales hacen daño Pyro con +20% de daño.",
+   "burst": "(20 s): 125% de daño Pyro en área; durante 10 s, una llamarada hace 50% de daño Pyro cada 2 s al enemigo del frente."
+  }
+ },
+ {
+  "id": "sara",
+  "name": "Kujou Sara",
+  "rarity": 2,
+  "region": "Inazuma",
+  "element": "Electro",
+  "role": "soporte",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "inazuma",
+   "yokai"
+  ],
+  "kit": {
+   "skillName": "Tengu Stormcall",
+   "burstName": "Subjugation: Koukou Sendou",
+   "skill": "(15 s): 100% de daño Electro al enemigo del frente y +20% de daño al primer aliado On-Field durante 6 s.",
+   "burst": "(20 s): 120% de daño Electro en área y 4 rayos de 30% de daño Electro a enemigos al azar."
+  }
+ },
+ {
+  "id": "ayaka",
+  "name": "Kamisato Ayaka",
+  "rarity": 3,
+  "region": "Inazuma",
+  "element": "Cryo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "inazuma"
+  ],
+  "kit": {
+   "skillName": "Kamisato Art: Hyouka",
+   "burstName": "Kamisato Art: Soumetsu",
+   "skill": "(10 s): 150% de daño Cryo en área; después, sus ataques normales hacen daño Cryo durante 6 s.",
+   "burst": "(20 s): una tormenta helada hace 30% de daño Cryo en área cada segundo durante 5 s."
+  }
+ },
+ {
+  "id": "yae",
+  "name": "Yae Miko",
+  "rarity": 4,
+  "region": "Inazuma",
+  "element": "Electro",
+  "role": "offfield",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "inazuma",
+   "yokai"
+  ],
+  "kit": {
+   "skillName": "Yakan Evocation: Sesshou Sakura",
+   "burstName": "Great Secret Art: Tenko Kenshin",
+   "skill": "(al iniciar): tres Sesshou Sakura hacen 60% de daño Electro a un enemigo al azar cada 3 s durante todo el combate.",
+   "burst": "(25 s): 200% de daño Electro al enemigo del frente y 3 rayos de 100% de daño Electro a enemigos al azar."
+  }
+ },
+ {
+  "id": "itto",
+  "name": "Arataki Itto",
+  "rarity": 5,
+  "region": "Inazuma",
+  "element": "Geo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "inazuma",
+   "yokai",
+   "gang"
+  ],
+  "kit": {
+   "skillName": "Masatsu Zetsugi: Akaushi Burst!",
+   "burstName": "Royal Descent: Behold, Itto the Evil!",
+   "skill": "(10 s): lanza a Ushi, que hace 100% de daño Geo y atrae a los enemigos durante 6 s (aguanta 50% de la vida máxima de Itto).",
+   "burst": "(una vez por combate): durante 11 s sus ataques son Geo, con +40% de velocidad de ataque y +50% de daño."
+  }
+ },
+ {
+  "id": "cyno",
+  "name": "Cyno",
+  "rarity": 1,
+  "region": "Sumeru",
+  "element": "Electro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "sumeru",
+   "rescate"
+  ],
+  "kit": {
+   "skillName": "Secret Rite: Chasmic Soulfarer",
+   "burstName": "Sacred Rite: Wolf's Swiftness",
+   "skill": "(8 s): 120% de daño Electro al enemigo del frente.",
+   "burst": "(20 s): durante 10 s sus ataques son Electro, con +25% de velocidad de ataque y +100 de Maestría Elemental."
+  }
+ },
+ {
+  "id": "tighnari",
+  "name": "Tighnari",
+  "rarity": 2,
+  "region": "Sumeru",
+  "element": "Dendro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "sumeru"
+  ],
+  "kit": {
+   "skillName": "Vijnana-Phala Mine",
+   "burstName": "Fashioner's Tanglevine Shaft",
+   "skill": "(12 s): 70% de daño Dendro en área. Usa disparos cargados (150% Dendro) con su stamina.",
+   "burst": "(15 s): 6 flechas de 25% de daño Dendro a enemigos al azar."
+  }
+ },
+ {
+  "id": "alhaitham",
+  "name": "Alhaitham",
+  "rarity": 3,
+  "region": "Sumeru",
+  "element": "Dendro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "sumeru",
+   "rescate"
+  ],
+  "kit": {
+   "skillName": "Universality: An Elaboration on Form",
+   "burstName": "Particular Field: Fetters of Phenomena",
+   "skill": "(12 s): 100% de daño Dendro y crea 3 espejos durante 12 s: sus ataques son Dendro y cada uno dispara 20% de daño Dendro extra por espejo.",
+   "burst": "(20 s): 100% de daño Dendro en área más 40% por cada espejo; consume los espejos."
+  }
+ },
+ {
+  "id": "collei",
+  "name": "Collei",
+  "rarity": 3,
+  "region": "Sumeru",
+  "element": "Dendro",
+  "role": "offfield",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "sumeru"
+  ],
+  "kit": {
+   "skillName": "Floral Brush",
+   "burstName": "Trump-Card Kitty",
+   "skill": "(15 s): un bumerán hace 60% de daño Dendro en área a la ida y otra vez a la vuelta.",
+   "burst": "(20 s): Cuilein-Anbar hace 30% de daño Dendro en área cada segundo durante 6 s."
+  }
+ },
+ {
+  "id": "nilou",
+  "name": "Nilou",
+  "rarity": 4,
+  "region": "Sumeru",
+  "element": "Hydro",
+  "role": "soporte",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "sumeru",
+   "rescate"
+  ],
+  "kit": {
+   "skillName": "Dance of Haftkarsvar",
+   "burstName": "Dance of Abzendegi: Distant Dreams, Listening Spring",
+   "skill": "(15 s): tres pases de 60% de daño Hydro en área.",
+   "burst": "(20 s): 150% de daño Hydro en área y, 2 s después, 100% más.",
+   "passive": "Cáliz Dorado: si el equipo solo tiene personajes Hydro y Dendro, los núcleos de Florecimiento explotan a los 2 s con el doble de daño."
+  }
+ },
+ {
+  "id": "nefer",
+  "name": "Nefer",
+  "rarity": 4,
+  "region": "Sumeru",
+  "element": "Dendro",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "red"
+  ],
+  "kit": {
+   "skillName": "Senet Strategy: Dance of a Thousand Nights",
+   "burstName": "Sacred Vow: True Eye's Phantasm",
+   "skill": "(12 s): 100% de daño Dendro; durante 8 s sus ataques normales son Dendro con +30% de daño.",
+   "burst": "(20 s): dos golpes de 120% de daño Dendro en área.",
+   "passive": "Se une al lazo Sumeru o Nod Krai, el que tenga más miembros en el campo. Lunar-Bloom: próximamente."
+  }
+ },
+ {
+  "id": "nahida",
+  "name": "Nahida",
+  "rarity": 5,
+  "region": "Sumeru",
+  "element": "Dendro",
+  "role": "soporte",
+  "zones": [
+   "off"
+  ],
+  "bonds": [
+   "arconte",
+   "sumeru"
+  ],
+  "obtain": "bond",
+  "kit": {
+   "skillName": "All Schemes to Know",
+   "burstName": "Illusory Heart",
+   "skill": "(10 s): 120% de daño Dendro en área y marca a los enemigos con la Semilla de Skandha: cada 3 s reciben 60% de daño Dendro (Purificación Trikarma).",
+   "burst": "(25 s): Santuario de Maya: +100 de Maestría Elemental al equipo durante 10 s.",
+   "passive": "Solo se obtiene con el lazo Rescate a Kusanali (llega en Tier 2)."
+  }
  }
 ]

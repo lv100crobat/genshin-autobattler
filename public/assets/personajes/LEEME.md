@@ -26,3 +26,16 @@ Si falta una imagen, el juego muestra una tarjeta provisional con el color de su
 | `varka.png` | Varka |
 | `xiao.png` | Xiao |
 | `lyney.png` | Lyney |
+| `kirara.png` | Kirara |
+| `yoimiya.png` | Yoimiya |
+| `sara.png` | Kujou Sara |
+| `ayaka.png` | Kamisato Ayaka |
+| `yae.png` | Yae Miko |
+| `itto.png` | Arataki Itto |
+| `cyno.png` | Cyno |
+| `tighnari.png` | Tighnari |
+| `alhaitham.png` | Alhaitham |
+| `collei.png` | Collei |
+| `nilou.png` | Nilou |
+| `nefer.png` | Nefer |
+| `nahida.png` | Nahida |

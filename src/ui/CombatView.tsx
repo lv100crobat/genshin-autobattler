@@ -52,7 +52,7 @@ function reactionColor(name: string, el: Element): string {
   if (name === 'Torbellino') return EL_COLOR.Anemo;
   if (name === 'Cristalizar') return EL_COLOR.Geo;
   if (name === 'Aceleración' || name === 'Propagación' || name === 'Núcleo Dendro') return EL_COLOR.Dendro;
-  if (name === 'Hiperflorecimiento') return EL_COLOR.Electro;
+  if (name === 'Hiperflorecimiento' || name === 'Rayo de Inazuma') return EL_COLOR.Electro;
   if (name === 'Florecimiento ardiente') return EL_COLOR.Pyro;
   if (name === 'Fragmentación') return EL_COLOR.Cryo;
   if (name === 'Intensificación' || name === 'Superconductor' || name === 'Electrocargado') return EL_COLOR.Electro;
@@ -91,6 +91,9 @@ function playReaction(fx: FxStage, key: string, name: string, el: Element) {
     case 'Propagación':
     case 'Intensificación':
       return fx.spreadAggravate(key, name);
+    case 'Rayo de Inazuma':
+      fx.flash(key);
+      return fx.zap(key, 2);
     default:
       return; // Congelar, Quemadura y Aceleración se dibujan como estados sobre la carta.
   }

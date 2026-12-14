@@ -297,6 +297,11 @@ export function App() {
                 </button>
                 <button onClick={() => setSelected(null)}>Cerrar</button>
               </div>
+              {state.diplomas > 0 && (
+                <div className="row equip">
+                  <button onClick={() => act(G.useDiploma(state, sel))}>🎓 Usar Diploma de Egreso (Tier 3)</button>
+                </div>
+              )}
               <div className="row equip">
                 {state.equipment[sel] ? (
                   <>
@@ -332,6 +337,23 @@ export function App() {
                 </div>
                 <div className="small">{b.level >= 0 ? b.def.tiers[b.level] : `Activa con ${b.def.thresholds[0]}: ${b.def.tiers[0]}`}</div>
                 {b.def.note && <div className="small note">{b.def.note}</div>}
+                {b.def.id === 'yokai' && b.level >= 0 && (
+                  <select value={G.yokaiChosen(state) ?? ''} onChange={(e) => act(G.setYokaiChoice(state, Number(e.target.value)))}>
+                    {G.yokaiOnField(state).map((uid) => (
+                      <option key={uid} value={uid}>
+                        Elegido: {getChar(state.units[uid].charId).name} (+{Math.round((state.yokai.stacks[uid] ?? 0) * 100)}%)
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {b.def.id === 'sumeru' && (
+                  <div className="small">
+                    Grado {state.sumeru.grade}/10 · {state.sumeru.points}/10 puntos
+                    {state.sumeru.grade < 10 && ` · Siguiente: ${G.sumeruGradeReward(state.sumeru.grade + 1)}`}
+                  </div>
+                )}
+                {b.def.id === 'red' && <div className="small">Nefer se une ahora a: {G.neferBond(state) === 'sumeru' ? 'Sumeru' : 'Nod Krai'}</div>}
+                {b.def.id === 'rescate' && !state.rescate.given && <div className="small">Combates con los tres juntos: {state.rescate.combats}/2</div>}
                 {b.def.id === 'adeptus' && b.level >= 0 && (
                   <select value={state.adeptusChoice ?? adeptusOnField[0]} onChange={(e) => act(G.setAdeptusChoice(state, e.target.value))}>
                     {adeptusOnField.map((id) => (
@@ -357,13 +379,14 @@ export function App() {
               ))}
             </section>
           )}
-          {(state.medals.length > 0 || state.hammers > 0) && (
+          {(state.medals.length > 0 || state.hammers > 0 || state.diplomas > 0) && (
             <section className="panel">
               <h2>Inventario</h2>
               {state.medals.map((m, k) => (
                 <div key={k} className="small">🎖 {MEDAL_NAME[m]}: selecciona un personaje para equiparla.</div>
               ))}
               {state.hammers > 0 && <div className="small">🔨 Martillo de Herrero ×{state.hammers}: quita el equipamiento de un personaje.</div>}
+              {state.diplomas > 0 && <div className="small">🎓 Diploma de Egreso ×{state.diplomas}: selecciona un personaje de Sumeru para subirlo a Tier 3.</div>}
             </section>
           )}
           {(gLvl >= 0 || Object.keys(state.guild.missions).length > 0) && (

@@ -1,4 +1,4 @@
-import type { Ally, CombatCtx } from './combat';
+import type { Ally, CombatCtx, Enemy } from './combat';
 import { charsOfRarity } from './data';
 import type { Element } from './types';
 
@@ -20,6 +20,8 @@ export interface Kit {
   onDamaged?(c: CombatCtx, a: Ally): void;
   /** Elemento de cada ataque normal (si el kit lo cambia). */
   normalElement?(c: CombatCtx, a: Ally): Element | null;
+  /** Después de cada ataque normal. */
+  onNormal?(c: CombatCtx, a: Ally, target: Enemy): void;
 }
 
 const imbue = (c: CombatCtx, a: Ally, el: Element, duration: number) => {
@@ -31,6 +33,13 @@ const teamElements = (c: CombatCtx) => new Set(c.allies.map((x) => x.element));
 const onlyElements = (c: CombatCtx, allowed: Element[]) => [...teamElements(c)].every((e) => allowed.includes(e));
 
 const POTIONS = ['Velocidad', 'Ataque', 'Defensa', 'Vida'] as const;
+
+/** Bono temporal de daño (todo o solo ataques normales). */
+const dmgBuff = (c: CombatCtx, a: Ally, value: number, duration: number, onlyNormal = false) => {
+  a.flags[onlyNormal ? 'normalBonus' : 'allBonus'] = value;
+  a.flags[onlyNormal ? 'normalBonusUntil' : 'allBonusUntil'] = c.t + duration;
+};
+const mirrors = (c: CombatCtx, a: Ally) => (c.t < Number(a.flags.mirrorsUntil ?? -1) ? Number(a.flags.mirrors ?? 0) : 0);
 
 export const KITS: Record<string, Kit> = {
   amber: {
@@ -325,6 +334,193 @@ export const KITS: Record<string, Kit> = {
       imbue(c, a, 'Anemo', 15);
       a.buffs.push({ stat: 'atkSpeed', value: 0.3 * (1 + a.moveSpeed), until: c.t + 15 });
       if (!a.adeptusChosen) c.every(a, 1, 15, () => c.selfDamage(a, a.maxHp * 0.05));
+    },
+  },
+
+  // ---------- Inazuma ----------
+  kirara: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 0.8, 'Dendro', { kind: 'skill' });
+      a.shield = Math.max(a.shield, a.maxHp * 0.25);
+    },
+    burst(c, a) {
+      c.aoe(a, 1, 'Dendro', { kind: 'burst' });
+      c.every(a, 0.6, 1.8, () => c.hit(a, c.random(), 0.4, 'Dendro', { kind: 'burst' }));
+    },
+  },
+
+  yoimiya: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      imbue(c, a, 'Pyro', 10);
+      dmgBuff(c, a, 0.2, 10, true);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.25, 'Pyro', { kind: 'burst' });
+      c.every(a, 2, 10, () => c.hit(a, c.front(), 0.5, 'Pyro', { kind: 'burst' }));
+    },
+  },
+
+  sara: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Electro', { kind: 'skill' });
+      const first = c.allies.find((x) => x.zone === 'on');
+      if (first) dmgBuff(c, first, 0.2, 6);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.2, 'Electro', { kind: 'burst' });
+      c.every(a, 0.5, 2, () => c.hit(a, c.random(), 0.3, 'Electro', { kind: 'burst' }));
+    },
+  },
+
+  ayaka: {
+    skillCd: 10,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 1.5, 'Cryo', { kind: 'skill' });
+      imbue(c, a, 'Cryo', 6);
+    },
+    burst(c, a) {
+      c.every(a, 1, 5, () => c.aoe(a, 0.3, 'Cryo', { kind: 'burst' }), 0.1);
+    },
+  },
+
+  yae: {
+    burstCd: 25,
+    onStart(c, a) {
+      c.token(a, 'Sesshou Sakura ×3', 999);
+      c.every(a, 3, 999, () => c.hit(a, c.random(), 0.6, 'Electro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.hit(a, c.front(), 2, 'Electro', { kind: 'burst' });
+      c.every(a, 0.4, 1.2, () => c.hit(a, c.random(), 1, 'Electro', { kind: 'burst' }));
+    },
+  },
+
+  itto: {
+    skillCd: 10,
+    burstOnce: true,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Geo', { kind: 'skill' });
+      c.taunt('Ushi', a.maxHp * 0.5, 6, undefined, a);
+    },
+    burst(c, a) {
+      c.log('Itto: ¡Contemplad a Itto el Malvado!');
+      imbue(c, a, 'Geo', 11);
+      a.buffs.push({ stat: 'atkSpeed', value: 0.4, until: c.t + 11 });
+      dmgBuff(c, a, 0.5, 11);
+    },
+  },
+
+  // ---------- Sumeru ----------
+  cyno: {
+    skillCd: 8,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.2, 'Electro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      imbue(c, a, 'Electro', 10);
+      a.buffs.push({ stat: 'atkSpeed', value: 0.25, until: c.t + 10 });
+      a.flags.emBonus = 100;
+      a.flags.emBonusUntil = c.t + 10;
+    },
+  },
+
+  tighnari: {
+    skillCd: 12,
+    burstCd: 15,
+    charged: 'stamina',
+    skill(c, a) {
+      c.aoe(a, 0.7, 'Dendro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      for (let i = 0; i < 6; i++) c.hit(a, c.random(), 0.25, 'Dendro', { kind: 'burst', apply: i % 2 === 0 });
+    },
+  },
+
+  alhaitham: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Dendro', { kind: 'skill' });
+      a.flags.mirrors = 3;
+      a.flags.mirrorsUntil = c.t + 12;
+    },
+    normalElement(c, a) {
+      return mirrors(c, a) ? 'Dendro' : a.imbue;
+    },
+    onNormal(c, a, target) {
+      const m = mirrors(c, a);
+      if (m) c.hit(a, target, 0.2 * m, 'Dendro', { kind: 'skill', apply: false });
+    },
+    burst(c, a) {
+      c.aoe(a, 1 + 0.4 * mirrors(c, a), 'Dendro', { kind: 'burst' });
+      a.flags.mirrors = 0;
+    },
+  },
+
+  collei: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.6, 'Dendro', { kind: 'skill' });
+      c.every(a, 2, 2, () => c.aoe(a, 0.6, 'Dendro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.token(a, 'Cuilein-Anbar', 6);
+      c.every(a, 1, 6, () => c.aoe(a, 0.3, 'Dendro', { kind: 'burst' }));
+    },
+  },
+
+  nilou: {
+    skillCd: 15,
+    burstCd: 20,
+    onStart(c) {
+      if (onlyElements(c, ['Hydro', 'Dendro'])) {
+        c.team.nilouBloom = true;
+        c.log('Nilou: Cáliz Dorado activo');
+      }
+    },
+    skill(c, a) {
+      c.every(a, 1, 3, () => c.aoe(a, 0.6, 'Hydro', { kind: 'skill' }), 0.1);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.5, 'Hydro', { kind: 'burst' });
+      c.every(a, 2, 2, () => c.aoe(a, 1, 'Hydro', { kind: 'burst' }));
+    },
+  },
+
+  nefer: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1, 'Dendro', { kind: 'skill' });
+      imbue(c, a, 'Dendro', 8);
+      dmgBuff(c, a, 0.3, 8, true);
+    },
+    burst(c, a) {
+      c.aoe(a, 1.2, 'Dendro', { kind: 'burst' });
+      c.every(a, 1, 1, () => c.aoe(a, 1.2, 'Dendro', { kind: 'burst' }));
+    },
+  },
+
+  nahida: {
+    skillCd: 10,
+    burstCd: 25,
+    skill(c, a) {
+      c.aoe(a, 1.2, 'Dendro', { kind: 'skill' });
+      c.every(a, 3, 10, () => c.aoe(a, 0.6, 'Dendro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.log('Nahida despliega el Santuario de Maya');
+      c.team.emBuff = Math.max(c.team.emBuff, 100);
+      c.team.emBuffUntil = c.t + 10;
     },
   },
 
