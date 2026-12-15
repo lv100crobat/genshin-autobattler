@@ -108,6 +108,66 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "ley", label: "Líneas Ley" },
 ];
 
+/** Tipos de lazo para los filtros. */
+type BondKind = "region" | "faccion" | "unico";
+const REGION_BONDS = [
+  "mondstadt",
+  "liyue",
+  "inazuma",
+  "sumeru",
+  "fontaine",
+  "natlan",
+  "nodkrai",
+];
+const UNIQUE_BONDS = [
+  "boreas",
+  "gang",
+  "iudex",
+  "crecimiento",
+  "trilunar",
+  "red",
+  "viajero",
+  "mascarada",
+  "profesora",
+  "mecanica",
+];
+const bondKind = (id: string): BondKind =>
+  REGION_BONDS.includes(id)
+    ? "region"
+    : UNIQUE_BONDS.includes(id)
+      ? "unico"
+      : "faccion";
+const BOND_KIND_LABEL: Record<BondKind, string> = {
+  region: "Por región",
+  faccion: "Por facción",
+  unico: "Únicos",
+};
+
+/** Barra de filtros: un botón por opción, "Todos" primero. */
+function FilterBar<T extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="enc-filters">
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          className={value === o.value ? "active" : ""}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Línea Ley que da cada medalla. */
 const MEDAL_SOURCE: Record<string, string> = Object.fromEntries(
   LEY_LINES.filter((l) => l.id.startsWith("medalla_")).map((l) => [
@@ -119,6 +179,9 @@ const MEDAL_SOURCE: Record<string, string> = Object.fromEntries(
 export function Encyclopedia({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<Tab>("personajes");
   const [detail, setDetail] = useState<string | null>(null);
+  const [rarityFilter, setRarityFilter] = useState<number>(0);
+  const [bondFilter, setBondFilter] = useState<"todos" | BondKind>("todos");
+  const [leyFilter, setLeyFilter] = useState<"todos" | LeyRarity>("todos");
   const progress = loadProgress();
   const chars = [...CHARACTERS].sort(
     (a, b) =>
@@ -167,40 +230,74 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
         </div>
 
         {tab === "personajes" && (
-          <div className="cards enc-cards">
-            {chars.map((c) => (
-              <Card key={c.id} charId={c.id} onClick={() => setDetail(c.id)} />
-            ))}
-          </div>
+          <>
+            <FilterBar
+              value={rarityFilter}
+              onChange={setRarityFilter}
+              options={[
+                { value: 0, label: "Todos" },
+                ...[1, 2, 3, 4, 5].map((r) => ({
+                  value: r,
+                  label: "★".repeat(r),
+                })),
+              ]}
+            />
+            <div className="cards enc-cards">
+              {chars
+                .filter((c) => !rarityFilter || c.rarity === rarityFilter)
+                .map((c) => (
+                  <Card
+                    key={c.id}
+                    charId={c.id}
+                    onClick={() => setDetail(c.id)}
+                  />
+                ))}
+            </div>
+          </>
         )}
 
         {tab === "lazos" && (
-          <div className="enc-list">
-            {BONDS.map((b) => {
-              return (
-                <div key={b.id} className="enc-entry">
-                  <strong>{b.name}</strong>
-                  <>
-                    <ul className="small">
-                      {b.thresholds.map((th, i) => (
-                        <li key={i}>
-                          <b>{th}:</b> {b.tiers[i]}
-                        </li>
-                      ))}
-                    </ul>
-                    {b.note && <div className="small note">{b.note}</div>}
-                    <div className="small">
-                      Miembros:{" "}
-                      {bondMembers(b.id)
-                        .filter((id) => getChar(id).id !== "mavuika5")
-                        .map((id) => getChar(id).name)
-                        .join(", ") || "—"}
-                    </div>
-                  </>
+          <>
+            <FilterBar
+              value={bondFilter}
+              onChange={setBondFilter}
+              options={[
+                { value: "todos", label: "Todos" },
+                { value: "region", label: "Por región" },
+                { value: "faccion", label: "Por facción" },
+                { value: "unico", label: "Únicos" },
+              ]}
+            />
+            {(["region", "faccion", "unico"] as BondKind[])
+              .filter((k) => bondFilter === "todos" || bondFilter === k)
+              .map((k) => (
+                <div key={k}>
+                  <h3>{BOND_KIND_LABEL[k]}</h3>
+                  <div className="enc-list">
+                    {BONDS.filter((b) => bondKind(b.id) === k).map((b) => (
+                      <div key={b.id} className="enc-entry">
+                        <strong>{b.name}</strong>
+                        <ul className="small">
+                          {b.thresholds.map((th, i) => (
+                            <li key={i}>
+                              <b>{th}:</b> {b.tiers[i]}
+                            </li>
+                          ))}
+                        </ul>
+                        {b.note && <div className="small note">{b.note}</div>}
+                        <div className="small">
+                          Miembros:{" "}
+                          {bondMembers(b.id)
+                            .filter((id) => id !== "mavuika5")
+                            .map((id) => getChar(id).name)
+                            .join(", ") || "—"}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+          </>
         )}
 
         {tab === "medallas" && (
@@ -232,35 +329,50 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
           </div>
         )}
 
+        {tab === "ley" && (
+          <FilterBar
+            value={leyFilter}
+            onChange={setLeyFilter}
+            options={[
+              { value: "todos", label: "Todas" },
+              ...(["comun", "raro", "legendario"] as LeyRarity[]).map((r) => ({
+                value: r,
+                label: LEY_RARITY_LABEL[r],
+              })),
+            ]}
+          />
+        )}
         {tab === "ley" &&
-          (["comun", "raro", "legendario"] as LeyRarity[]).map((r) => (
-            <div key={r}>
-              <h3>
-                {LEY_RARITY_LABEL[r]}
-                {LEY_DIFFICULTY[r]
-                  ? ` · enemigos +${Math.round(LEY_DIFFICULTY[r] * 100)}%`
-                  : ""}
-              </h3>
-              <div className="enc-list">
-                {LEY_LINES.filter((l) => l.rarity === r).map((l) => {
-                  const known = progress.ley.includes(l.id);
-                  return (
-                    <div
-                      key={l.id}
-                      className={`enc-entry ley-line ${r}${known ? "" : " locked"}`}
-                    >
-                      <strong>{known ? l.name : "???"}</strong>
-                      <div className="small">
-                        {known
-                          ? l.desc
-                          : "Elígela en una partida para descubrirla."}
+          (["comun", "raro", "legendario"] as LeyRarity[])
+            .filter((r) => leyFilter === "todos" || leyFilter === r)
+            .map((r) => (
+              <div key={r}>
+                <h3>
+                  {LEY_RARITY_LABEL[r]}
+                  {LEY_DIFFICULTY[r]
+                    ? ` · enemigos +${Math.round(LEY_DIFFICULTY[r] * 100)}%`
+                    : ""}
+                </h3>
+                <div className="enc-list">
+                  {LEY_LINES.filter((l) => l.rarity === r).map((l) => {
+                    const known = progress.ley.includes(l.id);
+                    return (
+                      <div
+                        key={l.id}
+                        className={`enc-entry ley-line ${r}${known ? "" : " locked"}`}
+                      >
+                        <strong>{known ? l.name : "???"}</strong>
+                        <div className="small">
+                          {known
+                            ? l.desc
+                            : "Elígela en una partida para descubrirla."}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
       </div>
       {detail && (
         <DetailModal charId={detail} onClose={() => setDetail(null)} />

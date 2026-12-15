@@ -210,3 +210,7 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .enc-entry ul { margin: 6px 0; padding-left: 18px; }
 .enc-entry .note { color: var(--gold); }
 .enc-entry.locked { opacity: 0.55; }
+
+.enc-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.enc-filters button { padding: 4px 12px; font-size: 0.85rem; border-radius: 999px; }
+.enc-filters button.active { border-color: var(--gold); color: var(--gold); }
