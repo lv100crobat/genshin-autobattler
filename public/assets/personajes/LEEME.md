@@ -51,3 +51,17 @@ Si falta una imagen, el juego muestra una tarjeta provisional con el color de su
 | `flins.png` | Flins |
 | `linnea.png` | Linnea |
 | `columbina.png` | Columbina |
+| `kazuha.png` | Kaedehara Kazuha |
+| `jahoda.png` | Jahoda |
+| `mona.png` | Mona |
+| `skirk.png` | Skirk |
+| `trotamundos.png` | Trotamundos |
+| `lohen.png` | Lohen |
+| `nicole.png` | Nicole |
+| `sandrone.png` | Sandrone |
+| `venti.png` | Venti |
+| `zhongli.png` | Zhongli |
+| `raiden.png` | Raiden Shogun |
+| `viajero.png` | Viajero(a) |
+| `furina.png` | Furina |
+| `arlecchino.png` | Arlecchino |

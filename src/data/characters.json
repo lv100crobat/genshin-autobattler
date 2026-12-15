@@ -967,5 +967,304 @@
    "burst": "(25 s): 300% de daño Hydro en área; las reacciones lunares hacen 25% más de daño durante 15 s.",
    "passive": "Autoridad Tri-Lunar: al inicio de cada nodo, un aliado del campo al azar (ella incluida) gana +25% de ataque, vida y defensa en ese nodo. Después de participar en un combate, sus bendiciones lunares pueden aparecer en la tienda (10% por tirada, en el espacio de la derecha); las que se ofrecen dependen de su Tier."
   }
+ },
+ {
+  "id": "kazuha",
+  "name": "Kaedehara Kazuha",
+  "rarity": 1,
+  "region": "Errante",
+  "element": "Anemo",
+  "role": "soporte",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "errante"
+  ],
+  "kit": {
+   "skillName": "Chihayaburu",
+   "burstName": "Kazuha Slash",
+   "skill": "(8 s): 130% de daño Anemo en área.",
+   "burst": "(20 s): 250% de daño Anemo en área y un campo que hace 40% de daño Anemo en área cada segundo durante 5 s.",
+   "passive": "Errante: +15% de daño elemental del elemento que absorbe (Torbellino) a todo el equipo."
+  }
+ },
+ {
+  "id": "jahoda",
+  "name": "Jahoda",
+  "rarity": 1,
+  "region": "Nod Krai",
+  "element": "Anemo",
+  "role": "soporte",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "errante",
+   "nodkrai"
+  ],
+  "kit": {
+   "skill": "(12 s): 90% de daño Anemo en área.",
+   "burst": "(20 s): cura a los aliados On-Field un 15% de su vida máxima y hace 100% de daño Anemo en área.",
+   "passive": "Errante: +20 de Maestría Elemental a todo el equipo."
+  }
+ },
+ {
+  "id": "mona",
+  "name": "Mona",
+  "rarity": 2,
+  "region": "Errante",
+  "element": "Hydro",
+  "role": "soporte",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "errante",
+   "hexerei"
+  ],
+  "kit": {
+   "skillName": "Mirror Reflection of Doom",
+   "burstName": "Stellaris Phantasm",
+   "skill": "(12 s): un Fantasma hace 30% de daño Hydro en área cada segundo durante 4 s y explota con 130%.",
+   "burst": "(20 s): una burbuja aplica Hydro a todos los enemigos y a los 5 s explota con 250% de daño Hydro; después reciben +20% de daño durante 5 s.",
+   "passive": "Errante: los enemigos reciben +10% de daño. Hexerei: 30% de evadir ataques y aplicar Hydro al atacante."
+  }
+ },
+ {
+  "id": "skirk",
+  "name": "Skirk",
+  "rarity": 3,
+  "region": "Errante",
+  "element": "Cryo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "errante",
+   "profesora"
+  ],
+  "kit": {
+   "skillName": "Havoc: Warp",
+   "burstName": "Havoc: Ruin",
+   "skill": "(12 s): durante 10 s sus ataques son Cryo con +40% de daño.",
+   "burst": "(20 s): 5 cortes de 60% de daño Cryo al enemigo del frente.",
+   "passive": "Errante: +20% de probabilidad de crítico a todo el equipo. Profesora: entrena a un estudiante (ver lazo)."
+  }
+ },
+ {
+  "id": "trotamundos",
+  "name": "Trotamundos",
+  "rarity": 3,
+  "region": "Errante",
+  "element": "Anemo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "errante"
+  ],
+  "kit": {
+   "skillName": "Hanega: Song of the Wind",
+   "burstName": "Kyougen: Five Ceremonial Plays",
+   "skill": "(12 s): durante 10 s sus ataques son Anemo, con +30% de velocidad de ataque y +20% de daño.",
+   "burst": "(20 s): 5 golpes de 50% de daño Anemo en área.",
+   "passive": "Errante: +15% de velocidad de ataque a todo el equipo."
+  }
+ },
+ {
+  "id": "lohen",
+  "name": "Lohen",
+  "rarity": 4,
+  "region": "Errante",
+  "element": "Cryo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "errante",
+   "favonius"
+  ],
+  "kit": {
+   "skill": "(10 s): 120% de daño Cryo al enemigo del frente.",
+   "burst": "(20 s): 180% de daño Cryo en área.",
+   "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes)."
+  }
+ },
+ {
+  "id": "nicole",
+  "name": "Nicole",
+  "rarity": 4,
+  "region": "Errante",
+  "element": "Pyro",
+  "role": "soporte",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "errante",
+   "hexerei"
+  ],
+  "kit": {
+   "skill": "(15 s): 80% de daño Pyro en área y un escudo a los aliados On-Field igual al 20% de su vida máxima.",
+   "burst": "(20 s): 200% de daño Pyro en área.",
+   "passive": "Errante: +25% de ataque a todo el equipo. Hexerei: los aliados con su escudo ganan ataque igual al 150% del ataque de Nicole."
+  }
+ },
+ {
+  "id": "sandrone",
+  "name": "Sandrone",
+  "rarity": 5,
+  "region": "Errante",
+  "element": "Cryo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "errante",
+   "mecanica"
+  ],
+  "kit": {
+   "skill": "(12 s): 150% de daño Cryo al enemigo del frente.",
+   "burst": "(25 s): 300% de daño Cryo en área.",
+   "passive": "Errante: +30% de daño crítico a todo el equipo. Mecánica: Fagio completa una asignatura al final de cada combate (ver lazo)."
+  }
+ },
+ {
+  "id": "venti",
+  "name": "Venti",
+  "rarity": 5,
+  "region": "Arconte",
+  "element": "Anemo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "arconte",
+   "hexerei"
+  ],
+  "kit": {
+   "skillName": "Skyward Sonnet",
+   "burstName": "Wind's Grand Ode",
+   "skill": "(8 s): 120% de daño Anemo en área.",
+   "burst": "(20 s): el Ojo de la Tormenta hace 30% de daño Anemo en área cada segundo durante 8 s y absorbe el elemento de los enemigos.",
+   "passive": "Hexerei: sus ataques normales son Anemo y hacen daño extra igual al 125% de su Maestría Elemental."
+  }
+ },
+ {
+  "id": "zhongli",
+  "name": "Zhongli",
+  "rarity": 5,
+  "region": "Arconte",
+  "element": "Geo",
+  "role": "soporte",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "arconte",
+   "adeptus"
+  ],
+  "kit": {
+   "skillName": "Dominus Lapidis",
+   "burstName": "Planet Befall",
+   "skill": "(12 s): Escudo de Jade a los aliados On-Field igual al 30% de su vida máxima; una estela hace 50% de daño Geo en área cada 2 s durante 10 s.",
+   "burst": "(25 s): 300% de daño Geo en área y petrifica a los enemigos 3 s (1,5 s a élites y jefes).",
+   "passive": "Adeptus elegido: la Petrificación tiene 5/10/15/30% de ejecutar (no élites ni jefes) y +10/15/20/30% de defensa."
+  }
+ },
+ {
+  "id": "raiden",
+  "name": "Raiden Shogun",
+  "rarity": 5,
+  "region": "Arconte",
+  "element": "Electro",
+  "role": "dano",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "arconte",
+   "inazuma"
+  ],
+  "kit": {
+   "skillName": "Transcendence: Baleful Omen",
+   "burstName": "Secret Art: Musou Shinsetsu",
+   "skill": "(10 s): 120% de daño Electro en área y el Ojo del Juicio Tormentoso durante 25 s: el primer aliado On-Field ataca con 30% de daño Electro extra (cada 1 s como máximo).",
+   "burst": "(25 s): 400% de daño Electro al enemigo del frente; si está On-Field, durante 7 s sus ataques son Electro con +50% de daño."
+  }
+ },
+ {
+  "id": "viajero",
+  "name": "Viajero(a)",
+  "rarity": 5,
+  "region": "Viajero",
+  "element": "Anemo",
+  "role": "dano",
+  "zones": [
+   "on"
+  ],
+  "bonds": [
+   "viajero",
+   "gremio"
+  ],
+  "kit": {
+   "skill": "Cambia según el elemento de la región elegida (ver lazo Viajero).",
+   "burst": "Cambia según el elemento de la región elegida.",
+   "passive": "Elige región: Mondstadt (Anemo), Liyue (Geo), Inazuma (Electro), Sumeru (Dendro), Fontaine (Hydro) o Natlan (Pyro). Se une a ese lazo regional y cambia de elemento y de kit."
+  }
+ },
+ {
+  "id": "furina",
+  "name": "Furina",
+  "rarity": 5,
+  "region": "Arconte",
+  "element": "Hydro",
+  "role": "dano",
+  "zones": [
+   "on",
+   "off"
+  ],
+  "bonds": [
+   "mascarada"
+  ],
+  "obtain": "bond",
+  "kit": {
+   "skillName": "Salon Solitaire",
+   "burstName": "Let the People Rejoice",
+   "skill": "(18 s): según su modo. Pneuma: una Mini-Oceanida cura a los aliados On-Field un 5% de la vida máxima de Furina cada 7 s. Ousia: Usher (50% Hydro cada 3 s), Chevalmarin (25% cada 1,5 s) y Crabaletta (80% cada 5 s) atacan durante 15 s; Furina pierde 1% de su vida por golpe y el equipo gana +4% de daño por golpe (máx. +40%).",
+   "burst": "(20 s): 150% de daño Hydro en área.",
+   "passive": "Solo por lazo: con Fontaine 3+ activo, 5 victorias seguidas la traen en Tier 2. Mascarada: elige Fontaine (Arkhe Pneuma, +20% de vida al equipo) o Arconte (Arkhe Ousia)."
+  }
+ },
+ {
+  "id": "arlecchino",
+  "name": "Arlecchino",
+  "rarity": 5,
+  "region": "Fatui",
+  "element": "Pyro",
+  "role": "offfield",
+  "zones": [
+   "off"
+  ],
+  "bonds": [],
+  "obtain": "bond",
+  "kit": {
+   "skillName": "All Is Ash",
+   "burstName": "Balemoon Rising",
+   "skill": "(al iniciar): marca al enemigo del frente con Deuda de Sangre: pierde 1% de su vida máxima cada 4 s (0,25% élites y jefes); al morir, la marca pasa a otro. Además, cada 15 s hace 120% de daño Pyro en área.",
+   "burst": "(20 s): 250% de daño Pyro en área.",
+   "passive": "Llega con el lazo Mellizos Mágicos tras un combate (una vez). No se vende, ocupa un espacio Off-Field y se va si se rompe el lazo."
+  }
  }
 ]

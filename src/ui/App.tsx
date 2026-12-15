@@ -1,21 +1,41 @@
-import { useEffect, useState } from 'react';
-import { BOND_BY_ID, bondMembers } from '../engine/bonds';
-import type { CombatResult } from '../engine/combat';
-import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, REVIVE_TIME_PENALTY, ROLE_MODS, XP_BUY_COST } from '../engine/config';
-import { getChar } from '../engine/data';
-import { nodeInfo } from '../engine/enemies';
-import { BLESSING_BY_ID } from '../engine/blessings';
-import { GUILD_MISSIONS, GUILD_REWARD_TEXT, LEY_BY_ID, LEY_RARITY_LABEL, MEDAL_NAME, type LeyRarity } from '../engine/leylines';
-import * as G from '../engine/game';
-import type { GameState, NodeType } from '../engine/types';
-import { Card } from './Card';
-import { CombatView } from './CombatView';
-import { DetailModal, KitInfo, Shell } from './common';
-import { Encyclopedia, StartMenu } from './Menu';
-import { recordProgress } from './progress';
+import { useEffect, useState } from "react";
+import { BOND_BY_ID, BOND_VALUES, bondMembers } from "../engine/bonds";
+import type { CombatResult } from "../engine/combat";
+import {
+  BASE_STATS,
+  BENCH_SIZE,
+  MAP,
+  REFRESH_COST,
+  REVIVE_TIME_PENALTY,
+  ROLE_MODS,
+  XP_BUY_COST,
+} from "../engine/config";
+import { getChar } from "../engine/data";
+import { nodeInfo } from "../engine/enemies";
+import { BLESSING_BY_ID } from "../engine/blessings";
+import {
+  GUILD_MISSIONS,
+  GUILD_REWARD_TEXT,
+  LEY_BY_ID,
+  LEY_RARITY_LABEL,
+  MEDAL_NAME,
+  type LeyRarity,
+} from "../engine/leylines";
+import * as G from "../engine/game";
+import type { GameState, NodeType } from "../engine/types";
+import { Card } from "./Card";
+import { CombatView } from "./CombatView";
+import { DetailModal, KitInfo, Shell } from "./common";
+import { Encyclopedia, StartMenu } from "./Menu";
+import { recordProgress } from "./progress";
 
-const SAVE_KEY = 'genshin-autobattler-save-v1';
-const NODE_LABEL: Record<NodeType, string> = { recompensa: 'Recompensa', combate: 'Combate', elite: 'Élite', jefe: 'Jefe' };
+const SAVE_KEY = "genshin-autobattler-save-v1";
+const NODE_LABEL: Record<NodeType, string> = {
+  recompensa: "Recompensa",
+  combate: "Combate",
+  elite: "Élite",
+  jefe: "Jefe",
+};
 
 function loadSave(): GameState | null {
   try {
@@ -41,7 +61,9 @@ export function App() {
   const [combat, setCombat] = useState<CombatResult | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
-  const [screen, setScreen] = useState<'menu' | 'game' | 'enciclopedia'>('menu');
+  const [screen, setScreen] = useState<"menu" | "game" | "enciclopedia">(
+    "menu",
+  );
 
   useEffect(() => {
     save(state);
@@ -57,16 +79,25 @@ export function App() {
     setCombat(null);
     setSelected(null);
     setState(G.newGame());
-    setScreen('game');
+    setScreen("game");
   };
-  if (screen === 'enciclopedia') return <Encyclopedia onBack={() => setScreen('menu')} />;
-  if (screen === 'menu' || !state) {
-    const canContinue = !!state && state.phase !== 'gameover' && state.phase !== 'victory';
-    return <StartMenu hasSave={canContinue} onContinue={() => setScreen('game')} onNew={startNew} onEncyclopedia={() => setScreen('enciclopedia')} />;
+  if (screen === "enciclopedia")
+    return <Encyclopedia onBack={() => setScreen("menu")} />;
+  if (screen === "menu" || !state) {
+    const canContinue =
+      !!state && state.phase !== "gameover" && state.phase !== "victory";
+    return (
+      <StartMenu
+        hasSave={canContinue}
+        onContinue={() => setScreen("game")}
+        onNew={startNew}
+        onEncyclopedia={() => setScreen("enciclopedia")}
+      />
+    );
   }
   const toMenu = () => {
     setSelected(null);
-    setScreen('menu');
+    setScreen("menu");
   };
 
   const act = (r: G.Result) => {
@@ -78,21 +109,25 @@ export function App() {
 
   const info = nodeInfo(state.node);
 
-  if (state.phase === 'gameover' || state.phase === 'victory') {
+  if (state.phase === "gameover" || state.phase === "victory") {
     return (
       <Shell>
         <div className="end">
-          <h1>{state.phase === 'victory' ? '¡Victoria!' : 'Fin de la partida'}</h1>
+          <h1>
+            {state.phase === "victory" ? "¡Victoria!" : "Fin de la partida"}
+          </h1>
           <p>
-            {state.phase === 'victory'
+            {state.phase === "victory"
               ? `Completaste los 3 Planos con ${state.hp} de vida.`
               : `Tu vida llegó a 0 en el nodo ${info.label}.`}
           </p>
-          <div className="row" style={{ justifyContent: 'center' }}>
+          <div className="row" style={{ justifyContent: "center" }}>
             <button className="primary" onClick={startNew}>
               Jugar de nuevo
             </button>
-            <button onClick={() => setScreen('enciclopedia')}>Enciclopedia</button>
+            <button onClick={() => setScreen("enciclopedia")}>
+              Enciclopedia
+            </button>
             <button onClick={toMenu}>Menú</button>
           </div>
         </div>
@@ -105,7 +140,7 @@ export function App() {
       <Shell>
         <CombatView
           result={combat}
-          label={`${info.label}${G.isMadness(state) ? ' · Locura' : ''}`}
+          label={`${info.label}${G.isMadness(state) ? " · Locura" : ""}`}
           onDone={() => {
             setState(G.resolveNode(state, combat));
             setCombat(null);
@@ -115,22 +150,36 @@ export function App() {
     );
   }
 
-  if (state.phase === 'ley' && state.leyOffer) {
+  if (state.phase === "ley" && state.leyOffer) {
     return (
       <Shell>
         <Header state={state} />
         <div className="result ley-choice">
           <h2>Disturbación de Líneas Ley · Nodo {info.label}</h2>
-          <p className="small">Elige una. Las raras suben 10% el ataque, la defensa y la vida de los enemigos; las legendarias, 20%. Se acumula (ahora: +{Math.round(state.enemyBuff * 100)}%).</p>
+          <p className="small">
+            Elige una. Las raras suben 10% el ataque, la defensa y la vida de
+            los enemigos; las legendarias, 20%. Se acumula (ahora: +
+            {Math.round(state.enemyBuff * 100)}%).
+          </p>
           <div className="ley-options">
             {state.leyOffer.map((o, k) => {
               const d = LEY_BY_ID[o.id];
               return (
-                <button key={k} className={`ley-card ${o.rarity}`} onClick={() => act(G.chooseLey(state, k))}>
-                  <span className="ley-rarity">{LEY_RARITY_LABEL[o.rarity]}</span>
+                <button
+                  key={k}
+                  className={`ley-card ${o.rarity}`}
+                  onClick={() => act(G.chooseLey(state, k))}
+                >
+                  <span className="ley-rarity">
+                    {LEY_RARITY_LABEL[o.rarity]}
+                  </span>
                   <strong>{d.name}</strong>
                   <span>{d.desc}</span>
-                  {o.rarity !== 'comun' && <span className="ley-cost">Enemigos +{o.rarity === 'raro' ? 10 : 20}%</span>}
+                  {o.rarity !== "comun" && (
+                    <span className="ley-cost">
+                      Enemigos +{o.rarity === "raro" ? 10 : 20}%
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -140,17 +189,19 @@ export function App() {
     );
   }
 
-  if (state.phase === 'result' && state.lastOutcome) {
+  if (state.phase === "result" && state.lastOutcome) {
     const o = state.lastOutcome;
     return (
       <Shell>
         <Header state={state} />
         <div className="result">
           <h2>
-            Nodo {info.label}: {o.won ? 'victoria' : 'derrota'}
+            Nodo {info.label}: {o.won ? "victoria" : "derrota"}
           </h2>
           <p>Barra de completación: {Math.round(o.completion * 100)}%</p>
-          {o.damageTaken > 0 && <p className="loss">Pierdes {o.damageTaken} de vida.</p>}
+          {o.damageTaken > 0 && (
+            <p className="loss">Pierdes {o.damageTaken} de vida.</p>
+          )}
           <ul>
             {o.moraBreakdown.map((b, k) => (
               <li key={k}>
@@ -162,7 +213,10 @@ export function App() {
               <li key={`x${k}`}>{e}</li>
             ))}
           </ul>
-          <button className="primary" onClick={() => setState(G.nextNode(state))}>
+          <button
+            className="primary"
+            onClick={() => setState(G.nextNode(state))}
+          >
             Ir al nodo {nodeInfo(state.node + 1).label}
           </button>
         </div>
@@ -173,11 +227,38 @@ export function App() {
   // ---- Fase de tienda ----
   const bonds = G.currentBonds(state);
   const fightBlock = G.canFight(state);
-  const adeptusOnField = G.fieldCharIds(state).filter((id) => getChar(id).bonds.includes('adeptus'));
+  const adeptusOnField = G.fieldCharIds(state).filter((id) =>
+    getChar(id).bonds.includes("adeptus"),
+  );
   const sel = selected !== null && state.units[selected] ? selected : null;
   const selOnField = sel !== null && state.field.some((f) => f.uid === sel);
-  const medalBadge = (uid: number) => (state.equipment[uid] ? <div className="medal-badge">🎖 {BOND_BY_ID[state.equipment[uid]]?.name}</div> : null);
-  const zoneOk = (uid: number, zone: 'on' | 'off') => getChar(state.units[uid].charId).zones.includes(zone) || (state.units[uid].charId === 'fischl' && G.hasLey(state, 'waltz'));
+  const medalBadge = (uid: number) => (
+    <>
+      {state.equipment[uid] && (
+        <div className="medal-badge">
+          🎖 {BOND_BY_ID[state.equipment[uid]]?.name}
+        </div>
+      )}
+      {state.potionUsed?.[uid] && (
+        <div className="medal-badge">
+          🧪 {G.POTION_NAME[state.potionUsed[uid]].split(" (")[0]}
+        </div>
+      )}
+    </>
+  );
+  // Arrastrar una poción del inventario a un personaje.
+  const dropProps = (uid: number) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (e.dataTransfer.types.includes("text/potion")) e.preventDefault();
+    },
+    onDrop: (e: React.DragEvent) => {
+      const idx = Number(e.dataTransfer.getData("text/potion"));
+      if (!Number.isNaN(idx)) act(G.usePotion(state, idx, uid));
+    },
+  });
+  const zoneOk = (uid: number, zone: "on" | "off") =>
+    getChar(state.units[uid].charId).zones.includes(zone) ||
+    (state.units[uid].charId === "fischl" && G.hasLey(state, "waltz"));
   const gLvl = G.guildLevel(state);
 
   return (
@@ -185,15 +266,23 @@ export function App() {
       <Header state={state} />
       <MapStrip node={state.node} madness={state.madness ?? []} />
       {error && <div className="toast">{error}</div>}
-      {detail && <DetailModal charId={detail} onClose={() => setDetail(null)} />}
+      {detail && (
+        <DetailModal charId={detail} onClose={() => setDetail(null)} />
+      )}
       {state.commission && (
         <div className="modal-bg">
           <div className="modal">
-            <h2>Comisión de copia{state.commission.premium ? ' premium' : ''}</h2>
+            <h2>
+              Comisión de copia{state.commission.premium ? " premium" : ""}
+            </h2>
             <p className="small">Elige un personaje: recibes una copia base.</p>
             <div className="cards">
               {state.commission.options.map((id) => (
-                <Card key={id} charId={id} onClick={() => act(G.chooseCommission(state, id))} />
+                <Card
+                  key={id}
+                  charId={id}
+                  onClick={() => act(G.chooseCommission(state, id))}
+                />
               ))}
             </div>
           </div>
@@ -207,28 +296,50 @@ export function App() {
               <h2>Tienda</h2>
               <div className="row">
                 <button onClick={() => act(G.refreshShop(state))}>
-                  Refrescar ({state.freeRefreshes > 0 ? `gratis ×${state.freeRefreshes}` : `${REFRESH_COST} Mora`})
+                  Refrescar (
+                  {state.freeRefreshes > 0
+                    ? `gratis ×${state.freeRefreshes}`
+                    : `${REFRESH_COST} Mora`}
+                  )
                 </button>
-                <button onClick={() => act(G.toggleLock(state))}>{state.shopLocked ? '🔒 Bloqueada' : '🔓 Bloquear'}</button>
-                <button onClick={() => act(G.buyXp(state))}>Comprar 4 XP ({XP_BUY_COST} Mora)</button>
+                <button onClick={() => act(G.toggleLock(state))}>
+                  {state.shopLocked ? "🔒 Bloqueada" : "🔓 Bloquear"}
+                </button>
+                <button onClick={() => act(G.buyXp(state))}>
+                  Comprar 4 XP ({XP_BUY_COST} Mora)
+                </button>
               </div>
             </div>
             <div className="cards">
               {state.shop.map((id, slot) => {
                 // Bendiciones lunares: Tier 3 ocupa toda la tienda; Tier 1 y 2, el espacio de la derecha.
                 const offer = state.blessing?.offer ?? [];
-                const tier3 = offer.length > 0 && BLESSING_BY_ID[offer[0]].tier === 3;
-                const bId = tier3 ? offer[slot] : slot === state.shop.length - 1 && !id ? offer[0] : undefined;
+                const tier3 =
+                  offer.length > 0 && BLESSING_BY_ID[offer[0]].tier === 3;
+                const bId = tier3
+                  ? offer[slot]
+                  : slot === state.shop.length - 1 && !id
+                    ? offer[0]
+                    : undefined;
                 if (bId) {
                   const b = BLESSING_BY_ID[bId];
                   return (
-                    <div key={slot} className={`card blessing t${b.tier}`} onClick={() => act(G.buyBlessing(state, bId))} title="Comprar bendición">
+                    <div
+                      key={slot}
+                      className={`card blessing t${b.tier}`}
+                      onClick={() => act(G.buyBlessing(state, bId))}
+                      title="Comprar bendición"
+                    >
                       <div className="blessing-moon" />
                       <div className="blessing-body">
-                        <span className="ley-rarity">Bendición lunar · Tier {b.tier}</span>
+                        <span className="ley-rarity">
+                          Bendición lunar · Tier {b.tier}
+                        </span>
                         <strong>{b.name}</strong>
                         <span className="small">{b.desc}</span>
-                        <span className="cost">{b.cost ? `${b.cost} Mora` : 'Gratis'}</span>
+                        <span className="cost">
+                          {b.cost ? `${b.cost} Mora` : "Gratis"}
+                        </span>
                       </div>
                     </div>
                   );
@@ -253,12 +364,18 @@ export function App() {
                     </button>
                   </Card>
                 ) : (
-                  <div key={slot} className="card empty">Vendido</div>
+                  <div key={slot} className="card empty">
+                    Vendido
+                  </div>
                 );
               })}
               {(state.blessing?.offer.length ?? 0) > 5 &&
                 state.blessing.offer.slice(5).map((bId) => (
-                  <div key={bId} className="card blessing t3" onClick={() => act(G.buyBlessing(state, bId))}>
+                  <div
+                    key={bId}
+                    className="card blessing t3"
+                    onClick={() => act(G.buyBlessing(state, bId))}
+                  >
                     <div className="blessing-moon" />
                     <div className="blessing-body">
                       <strong>{BLESSING_BY_ID[bId].name}</strong>
@@ -274,35 +391,52 @@ export function App() {
               <h2>
                 Campo ({G.fieldUsed(state)}/{G.fieldCapacity(state)})
               </h2>
-              <button className="primary" disabled={!!fightBlock} title={fightBlock ?? ''} onClick={() => setCombat(G.runCombat(state))}>
+              <button
+                className="primary"
+                disabled={!!fightBlock}
+                title={fightBlock ?? ""}
+                onClick={() => setCombat(G.runCombat(state))}
+              >
                 ⚔ Combatir: {NODE_LABEL[info.type]} {info.label}
-                {G.isMadness(state) && ' · Locura (+75% vida y ataque)'}
+                {G.isMadness(state) && " · Locura (+75% vida y ataque)"}
               </button>
             </div>
-            {(['on', 'off'] as const).map((zone) => (
+            {(["on", "off"] as const).map((zone) => (
               <div key={zone} className="zone">
                 <h3>
-                  {zone === 'on'
+                  {zone === "on"
                     ? `On-Field: atacan y reciben golpes. No caen: al llegar a 0 reviven con 70% de vida y el combate pierde ${REVIVE_TIME_PENALTY} s. El primero va al frente.`
-                    : 'Off-Field: no atacan ni reciben daño; solo usan sus habilidades.'}
+                    : "Off-Field: no atacan ni reciben daño; solo usan sus habilidades."}
                 </h3>
                 <div className="cards">
                   {state.field
                     .filter((f) => f.zone === zone)
                     .map((f) => (
-                      <Card
+                      <div
                         key={f.uid}
-                        charId={state.units[f.uid].charId}
-                        tier={state.units[f.uid].tier}
-                        stars={state.units[f.uid].stars}
-                        selected={sel === f.uid}
-                        onClick={() => setSelected(f.uid)}
-                        warning={zoneOk(f.uid, f.zone) ? undefined : 'Sin habilidades aquí'}
+                        className="drop-target"
+                        {...dropProps(f.uid)}
                       >
-                        {medalBadge(f.uid)}
-                      </Card>
+                        <Card
+                          charId={state.units[f.uid].charId}
+                          tier={state.units[f.uid].tier}
+                          stars={state.units[f.uid].stars}
+                          element={G.unitElement(state, f.uid)}
+                          selected={sel === f.uid}
+                          onClick={() => setSelected(f.uid)}
+                          warning={
+                            zoneOk(f.uid, f.zone)
+                              ? undefined
+                              : "Sin habilidades aquí"
+                          }
+                        >
+                          {medalBadge(f.uid)}
+                        </Card>
+                      </div>
                     ))}
-                  {!state.field.some((f) => f.zone === zone) && <div className="hint">Vacío</div>}
+                  {!state.field.some((f) => f.zone === zone) && (
+                    <div className="hint">Vacío</div>
+                  )}
                 </div>
               </div>
             ))}
@@ -314,32 +448,74 @@ export function App() {
             </h2>
             <div className="cards">
               {state.bench.map((uid) => (
-                <Card key={uid} charId={state.units[uid].charId} tier={state.units[uid].tier} stars={state.units[uid].stars} selected={sel === uid} onClick={() => setSelected(uid)}>
-                  {medalBadge(uid)}
-                </Card>
+                <div key={uid} className="drop-target" {...dropProps(uid)}>
+                  <Card
+                    charId={state.units[uid].charId}
+                    tier={state.units[uid].tier}
+                    stars={state.units[uid].stars}
+                      element={G.unitElement(state, uid)}
+                    selected={sel === uid}
+                    onClick={() => setSelected(uid)}
+                  >
+                    {medalBadge(uid)}
+                  </Card>
+                </div>
               ))}
-              {state.bench.length === 0 && <div className="hint">Compra personajes en la tienda.</div>}
+              {state.bench.length === 0 && (
+                <div className="hint">Compra personajes en la tienda.</div>
+              )}
             </div>
           </section>
 
           {sel !== null && (
             <section className="panel selection">
               <strong>
-                {getChar(state.units[sel].charId).name} (Tier {state.units[sel].tier})
+                {getChar(state.units[sel].charId).name} (Tier{" "}
+                {state.units[sel].tier})
               </strong>
               <div className="row">
                 {selOnField ? (
                   <>
-                    <button onClick={() => act(G.setZone(state, sel, state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'off' : 'on'))}>
-                      Pasar a {state.field.find((f) => f.uid === sel)!.zone === 'on' ? 'Off-Field' : 'On-Field'}
+                    <button
+                      onClick={() =>
+                        act(
+                          G.setZone(
+                            state,
+                            sel,
+                            state.field.find((f) => f.uid === sel)!.zone ===
+                              "on"
+                              ? "off"
+                              : "on",
+                          ),
+                        )
+                      }
+                    >
+                      Pasar a{" "}
+                      {state.field.find((f) => f.uid === sel)!.zone === "on"
+                        ? "Off-Field"
+                        : "On-Field"}
                     </button>
-                    {state.field.find((f) => f.uid === sel)!.zone === 'on' && <button onClick={() => act(G.moveToFront(state, sel))}>Poner primero</button>}
-                    <button onClick={() => act(G.moveToBench(state, sel))}>A la banca</button>
+                    {state.field.find((f) => f.uid === sel)!.zone === "on" && (
+                      <button onClick={() => act(G.moveToFront(state, sel))}>
+                        Poner primero
+                      </button>
+                    )}
+                    <button onClick={() => act(G.moveToBench(state, sel))}>
+                      A la banca
+                    </button>
                   </>
                 ) : (
                   <>
-                    <button onClick={() => act(G.moveToField(state, sel, 'on'))}>Al campo (On-Field)</button>
-                    <button onClick={() => act(G.moveToField(state, sel, 'off'))}>Al campo (Off-Field)</button>
+                    <button
+                      onClick={() => act(G.moveToField(state, sel, "on"))}
+                    >
+                      Al campo (On-Field)
+                    </button>
+                    <button
+                      onClick={() => act(G.moveToField(state, sel, "off"))}
+                    >
+                      Al campo (Off-Field)
+                    </button>
                   </>
                 )}
                 <button
@@ -353,22 +529,52 @@ export function App() {
                 </button>
                 <button onClick={() => setSelected(null)}>Cerrar</button>
               </div>
+              {state.potions.length > 0 && !state.potionUsed[sel] && (
+                <div className="row equip">
+                  {[...new Set(state.potions)].map((p) => (
+                    <button
+                      key={p}
+                      onClick={() =>
+                        act(G.usePotion(state, state.potions.indexOf(p), sel))
+                      }
+                      title={G.POTION_NAME[p]}
+                    >
+                      🧪 {G.POTION_NAME[p].split(" (")[0]}
+                    </button>
+                  ))}
+                </div>
+              )}
               {state.diplomas > 0 && (
                 <div className="row equip">
-                  <button onClick={() => act(G.useDiploma(state, sel))}>🎓 Usar Diploma de Egreso (Tier 3)</button>
+                  <button onClick={() => act(G.useDiploma(state, sel))}>
+                    🎓 Usar Diploma de Egreso (Tier 3)
+                  </button>
                 </div>
               )}
               <div className="row equip">
                 {state.equipment[sel] ? (
                   <>
-                    <span className="small">Equipada: {MEDAL_NAME[state.equipment[sel]]}</span>
-                    <button disabled={state.hammers <= 0} onClick={() => act(G.useHammer(state, sel))}>
+                    <span className="small">
+                      Equipada: {MEDAL_NAME[state.equipment[sel]]}
+                    </span>
+                    <button
+                      disabled={state.hammers <= 0}
+                      onClick={() => act(G.useHammer(state, sel))}
+                    >
                       🔨 Quitar con Martillo ({state.hammers})
                     </button>
                   </>
                 ) : (
                   [...new Set(state.medals)].map((m) => (
-                    <button key={m} disabled={getChar(state.units[sel].charId).bonds.includes(m)} onClick={() => act(G.equipMedal(state, sel, state.medals.indexOf(m)))}>
+                    <button
+                      key={m}
+                      disabled={getChar(state.units[sel].charId).bonds.includes(
+                        m,
+                      )}
+                      onClick={() =>
+                        act(G.equipMedal(state, sel, state.medals.indexOf(m)))
+                      }
+                    >
                       🎖 Equipar {MEDAL_NAME[m]}
                     </button>
                   ))
@@ -382,19 +588,35 @@ export function App() {
         <aside>
           <section className="panel">
             <h2>Lazos</h2>
-            {bonds.length === 0 && <div className="hint">Pon personajes en el campo para activar lazos.</div>}
+            {bonds.length === 0 && (
+              <div className="hint">
+                Pon personajes en el campo para activar lazos.
+              </div>
+            )}
             {bonds.map((b) => (
-              <div key={b.def.id} className={`bond${b.level >= 0 ? ' active' : ''}${!b.def.implemented ? ' wip' : ''}`}>
+              <div
+                key={b.def.id}
+                className={`bond${b.level >= 0 ? " active" : ""}${!b.def.implemented ? " wip" : ""}`}
+              >
                 <div className="bond-head">
                   <strong>{b.def.name}</strong>
                   <span>
-                    {b.count} / {b.def.thresholds.join(' · ')}
+                    {b.count} / {b.def.thresholds.join(" · ")}
                   </span>
                 </div>
-                <div className="small">{b.level >= 0 ? b.def.tiers[b.level] : `Activa con ${b.def.thresholds[0]}: ${b.def.tiers[0]}`}</div>
+                <div className="small">
+                  {b.level >= 0
+                    ? b.def.tiers[b.level]
+                    : `Activa con ${b.def.thresholds[0]}: ${b.def.tiers[0]}`}
+                </div>
                 {b.def.note && <div className="small note">{b.def.note}</div>}
-                {b.def.id === 'yokai' && b.level >= 0 && (
-                  <select value={G.yokaiChosen(state) ?? ''} onChange={(e) => act(G.setYokaiChoice(state, Number(e.target.value)))}>
+                {b.def.id === "yokai" && b.level >= 0 && (
+                  <select
+                    value={G.yokaiChosen(state) ?? ""}
+                    onChange={(e) =>
+                      act(G.setYokaiChoice(state, Number(e.target.value)))
+                    }
+                  >
                     {G.yokaiOnField(state).map((uid) => (
                       <option key={uid} value={uid}>
                         Elegido: {getChar(state.units[uid].charId).name}
@@ -402,46 +624,202 @@ export function App() {
                     ))}
                   </select>
                 )}
-                {b.def.id === 'yokai' && <div className="small">Bono permanente del elegido: +{Math.round(state.yokai.bonus * 100)}% ataque y vida (pasa al nuevo elegido si lo cambias)</div>}
-                {b.def.id === 'iudex' && <div className="small">Vida extra permanente de Neuvillette: +{Math.round(state.iudex * 100)}%</div>}
-                {b.def.id === 'sumeru' && (
+                {b.def.id === "yokai" && (
                   <div className="small">
-                    Grado {state.sumeru.grade}/10 · {state.sumeru.points}/10 puntos
-                    {state.sumeru.grade < 10 && ` · Siguiente: ${G.sumeruGradeReward(state.sumeru.grade + 1)}`}
+                    Bono permanente del elegido: +
+                    {Math.round(state.yokai.bonus * 100)}% ataque y vida (pasa
+                    al nuevo elegido si lo cambias)
                   </div>
                 )}
-                {b.def.id === 'red' && <div className="small">Nefer se une ahora a: {G.neferBond(state) === 'sumeru' ? 'Sumeru' : 'Nod Krai'}</div>}
-                {b.def.id === 'red' && (
-                  <select value={state.neferChoice} onChange={(e) => act(G.setNeferChoice(state, e.target.value as 'sumeru' | 'nodkrai'))}>
+                {b.def.id === "iudex" && (
+                  <div className="small">
+                    Vida extra permanente de Neuvillette: +
+                    {Math.round(state.iudex * 100)}%
+                  </div>
+                )}
+                {b.def.id === "sumeru" && (
+                  <div className="small">
+                    Grado {state.sumeru.grade}/10 · {state.sumeru.points}/10
+                    puntos
+                    {state.sumeru.grade < 10 &&
+                      ` · Siguiente: ${G.sumeruGradeReward(state.sumeru.grade + 1)}`}
+                  </div>
+                )}
+                {b.def.id === "red" && (
+                  <div className="small">
+                    Nefer se une ahora a:{" "}
+                    {G.neferBond(state) === "sumeru" ? "Sumeru" : "Nod Krai"}
+                  </div>
+                )}
+                {b.def.id === "red" && (
+                  <select
+                    value={state.neferChoice}
+                    onChange={(e) =>
+                      act(
+                        G.setNeferChoice(
+                          state,
+                          e.target.value as "sumeru" | "nodkrai",
+                        ),
+                      )
+                    }
+                  >
                     <option value="sumeru">En empate: Sumeru</option>
                     <option value="nodkrai">En empate: Nod Krai</option>
                   </select>
                 )}
-                {b.def.id === 'hexerei' &&
+                {b.def.id === "hexerei" &&
                   b.level >= 0 &&
                   G.hexereiChosen(state).map((uid, slot) => (
-                    <select key={slot} value={uid} onChange={(e) => act(G.setHexereiChoice(state, slot, Number(e.target.value)))}>
+                    <select
+                      key={slot}
+                      value={uid}
+                      onChange={(e) =>
+                        act(
+                          G.setHexereiChoice(
+                            state,
+                            slot,
+                            Number(e.target.value),
+                          ),
+                        )
+                      }
+                    >
                       {G.hexereiOnField(state).map((u) => (
                         <option key={u} value={u}>
-                          Elegido {slot + 1}: {getChar(state.units[u].charId).name}
+                          Elegido {slot + 1}:{" "}
+                          {getChar(state.units[u].charId).name}
                         </option>
                       ))}
                     </select>
                   ))}
-                {b.def.id === 'crecimiento' &&
+                {b.def.id === "crecimiento" &&
                   Object.values(state.units)
-                    .filter((u) => u.charId === 'mavuika')
+                    .filter((u) => u.charId === "mavuika")
                     .map((u) => (
                       <div key={u.uid} className="small">
-                        Mavuika {u.stars ?? 2}★ · {u.growth ?? 0}/3 combates para la siguiente estrella
+                        Mavuika {u.stars ?? 2}★ · {u.growth ?? 0}/3 combates
+                        para la siguiente estrella
                       </div>
                     ))}
-                {b.def.id === 'trilunar' && state.triLunar?.node === state.node && state.units[state.triLunar.uid] && (
-                  <div className="small">Bendecido en este nodo: {getChar(state.units[state.triLunar.uid].charId).name}</div>
+                {b.def.id === "viajero" && (
+                  <select
+                    value={state.viajeroRegion}
+                    onChange={(e) =>
+                      act(G.setViajeroRegion(state, e.target.value))
+                    }
+                  >
+                    {Object.entries(BOND_VALUES.viajero.regions).map(
+                      ([r, el]) => (
+                        <option key={r} value={r}>
+                          Región: {BOND_BY_ID[r]?.name ?? r} ({el})
+                        </option>
+                      ),
+                    )}
+                  </select>
                 )}
-                {b.def.id === 'rescate' && !state.rescate.given && <div className="small">Combates con los tres juntos: {state.rescate.combats}/2</div>}
-                {b.def.id === 'adeptus' && b.level >= 0 && (
-                  <select value={state.adeptusChoice ?? adeptusOnField[0]} onChange={(e) => act(G.setAdeptusChoice(state, e.target.value))}>
+                {b.def.id === "mascarada" && (
+                  <select
+                    value={state.furina.mode}
+                    onChange={(e) =>
+                      act(
+                        G.setFurinaMode(
+                          state,
+                          e.target.value as "pneuma" | "ousia",
+                        ),
+                      )
+                    }
+                  >
+                    <option value="pneuma">Arkhe Pneuma (lazo Fontaine)</option>
+                    <option value="ousia">Arkhe Ousia (lazo Arconte)</option>
+                  </select>
+                )}
+                {b.def.id === "profesora" && b.level >= 0 && (
+                  <>
+                    <select
+                      value={G.profesoraStudent(state) ?? ""}
+                      disabled={!G.profesoraCanChange(state)}
+                      onChange={(e) =>
+                        act(
+                          G.setProfesora(
+                            state,
+                            Number(e.target.value),
+                            state.profesora.training,
+                          ),
+                        )
+                      }
+                    >
+                      {state.field
+                        .filter((f) => state.units[f.uid].charId !== "skirk")
+                        .map((f) => (
+                          <option key={f.uid} value={f.uid}>
+                            Estudiante:{" "}
+                            {getChar(state.units[f.uid].charId).name}
+                          </option>
+                        ))}
+                    </select>
+                    <select
+                      value={state.profesora.training}
+                      disabled={!G.profesoraCanChange(state)}
+                      onChange={(e) =>
+                        act(
+                          G.setProfesora(
+                            state,
+                            G.profesoraStudent(state),
+                            e.target.value,
+                          ),
+                        )
+                      }
+                    >
+                      {Object.entries(G.TRAININGS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="small">
+                      Progreso: {state.profesora.progress}/2 combates ·
+                      completados: {state.profesora.completed}
+                    </div>
+                  </>
+                )}
+                {b.def.id === "mecanica" && (
+                  <select
+                    value={state.mecanica}
+                    onChange={(e) => act(G.setMecanica(state, e.target.value))}
+                  >
+                    {Object.entries(G.SUBJECTS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        Fagio: {v}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {b.def.id === "fontaine" &&
+                  !state.furina.given &&
+                  state.furina.streak > 0 && (
+                    <div className="small">
+                      Victorias seguidas para Furina: {state.furina.streak}/5
+                    </div>
+                  )}
+                {b.def.id === "trilunar" &&
+                  state.triLunar?.node === state.node &&
+                  state.units[state.triLunar.uid] && (
+                    <div className="small">
+                      Bendecido en este nodo:{" "}
+                      {getChar(state.units[state.triLunar.uid].charId).name}
+                    </div>
+                  )}
+                {b.def.id === "rescate" && !state.rescate.given && (
+                  <div className="small">
+                    Combates con los tres juntos: {state.rescate.combats}/2
+                  </div>
+                )}
+                {b.def.id === "adeptus" && b.level >= 0 && (
+                  <select
+                    value={state.adeptusChoice ?? adeptusOnField[0]}
+                    onChange={(e) =>
+                      act(G.setAdeptusChoice(state, e.target.value))
+                    }
+                  >
                     {adeptusOnField.map((id) => (
                       <option key={id} value={id}>
                         Elegido: {getChar(id).name}
@@ -449,71 +827,153 @@ export function App() {
                     ))}
                   </select>
                 )}
-                <div className="small members">{bondMembers(b.def.id).map((id) => getChar(id).name).join(', ')}</div>
+                <div className="small members">
+                  {bondMembers(b.def.id)
+                    .map((id) => getChar(id).name)
+                    .join(", ")}
+                </div>
               </div>
             ))}
           </section>
           {(state.leyLines.length > 0 || state.enemyBuff > 0) && (
             <section className="panel">
               <h2>Líneas Ley</h2>
-              {state.enemyBuff > 0 && <div className="small loss">Enemigos: +{Math.round(state.enemyBuff * 100)}% ataque, defensa y vida</div>}
+              {state.enemyBuff > 0 && (
+                <div className="small loss">
+                  Enemigos: +{Math.round(state.enemyBuff * 100)}% ataque,
+                  defensa y vida
+                </div>
+              )}
               {state.leyLines.map((id) => (
-                <div key={id} className={`ley-line ${LEY_BY_ID[id].rarity as LeyRarity}`} title={LEY_BY_ID[id].desc}>
+                <div
+                  key={id}
+                  className={`ley-line ${LEY_BY_ID[id].rarity as LeyRarity}`}
+                  title={LEY_BY_ID[id].desc}
+                >
                   <strong>{LEY_BY_ID[id].name}</strong>
                   <div className="small">{LEY_BY_ID[id].desc}</div>
                 </div>
               ))}
             </section>
           )}
-          {(state.medals.length > 0 || state.hammers > 0 || state.diplomas > 0) && (
+          {(state.medals.length > 0 ||
+            state.hammers > 0 ||
+            state.diplomas > 0 ||
+            state.potions.length > 0) && (
             <section className="panel">
               <h2>Inventario</h2>
               {state.medals.map((m, k) => (
-                <div key={k} className="small">🎖 {MEDAL_NAME[m]}: selecciona un personaje para equiparla.</div>
+                <div key={k} className="small">
+                  🎖 {MEDAL_NAME[m]}: selecciona un personaje para equiparla.
+                </div>
               ))}
-              {state.hammers > 0 && <div className="small">🔨 Martillo de Herrero ×{state.hammers}: quita el equipamiento de un personaje.</div>}
-              {state.diplomas > 0 && <div className="small">🎓 Diploma de Egreso ×{state.diplomas}: selecciona un personaje de Sumeru para subirlo a Tier 3.</div>}
+              {state.hammers > 0 && (
+                <div className="small">
+                  🔨 Martillo de Herrero ×{state.hammers}: quita el equipamiento
+                  de un personaje.
+                </div>
+              )}
+              {state.diplomas > 0 && (
+                <div className="small">
+                  🎓 Diploma de Egreso ×{state.diplomas}: selecciona un
+                  personaje de Sumeru para subirlo a Tier 3.
+                </div>
+              )}
+              {state.potions.length > 0 && (
+                <>
+                  <div className="small">
+                    Pociones de Sucrose: arrástralas a un personaje (o
+                    selecciónalo y elige la poción).
+                  </div>
+                  <div className="potions">
+                    {state.potions.map((p, k) => (
+                      <span
+                        key={k}
+                        className={`potion ${p}`}
+                        draggable
+                        onDragStart={(e) =>
+                          e.dataTransfer.setData("text/potion", String(k))
+                        }
+                        title={G.POTION_NAME[p]}
+                      >
+                        🧪{" "}
+                        {G.POTION_NAME[p]
+                          .split(" (")[0]
+                          .replace("Poción ", "")
+                          .replace("de ", "")}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
           )}
           {(gLvl >= 0 || Object.keys(state.guild.missions).length > 0) && (
             <section className="panel">
               <h2>Misiones del Gremio</h2>
-              <div className="small">Una misión por escalón. Solo avanza y se completa mientras su escalón esté activo.</div>
+              <div className="small">
+                Una misión por escalón. Solo avanza y se completa mientras su
+                escalón esté activo.
+              </div>
               {[0, 1, 2, 3].map((tier) => {
-                const picked = GUILD_MISSIONS.find((m) => m.tier === tier && state.guild.missions[m.id]);
+                const picked = GUILD_MISSIONS.find(
+                  (m) => m.tier === tier && state.guild.missions[m.id],
+                );
                 if (!picked && tier > gLvl) return null;
                 return (
                   <div key={tier} className="guild-tier">
                     <h3>
-                      Escalón {tier + 1} ({tier + 1} {tier ? 'miembros' : 'miembro'})
+                      Escalón {tier + 1} ({tier + 1}{" "}
+                      {tier ? "miembros" : "miembro"})
                     </h3>
-                    {picked ? (
-                      (() => {
-                        const done = state.guild.done.includes(picked.id);
-                        const [cur, goal] = G.missionProgress(state, picked.id);
-                        return (
-                          <div className={`bond${done ? '' : ' active'}`}>
-                            <strong>{picked.text}</strong>
-                            <div className="small">
-                              {done ? 'Completada' : `Progreso: ${cur}/${goal}`} · Recompensa: {GUILD_REWARD_TEXT[picked.reward]}
+                    {picked
+                      ? (() => {
+                          const done = state.guild.done.includes(picked.id);
+                          const [cur, goal] = G.missionProgress(
+                            state,
+                            picked.id,
+                          );
+                          return (
+                            <div className={`bond${done ? "" : " active"}`}>
+                              <strong>{picked.text}</strong>
+                              <div className="small">
+                                {done
+                                  ? "Completada"
+                                  : `Progreso: ${cur}/${goal}`}{" "}
+                                · Recompensa: {GUILD_REWARD_TEXT[picked.reward]}
+                              </div>
+                              {!done && gLvl < tier && (
+                                <div className="small loss">
+                                  Pausada: necesitas {tier + 1} miembros del
+                                  Gremio.
+                                </div>
+                              )}
                             </div>
-                            {!done && gLvl < tier && <div className="small loss">Pausada: necesitas {tier + 1} miembros del Gremio.</div>}
-                          </div>
-                        );
-                      })()
-                    ) : (
-                      GUILD_MISSIONS.filter((m) => m.tier === tier).map((m) => (
-                        <div key={m.id} className="bond">
-                          <strong>{m.text}</strong>
-                          <div className="small">Recompensa: {GUILD_REWARD_TEXT[m.reward]}</div>
-                          {m.available === false ? (
-                            <div className="small">No disponible en esta versión</div>
-                          ) : (
-                            <button onClick={() => act(G.acceptMission(state, m.id))}>Elegir</button>
-                          )}
-                        </div>
-                      ))
-                    )}
+                          );
+                        })()
+                      : GUILD_MISSIONS.filter((m) => m.tier === tier).map(
+                          (m) => (
+                            <div key={m.id} className="bond">
+                              <strong>{m.text}</strong>
+                              <div className="small">
+                                Recompensa: {GUILD_REWARD_TEXT[m.reward]}
+                              </div>
+                              {m.available === false ? (
+                                <div className="small">
+                                  No disponible en esta versión
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() =>
+                                    act(G.acceptMission(state, m.id))
+                                  }
+                                >
+                                  Elegir
+                                </button>
+                              )}
+                            </div>
+                          ),
+                        )}
                   </div>
                 );
               })}
@@ -549,10 +1009,15 @@ function Header({ state }: { state: GameState }) {
       </div>
       <div className="stat">🪙 {state.mora} Mora</div>
       <div className="stat">
-        Nivel {state.level} {need ? `(${state.xp}/${need} XP)` : '(máx.)'}
+        Nivel {state.level} {need ? `(${state.xp}/${need} XP)` : "(máx.)"}
       </div>
       <div className="stat">
-        Racha: {state.winStreak ? `${state.winStreak} ${state.winStreak === 1 ? 'victoria' : 'victorias'}` : state.lossStreak ? `${state.lossStreak} ${state.lossStreak === 1 ? 'derrota' : 'derrotas'}` : '—'}
+        Racha:{" "}
+        {state.winStreak
+          ? `${state.winStreak} ${state.winStreak === 1 ? "victoria" : "victorias"}`
+          : state.lossStreak
+            ? `${state.lossStreak} ${state.lossStreak === 1 ? "derrota" : "derrotas"}`
+            : "—"}
       </div>
     </header>
   );
@@ -569,10 +1034,16 @@ function MapStrip({ node, madness }: { node: number; madness: number[] }) {
             return (
               <span
                 key={i}
-                className={`node ${type}${n === node ? ' current' : ''}${n < node ? ' done' : ''}${madness.includes(n) ? ' madness' : ''}`}
-                title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}${madness.includes(n) ? ' · Locura (+75% vida y ataque)' : ''}`}
+                className={`node ${type}${n === node ? " current" : ""}${n < node ? " done" : ""}${madness.includes(n) ? " madness" : ""}`}
+                title={`${p + 1}-${i + 1}: ${NODE_LABEL[type]}${madness.includes(n) ? " · Locura (+75% vida y ataque)" : ""}`}
               >
-                {type === 'jefe' ? '☠' : type === 'elite' ? '◆' : type === 'recompensa' ? '🎁' : '⚔'}
+                {type === "jefe"
+                  ? "☠"
+                  : type === "elite"
+                    ? "◆"
+                    : type === "recompensa"
+                      ? "🎁"
+                      : "⚔"}
               </span>
             );
           })}
@@ -581,4 +1052,3 @@ function MapStrip({ node, madness }: { node: number; madness: number[] }) {
     </div>
   );
 }
-

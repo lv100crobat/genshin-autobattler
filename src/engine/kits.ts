@@ -42,6 +42,59 @@ const dmgBuff = (c: CombatCtx, a: Ally, value: number, duration: number, onlyNor
 const ozTickers = new WeakMap<Ally, { ticker: { until: number }; extended: number; until: number }>();
 const mirrors = (c: CombatCtx, a: Ally) => (c.t < Number(a.flags.mirrorsUntil ?? -1) ? Number(a.flags.mirrors ?? 0) : 0);
 
+/** Viajero: kit según el elemento de su región. */
+function viajeroKit(): Kit {
+  return {
+    skillCd: 10,
+    burstCd: 20,
+    skill(c, a) {
+      switch (a.element) {
+        case 'Anemo': // Palm Vortex
+          return c.aoe(a, 1.4, 'Anemo', { kind: 'skill' });
+        case 'Geo': // Starfell Sword
+          c.hit(a, c.front(), 1.6, 'Geo', { kind: 'skill' });
+          return void (a.shield = Math.max(a.shield, a.maxHp * 0.15));
+        case 'Electro': // Lightning Blade
+          for (let i = 0; i < 3; i++) c.hit(a, c.random(), 0.6, 'Electro', { kind: 'skill', apply: i === 0 });
+          return;
+        case 'Dendro': // Razorgrass Blade
+          return c.aoe(a, 1.3, 'Dendro', { kind: 'skill' });
+        case 'Hydro': // Aquacrash
+          c.hit(a, c.front(), 1.8, 'Hydro', { kind: 'skill' });
+          return void c.selfDamage(a, a.maxHp * 0.03);
+        case 'Pyro': // Blazing Threshold
+          c.token(a, 'Llama de Natlan', 8);
+          return void c.every(a, 2, 8, () => c.hit(a, c.front(), 0.6, 'Pyro', { kind: 'skill' }));
+      }
+    },
+    burst(c, a) {
+      switch (a.element) {
+        case 'Anemo': // Gust Surge
+          return void c.every(a, 1, 5, () => c.aoe(a, 0.5, 'Anemo', { kind: 'burst' }), 0.1);
+        case 'Geo': // Wake of Earth
+          return void c.every(a, 0.8, 2.4, () => c.aoe(a, 0.9, 'Geo', { kind: 'burst' }), 0.1);
+        case 'Electro': // Bellowing Thunder
+          c.aoe(a, 1.8, 'Electro', { kind: 'burst' });
+          a.flags.thunderUntil = c.t + 12;
+          if (!a.flags.thunderHooked) {
+            a.flags.thunderHooked = true;
+            c.team.leadAttackHooks.push((target) => {
+              if (c.t < Number(a.flags.thunderUntil ?? -1)) c.hit(a, target, 0.35, 'Electro', { kind: 'burst', apply: false });
+            });
+          }
+          return;
+        case 'Dendro': // Surgent Manifestation
+          return void c.every(a, 1, 10, () => c.aoe(a, 0.5, 'Dendro', { kind: 'burst' }), 0.1);
+        case 'Hydro': // Rising Waters
+          c.aoe(a, 1.6, 'Hydro', { kind: 'burst' });
+          return void c.every(a, 2, 6, () => c.aoe(a, 0.4, 'Hydro', { kind: 'burst' }));
+        case 'Pyro': // Plains Scorcher
+          return c.aoe(a, 2.6, 'Pyro', { kind: 'burst' });
+      }
+    },
+  };
+}
+
 function mavuikaKit(): Kit {
   return {
     skillCd: 12,
@@ -698,6 +751,229 @@ export const KITS: Record<string, Kit> = {
       // Las reacciones lunares hacen 25% más de daño durante 15 s.
       c.team.lunarBonusUntil = c.t + 15;
       c.log('Columbina: +25% de daño a las reacciones lunares durante 15 s');
+    },
+  },
+
+  // ---------- Errantes ----------
+  kazuha: {
+    skillCd: 8,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 1.3, 'Anemo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 2.5, 'Anemo', { kind: 'burst' });
+      c.every(a, 1, 5, () => c.aoe(a, 0.4, 'Anemo', { kind: 'burst' }));
+    },
+  },
+
+  jahoda: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.9, 'Anemo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      for (const x of c.allies) if (x.zone === 'on') c.heal(x, x.maxHp * 0.15);
+      c.aoe(a, 1, 'Anemo', { kind: 'burst' });
+    },
+  },
+
+  mona: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      c.token(a, 'Fantasma', 4);
+      c.every(a, 1, 4, () => c.aoe(a, 0.3, 'Hydro', { kind: 'skill', apply: false }));
+      c.every(a, 4, 4, () => c.aoe(a, 1.3, 'Hydro', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      for (const e of c.enemies) if (e.alive) c.aura(a, e, 'Hydro');
+      c.every(a, 5, 5, () => {
+        c.aoe(a, 2.5, 'Hydro', { kind: 'burst' });
+        c.team.omenUntil = c.t + 5;
+        c.log('Mona: Presagio, los enemigos reciben +20% de daño');
+      });
+    },
+  },
+
+  skirk: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      imbue(c, a, 'Cryo', 10);
+      dmgBuff(c, a, 0.4, 10);
+    },
+    burst(c, a) {
+      for (let i = 0; i < 5; i++) c.hit(a, c.front(), 0.6, 'Cryo', { kind: 'burst', apply: i % 2 === 0 });
+    },
+  },
+
+  trotamundos: {
+    skillCd: 12,
+    burstCd: 20,
+    skill(c, a) {
+      imbue(c, a, 'Anemo', 10);
+      a.buffs.push({ stat: 'atkSpeed', value: 0.3, until: c.t + 10 });
+      dmgBuff(c, a, 0.2, 10);
+    },
+    burst(c, a) {
+      for (let i = 0; i < 5; i++) c.aoe(a, 0.5, 'Anemo', { kind: 'burst', apply: i === 0 });
+    },
+  },
+
+  lohen: {
+    skillCd: 10,
+    burstCd: 20,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.2, 'Cryo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 1.8, 'Cryo', { kind: 'burst' });
+    },
+  },
+
+  nicole: {
+    skillCd: 15,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 0.8, 'Pyro', { kind: 'skill' });
+      for (const x of c.allies) {
+        if (x.zone !== 'on') continue;
+        x.shield = Math.max(x.shield, a.maxHp * 0.2);
+        // Hexerei: con su escudo, ataque extra igual al 150% del de Nicole.
+        if (a.flags.hexerei) x.flags.nicoleAtk = a.atk * 1.5;
+      }
+    },
+    burst(c, a) {
+      c.aoe(a, 2, 'Pyro', { kind: 'burst' });
+    },
+  },
+
+  sandrone: {
+    skillCd: 12,
+    burstCd: 25,
+    skill(c, a) {
+      c.hit(a, c.front(), 1.5, 'Cryo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 3, 'Cryo', { kind: 'burst' });
+    },
+  },
+
+  // ---------- Arcontes ----------
+  venti: {
+    skillCd: 8,
+    burstCd: 20,
+    skill(c, a) {
+      c.aoe(a, 1.2, 'Anemo', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.token(a, 'Ojo de la Tormenta', 8);
+      c.every(a, 1, 8, () => c.aoe(a, 0.3, 'Anemo', { kind: 'burst' }), 0.1);
+    },
+    // Hexerei: ataques normales Anemo con daño extra según su Maestría.
+    normalElement(c, a) {
+      return a.flags.hexerei ? 'Anemo' : a.imbue;
+    },
+    onNormal(c, a, target) {
+      if (a.flags.hexerei) c.rawHit(a, target, c.em(a) * 1.25, 'Anemo');
+    },
+  },
+
+  zhongli: {
+    skillCd: 12,
+    burstCd: 25,
+    skill(c, a) {
+      for (const x of c.allies) if (x.zone === 'on') x.shield = Math.max(x.shield, a.maxHp * 0.3);
+      c.token(a, 'Estela de piedra', 10);
+      c.every(a, 2, 10, () => c.aoe(a, 0.5, 'Geo', { kind: 'skill' }));
+    },
+    burst(c, a) {
+      c.aoe(a, 3, 'Geo', { kind: 'burst' });
+      for (const e of c.enemies) {
+        if (!e.alive) continue;
+        e.petrifiedUntil = c.t + (e.elite ? 1.5 : 3);
+        // Adeptus elegido: la Petrificación puede ejecutar (no élites ni jefes).
+        if (!e.elite && c.team.zhongliExecute && c.rng.next() < c.team.zhongliExecute) c.execute(a, e);
+      }
+      c.log('Zhongli petrifica a los enemigos');
+    },
+  },
+
+  raiden: {
+    skillCd: 10,
+    burstCd: 25,
+    skill(c, a) {
+      c.aoe(a, 1.2, 'Electro', { kind: 'skill' });
+      a.flags.eyeUntil = c.t + 25;
+      if (!a.flags.eyeHooked) {
+        a.flags.eyeHooked = true;
+        c.team.leadAttackHooks.push((target) => {
+          if (c.t >= Number(a.flags.eyeUntil ?? -1) || c.t < Number(a.flags.eyeNext ?? -1)) return;
+          a.flags.eyeNext = c.t + 1;
+          c.hit(a, target, 0.3, 'Electro', { kind: 'skill', apply: false });
+        });
+      }
+    },
+    burst(c, a) {
+      c.hit(a, c.front(), 4, 'Electro', { kind: 'burst' });
+      if (a.zone === 'on') {
+        imbue(c, a, 'Electro', 7);
+        dmgBuff(c, a, 0.5, 7);
+      }
+    },
+  },
+
+  viajero: viajeroKit(),
+
+  furina: {
+    skillCd: 18,
+    burstCd: 20,
+    onStart(c, a) {
+      // Pneuma: la Mini-Oceanida cura durante todo el combate.
+      if (a.flags.furinaMode === 'pneuma') {
+        c.token(a, 'Mini-Oceanida', 999);
+        c.every(a, 7, 999, () => {
+          for (const x of c.allies) if (x.zone === 'on') c.heal(x, a.maxHp * 0.05);
+        });
+      }
+    },
+    skill(c, a) {
+      if (a.flags.furinaMode !== 'ousia') return c.aoe(a, 1, 'Hydro', { kind: 'skill' });
+      // Ousia: el salón ataca; cada golpe cuesta vida a Furina y sube el daño del equipo.
+      const salon = (mult: number) => () => {
+        c.hit(a, c.random(), mult, 'Hydro', { kind: 'skill', apply: false });
+        c.selfDamage(a, a.maxHp * 0.01);
+        c.team.fanfare = Math.min(0.4, c.team.fanfare + 0.04);
+      };
+      c.token(a, 'Usher, Chevalmarin y Crabaletta', 15);
+      c.every(a, 3, 15, salon(0.5));
+      c.every(a, 1.5, 15, salon(0.25));
+      c.every(a, 5, 15, salon(0.8));
+    },
+    burst(c, a) {
+      c.aoe(a, 1.5, 'Hydro', { kind: 'burst' });
+    },
+  },
+
+  arlecchino: {
+    skillCd: 15,
+    burstCd: 20,
+    onStart(c, a) {
+      // Deuda de Sangre: drena 1% de la vida máxima del marcado cada 4 s (0,25% élites y jefes).
+      let marked: Enemy | undefined = c.front();
+      c.token(a, 'Deuda de Sangre', 999);
+      c.every(a, 4, 999, () => {
+        if (!marked || !marked.alive) marked = c.front();
+        if (marked) c.rawHit(a, marked, marked.maxHp * (marked.elite ? 0.0025 : 0.01), 'Pyro', true);
+      });
+    },
+    skill(c, a) {
+      c.aoe(a, 1.2, 'Pyro', { kind: 'skill' });
+    },
+    burst(c, a) {
+      c.aoe(a, 2.5, 'Pyro', { kind: 'burst' });
     },
   },
 

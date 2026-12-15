@@ -57,9 +57,9 @@ describe('Líneas Ley', () => {
     s.leyOffer = [{ id: 'medalla_liyue', rarity: 'raro' }];
     let st = okState(G.chooseLey(s, 0));
     expect(st.medals).toEqual(['liyue']);
-    const amberUid = Number(Object.keys(st.units).find((k) => st.units[Number(k)].charId !== 'xiangling'));
-    st.units[amberUid].charId = 'amber';
-    if (!st.field.some((f) => f.uid === amberUid)) st.field = [{ uid: amberUid, zone: 'on' }];
+    const amberUid = 999;
+    st.units[amberUid] = { uid: amberUid, charId: 'amber', tier: 1 };
+    st.field = [{ uid: amberUid, zone: 'on' }];
     st = okState(G.equipMedal(st, amberUid, 0));
     expect(G.unitBonds(st, amberUid)).toContain('liyue');
     expect(G.useHammer(st, amberUid).ok).toBe(false); // sin martillos

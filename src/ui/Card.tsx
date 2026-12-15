@@ -49,10 +49,13 @@ export function Card({
   selected,
   warning,
   stars,
+  element,
 }: {
   charId: string;
   /** Estrellas actuales si crecen (Mavuika). */
   stars?: number;
+  /** Elemento si cambia (Viajero). */
+  element?: Element;
   tier?: Tier;
   showCost?: boolean;
   /** Precio si no es el normal (Tier 2 en la tienda). */
@@ -64,6 +67,7 @@ export function Card({
   warning?: string;
 }) {
   const c = getChar(charId);
+  const el = element ?? c.element;
   const rarity = (stars ?? c.rarity) as typeof c.rarity;
   return (
     <div
@@ -71,7 +75,7 @@ export function Card({
       style={{ borderColor: RARITY_COLOR[rarity] }}
       onClick={onClick}
     >
-      <Portrait id={charId} element={c.element} />
+      <Portrait id={charId} element={el} />
       <div className="card-body">
         <div className="card-name">{c.name}</div>
         <div className="card-meta">
@@ -81,8 +85,8 @@ export function Card({
         </div>
         {!compact && (
           <div className="card-meta small">
-            <span className="element" style={{ color: ELEMENT_COLOR[c.element] }}>
-              {c.element}
+            <span className="element" style={{ color: ELEMENT_COLOR[el] }}>
+              {el}
             </span>
             <span>{ZONE_LABEL(c.zones)}</span>
           </div>

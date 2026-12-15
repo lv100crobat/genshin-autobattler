@@ -1,6 +1,6 @@
 import { COST, MAX_LEVEL } from './config';
 import { getChar } from './data';
-import { acceptMission, availableMissions, buy, buyXp, canFight, chooseCommission, chooseLey, equipMedal, fieldCapacity, moveToBench, moveToField, nextNode, resolveNode, runCombat, sell, setZone } from './game';
+import { usePotion, acceptMission, availableMissions, buy, buyXp, canFight, chooseCommission, chooseLey, equipMedal, fieldCapacity, moveToBench, moveToField, nextNode, resolveNode, runCombat, sell, setZone } from './game';
 import type { GameState } from './types';
 
 /**
@@ -53,6 +53,18 @@ function botChoices(start: GameState): GameState {
   if (missions.length) {
     const r = acceptMission(s, missions[0].id);
     if (r.ok) s = r.state;
+  }
+  // Pociones: la Duplicadora a un Caballero de Favonius; las demás al primero On-Field sin poción.
+  for (let guard = 0; guard < 6 && s.potions.length; guard++) {
+    const p = s.potions[0];
+    const target =
+      p === 'duplicadora'
+        ? [...s.field.map((f) => f.uid), ...s.bench].find((uid) => getChar(s.units[uid].charId).bonds.includes('favonius'))
+        : s.field.map((f) => f.uid).find((uid) => !s.potionUsed[uid]);
+    if (target === undefined) break;
+    const r = usePotion(s, 0, target);
+    if (!r.ok) break;
+    s = r.state;
   }
   for (let i = s.medals.length - 1; i >= 0; i--) {
     const target = [...s.field.map((f) => f.uid), ...s.bench].find((uid) => !s.equipment[uid] && !getChar(s.units[uid].charId).bonds.includes(s.medals[i]));

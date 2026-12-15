@@ -117,6 +117,10 @@ export function unitExtraBonds(s: GameState, uid: number): string[] {
   const out: string[] = [];
   if (s.equipment[uid]) out.push(s.equipment[uid]);
   if (s.units[uid]?.charId === 'nefer') out.push(neferBond(s));
+  // Viajero: se une al lazo de la región elegida. Furina: al lazo de su modo.
+  const cid = s.units[uid]?.charId;
+  if (cid === 'viajero') out.push(s.viajeroRegion ?? 'mondstadt');
+  if (cid === 'furina') out.push(s.furina?.mode === 'ousia' ? 'arconte' : 'fontaine');
   // Canción Lunar: todos pasan a ser de Nod Krai.
   if (hasBlessing(s, 'cancion') && !getChar(s.units[uid].charId).bonds.includes('nodkrai') && !out.includes('nodkrai')) out.push('nodkrai');
   return out;
@@ -183,6 +187,14 @@ export function normalize(s: GameState): GameState {
   s.shopTier ??= s.shop.map(() => 1);
   s.blessing ??= newBlessing();
   s.unitBonus ??= {};
+  s.unitStats ??= {};
+  s.viajeroRegion ??= 'mondstadt';
+  s.furina ??= { mode: 'pneuma', streak: 0, given: false };
+  s.profesora ??= { student: null, training: 'fuerza', progress: 0, completed: 0, changedAt: 0 };
+  s.mecanica ??= 'calculos';
+  s.potions ??= [];
+  s.potionUsed ??= {};
+  s.arlecchinoGiven ??= false;
   return s;
 }
 
@@ -267,6 +279,14 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     shopTier: [],
     blessing: newBlessing(),
     unitBonus: {},
+    unitStats: {},
+    viajeroRegion: 'mondstadt',
+    furina: { mode: 'pneuma', streak: 0, given: false },
+    profesora: { student: null, training: 'fuerza', progress: 0, completed: 0, changedAt: 0 },
+    mecanica: 'calculos',
+    potions: [],
+    potionUsed: {},
+    arlecchinoGiven: false,
   };
   // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
   s.madness = withRng(s, (rng) => {
@@ -533,6 +553,7 @@ export function sell(state: GameState, uid: number): Result {
   if (state.phase !== 'shop') return fail('Solo puedes vender en la fase de tienda.');
   const unit = state.units[uid];
   if (!unit) return fail('Esa unidad no existe.');
+  if (unit.charId === 'arlecchino') return fail('Arlecchino no se puede vender.');
   const s = clone(state);
   s.mora += sellValue(unit);
   s.pool[unit.charId] += copiesIn(unit);
@@ -670,8 +691,25 @@ export function runCombat(s: GameState): CombatResult {
       add('permDef', 0.5);
       allies[i].emBonus = (allies[i].emBonus ?? 0) + 200;
     }
+    // Viajero: elemento de su región. Furina: modo de Mascarada.
+    if (u.charId === 'viajero') allies[i].element = BOND_VALUES.viajero.regions[s.viajeroRegion] as CombatAllyInput['element'];
+    if (u.charId === 'furina') allies[i].furinaMode = s.furina.mode;
+    // Poción de Sucrose tomada en este nodo (Alquimia++ la dobla).
+    const potion = s.potionUsed?.[f.uid];
+    if (potion) {
+      allies[i].potion = potion;
+      allies[i].potionMult = hasLey(s, 'alquimia') ? BOND_VALUES.pociones.alquimiaMult : 1;
+    }
+    // Profesora y Mecánica: bonos permanentes de la unidad.
+    const us = s.unitStats?.[f.uid];
+    if (us) {
+      add('permAtk', us.atk ?? 0);
+      add('permDef', us.def ?? 0);
+      allies[i].permCritRate = us.cr ?? 0;
+      allies[i].permCritDmg = us.cd ?? 0;
+    }
     // Resplandor Ascendente: +50% de daño a Hydro, Dendro, Electro y Geo.
-    if (hasBlessing(s, 'resplandor') && ['Hydro', 'Dendro', 'Electro', 'Geo'].includes(getChar(u.charId).element)) allies[i].dmgBonus = 0.5;
+    if (hasBlessing(s, 'resplandor') && ['Hydro', 'Dendro', 'Electro', 'Geo'].includes(allies[i].element ?? getChar(u.charId).element)) allies[i].dmgBonus = 0.5;
     if (s.triLunar && s.triLunar.node === s.node && (s.triLunar.uid === f.uid || hasBlessing(s, 'revelacion'))) {
       const b = BOND_VALUES.trilunar.bonus;
       allies[i].permAtk = (allies[i].permAtk ?? 0) + b;
@@ -865,6 +903,7 @@ export function nextNode(state: GameState): GameState {
   s.run.spentThisNode = false;
   s.run.refreshedWithMoraThisNode = false;
   s.blessing.boughtThisNode = false;
+  s.potionUsed = {};
 
   s.node++;
   s.phase = 'shop';
@@ -986,6 +1025,7 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
       out.push(`Yokai: ${getChar(s.units[chosen].charId).name} llega a +${Math.round(next * 100)}% de ataque y vida`);
     }
   }
+  out.push(...finalStageBonds(s, won, bonds));
   // Arconte en Crecimiento: Mavuika sube una estrella cada 3 combates.
   for (const f of s.field) {
     const u = s.units[f.uid];
@@ -1016,6 +1056,185 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
     } else out.push(`Rescate a Kusanali: ${s.rescate.combats}/${BOND_VALUES.rescate.combatsForNahida} combates juntos`);
   }
   return out;
+}
+
+// ---------- Lazos de la etapa final ----------
+
+export const TRAININGS: Record<string, string> = {
+  dureza: 'Dureza (+5% defensa)',
+  fragilidad: 'Fragilidad (+5% probabilidad de crítico)',
+  destreza: 'Destreza (+10% daño crítico)',
+  fuerza: 'Fuerza (+10% ataque)',
+};
+export const SUBJECTS: Record<string, string> = {
+  te: 'Hora del Té (2 de vida)',
+  calculos: 'Cálculos (2 Mora)',
+  procrastinacion: 'Procrastinación (2 refrescadas gratis)',
+  mejoramiento: 'Mejoramiento (+5% crítico y daño crítico de Sandrone)',
+};
+export const POTION_NAME: Record<string, string> = {
+  velocidad: 'Poción de Velocidad (+20% vel. de ataque)',
+  ataque: 'Poción de Ataque (+20% ataque)',
+  defensa: 'Poción de Defensa (+10% defensa)',
+  vida: 'Poción de Vida (al bajar a 50%, recupera 30%)',
+  duplicadora: 'Poción Duplicadora (copia de un Caballero de Favonius)',
+  prohibida: 'Poción Prohibida (Gran Espíritu del Viento)',
+};
+const BASIC_POTIONS = ['velocidad', 'ataque', 'defensa', 'vida'];
+
+const addUnitStat = (s: GameState, uid: number, key: 'atk' | 'def' | 'cr' | 'cd', v: number) => {
+  const cur = (s.unitStats[uid] ??= {});
+  cur[key] = Math.round(((cur[key] ?? 0) + v) * 1000) / 1000;
+};
+
+/** Estudiante de Skirk efectivo: el elegido si está en el campo, si no el primer otro aliado. */
+export function profesoraStudent(s: GameState): number | null {
+  const skirk = s.field.find((f) => s.units[f.uid].charId === 'skirk');
+  if (!skirk) return null;
+  const others = s.field.filter((f) => f.uid !== skirk.uid).map((f) => f.uid);
+  if (s.profesora.student !== null && others.includes(s.profesora.student)) return s.profesora.student;
+  return others[0] ?? null;
+}
+
+function finalStageBonds(s: GameState, won: boolean, bonds: ReturnType<typeof currentBonds>): string[] {
+  const out: string[] = [];
+  const onField = (id: string) => s.field.find((f) => s.units[f.uid].charId === id);
+  // Mascarada: con Fontaine 3+ activo, 5 victorias seguidas traen a Furina (Tier 2).
+  if (!s.furina.given) {
+    if (won && bondLevel(bonds, 'fontaine') >= 1) {
+      s.furina.streak++;
+      if (s.furina.streak >= BOND_VALUES.mascarada.furinaWins) {
+        s.furina.given = true;
+        out.push(`¡Fontaine! ${grantUnit(s, 'furina', 2)}`);
+      } else out.push(`Fontaine: ${s.furina.streak}/${BOND_VALUES.mascarada.furinaWins} victorias seguidas para Furina`);
+    } else s.furina.streak = 0;
+  }
+  // Mellizos Mágicos: Arlecchino llega tras un combate y se va si se rompe el lazo.
+  const arle = Object.values(s.units).find((u) => u.charId === 'arlecchino');
+  if (arle && bondLevel(bonds, 'mellizos') < 0) {
+    s.field = s.field.filter((f) => f.uid !== arle.uid);
+    s.bench = s.bench.filter((u) => u !== arle.uid);
+    delete s.units[arle.uid];
+    out.push('Mellizos Mágicos: el lazo se rompió y Arlecchino se va');
+  } else if (!arle && !s.arlecchinoGiven && bondLevel(bonds, 'mellizos') >= 0) {
+    s.arlecchinoGiven = true;
+    const uid = addUnit(s, 'arlecchino', 1);
+    // Ocupa un espacio Off-Field si hay sitio; si no, espera en la banca.
+    if (uid !== undefined && fieldUsed(s) < fieldCapacity(s)) {
+      s.bench = s.bench.filter((u) => u !== uid);
+      s.field.push({ uid, zone: 'off' });
+    }
+    out.push('Mellizos Mágicos: ¡llega Arlecchino!');
+  }
+  // Profesora: cada 2 combates juntos, Skirk y su estudiante ganan el entrenamiento.
+  const skirk = onField('skirk');
+  const student = profesoraStudent(s);
+  if (skirk && student !== null) {
+    s.profesora.progress++;
+    if (s.profesora.progress >= BOND_VALUES.profesora.combats) {
+      s.profesora.progress = 0;
+      s.profesora.completed++;
+      const v = BOND_VALUES.profesora.gains[s.profesora.training];
+      const key = ({ dureza: 'def', fragilidad: 'cr', destreza: 'cd', fuerza: 'atk' } as const)[s.profesora.training as 'fuerza'];
+      for (const uid of [skirk.uid, student]) addUnitStat(s, uid, key, v);
+      out.push(`Profesora: entrenamiento completado, ${TRAININGS[s.profesora.training]} para Skirk y ${getChar(s.units[student].charId).name}`);
+    } else out.push(`Profesora: entrenamiento ${s.profesora.progress}/${BOND_VALUES.profesora.combats}`);
+  }
+  // Mecánica: Fagio completa su asignatura (×2 en Tier 2, ×3 en Tier 3).
+  const sand = onField('sandrone');
+  if (sand) {
+    const m = BOND_VALUES.mecanica.mult[s.units[sand.uid].tier - 1];
+    if (s.mecanica === 'te') s.hp = Math.min(s.maxHp, s.hp + 2 * m);
+    if (s.mecanica === 'calculos') s.mora += 2 * m;
+    if (s.mecanica === 'procrastinacion') s.freeRefreshes += 2 * m;
+    if (s.mecanica === 'mejoramiento') {
+      addUnitStat(s, sand.uid, 'cr', 0.05 * m);
+      addUnitStat(s, sand.uid, 'cd', 0.05 * m);
+    }
+    out.push(`Fagio: ${SUBJECTS[s.mecanica]}${m > 1 ? ` ×${m}` : ''}`);
+  }
+  // Pociones de Sucrose: 1 (Favonius 2) o 2 (Favonius 4); con 4 pueden ser especiales.
+  const fav = bondLevel(bonds, 'favonius');
+  if (fav >= 0) {
+    const made: string[] = [];
+    for (let i = 0; i < BOND_VALUES.pociones.perCombat[fav]; i++) {
+      const p = withRng(s, (rng) =>
+        fav >= 1 && rng.next() < BOND_VALUES.pociones.specialChance ? rng.pick(['duplicadora', 'prohibida']) : rng.pick(BASIC_POTIONS),
+      );
+      s.potions.push(p);
+      made.push(POTION_NAME[p].split(' (')[0]);
+    }
+    out.push(`Sucrose crea: ${made.join(', ')}`);
+  }
+  return out;
+}
+
+/** Elemento actual de una unidad (el Viajero toma el de su región). */
+export function unitElement(s: GameState, uid: number) {
+  const u = s.units[uid];
+  if (u?.charId === 'viajero') return BOND_VALUES.viajero.regions[s.viajeroRegion] as ReturnType<typeof getChar>['element'];
+  return u ? getChar(u.charId).element : undefined;
+}
+
+export function setViajeroRegion(state: GameState, region: string): Result {
+  if (!BOND_VALUES.viajero.regions[region]) return fail('Región inválida.');
+  const s = clone(state);
+  s.viajeroRegion = region;
+  return ok(s);
+}
+
+export function setFurinaMode(state: GameState, mode: 'pneuma' | 'ousia'): Result {
+  const s = clone(state);
+  s.furina.mode = mode;
+  return ok(s);
+}
+
+export function setMecanica(state: GameState, subject: string): Result {
+  if (!SUBJECTS[subject]) return fail('Asignatura inválida.');
+  const s = clone(state);
+  s.mecanica = subject;
+  return ok(s);
+}
+
+/** El estudiante y el entrenamiento solo se cambian al empezar o después de completar un entrenamiento. */
+export const profesoraCanChange = (s: GameState) => s.profesora.progress === 0 && (s.profesora.completed > s.profesora.changedAt || s.profesora.completed === 0);
+
+export function setProfesora(state: GameState, student: number | null, training: string): Result {
+  if (!TRAININGS[training]) return fail('Entrenamiento inválido.');
+  if (!profesoraCanChange(state) && (training !== state.profesora.training || student !== profesoraStudent(state)))
+    return fail('Solo puedes cambiar el entrenamiento después de completar uno.');
+  const s = clone(state);
+  const changed = training !== s.profesora.training || student !== s.profesora.student;
+  s.profesora.student = student;
+  s.profesora.training = training;
+  if (changed && s.profesora.completed > 0) s.profesora.changedAt = s.profesora.completed;
+  return ok(s);
+}
+
+/** Arrastra una poción a un personaje: la toma en el siguiente combate (una por personaje y nodo). */
+export function usePotion(state: GameState, potionIndex: number, uid: number): Result {
+  if (state.phase !== 'shop') return fail('Solo en la fase de tienda.');
+  const potion = state.potions[potionIndex];
+  const unit = state.units[uid];
+  if (!potion || !unit) return fail('No se puede usar.');
+  if (state.potionUsed[uid]) return fail(`${getChar(unit.charId).name} ya tomó una poción en este nodo.`);
+  const s = clone(state);
+  if (potion === 'duplicadora') {
+    const bonds = [...getChar(unit.charId).bonds, ...unitExtraBonds(s, uid)];
+    if (!bonds.includes('favonius')) return fail('La Poción Duplicadora solo sirve en Caballeros de Favonius.');
+    const plane = Math.floor(s.node / 6);
+    if (getChar(unit.charId).rarity === 5) {
+      if (s.run.premium5Planes.includes(-1 - plane)) return fail('Ya obtuviste una copia de 5★ gratis en este Plano.');
+      s.run.premium5Planes.push(-1 - plane);
+    }
+    s.potions.splice(potionIndex, 1);
+    s.log.push(`Poción Duplicadora: ${grantUnit(s, unit.charId)}`);
+    return ok(s);
+  }
+  s.potions.splice(potionIndex, 1);
+  s.potionUsed[uid] = potion;
+  s.log.push(`${getChar(unit.charId).name} tomará la ${POTION_NAME[potion].split(' (')[0]} en el próximo combate.`);
+  return ok(s);
 }
 
 function sumeruGrade(s: GameState, grade: number): string {

@@ -130,6 +130,21 @@ export interface GameState {
   };
   /** Bonos permanentes por unidad (Ofrendas de Kuutar): fracción de ataque, defensa y vida. */
   unitBonus: Record<number, number>;
+  /** Bonos permanentes por unidad (Profesora, Mecánica): ataque, defensa, prob. y daño crítico. */
+  unitStats: Record<number, { atk?: number; def?: number; cr?: number; cd?: number }>;
+  /** Región elegida por el Viajero. */
+  viajeroRegion: string;
+  /** Furina: modo de Mascarada y racha de victorias con Fontaine 3+. */
+  furina: { mode: 'pneuma' | 'ousia'; streak: number; given: boolean };
+  /** Profesora (Skirk): estudiante, entrenamiento y progreso. */
+  profesora: { student: number | null; training: string; progress: number; completed: number; changedAt: number };
+  /** Mecánica (Sandrone): asignatura de Fagio. */
+  mecanica: string;
+  /** Pociones de Sucrose en el inventario y las tomadas en este nodo (uid → poción). */
+  potions: string[];
+  potionUsed: Record<number, string>;
+  /** Arlecchino ya llegó (Mellizos Mágicos). */
+  arlecchinoGiven: boolean;
 }
 
 export interface RunCounters {

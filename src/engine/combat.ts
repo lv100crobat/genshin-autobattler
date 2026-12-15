@@ -41,6 +41,16 @@ export interface CombatAllyInput {
   emBonus?: number;
   /** Bono de daño permanente (Resplandor Ascendente). */
   dmgBonus?: number;
+  /** Elemento propio si cambia (Viajero según su región). */
+  element?: Element;
+  /** Modo de Furina (Mascarada). */
+  furinaMode?: 'pneuma' | 'ousia';
+  /** Poción de Sucrose tomada para este combate y su multiplicador (Alquimia++). */
+  potion?: string;
+  potionMult?: number;
+  /** Bonos permanentes de probabilidad y daño crítico (Profesora, Mecánica). */
+  permCritRate?: number;
+  permCritDmg?: number;
 }
 
 export interface AllyStats {
@@ -74,6 +84,9 @@ export interface TeamMods {
   enemyDmgTaken: number;
   boreas: boolean;
   iudex: boolean;
+  /** Lohen (Errante): ejecuta enemigos normales bajo este % de vida. */
+  execute: number;
+  zhongliExecute: number;
 }
 
 export interface Ally extends AllyStats {
@@ -122,6 +135,8 @@ export interface Enemy {
   defDownUntil: number;
   /** Ruptura: −30% de defensa hasta este momento. */
   ruptureUntil: number;
+  /** Petrificación de Zhongli: no actúa hasta este momento. */
+  petrifiedUntil: number;
   resShred: number;
   resShredUntil: number;
   quickenUntil: number;
@@ -211,8 +226,20 @@ export interface CombatCtx {
     reactionHooks: ((els: Element[]) => void)[];
     /** Definitiva de Columbina: +25% de daño de reacciones lunares hasta este momento. */
     lunarBonusUntil: number;
+    /** Mascarada (Ousia): bono de daño del equipo acumulado por Furina. */
+    fanfare: number;
+    /** Presagio de Mona: los enemigos reciben +20% de daño hasta este momento. */
+    omenUntil: number;
+    /** Zhongli como Adeptus elegido: probabilidad de ejecutar al petrificar. */
+    zhongliExecute: number;
   };
   rewards: CombatRewards;
+  /** Daño directo (no escala con el ataque). */
+  rawHit(a: Ally, target: Enemy | undefined, amount: number, el: Element | null, trueDmg?: boolean): void;
+  /** Maestría Elemental actual. */
+  em(a: Ally): number;
+  /** Derrota a un enemigo (ejecución). */
+  execute(a: Ally, target: Enemy): void;
 }
 
 export interface CombatFrame {
@@ -346,6 +373,13 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     if (sum >= 0 && member('sumeru')) atkBonus += BOND_VALUES.sumeru.atk[sum];
     const res = lvl('rescate');
     if (res >= 0 && member('rescate')) atkBonus += BOND_VALUES.rescate.atk[res];
+    // Pociones de Sucrose (Alquimia++ las dobla).
+    const pm = a.potionMult ?? 1;
+    if (a.potion === 'ataque') atkBonus += 0.2 * pm;
+    if (a.potion === 'defensa') defBonus += 0.1 * pm;
+    if (a.potion === 'velocidad') atkSpeed += 0.2 * pm;
+    // Mascarada (Pneuma): +20% de vida al equipo.
+    if (allies.some((x) => x.charId === 'furina' && x.furinaMode === 'pneuma')) hpBonus += BOND_VALUES.mascarada.pneumaHp;
     // Yokai / Tri-Lunar: bonos del elegido.
     atkBonus += a.permAtk ?? 0;
     hpBonus += a.permHp ?? 0;
@@ -364,8 +398,8 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
       atk: base.atk * role.atk * tm * (1 + atkBonus),
       def: base.def * (1 + defBonus),
-      critRate: BASE_CRIT_RATE + (err.critRate ?? 0),
-      critDmg: BASE_CRIT_DMG + (err.critDmg ?? 0),
+      critRate: BASE_CRIT_RATE + (err.critRate ?? 0) + (a.permCritRate ?? 0),
+      critDmg: BASE_CRIT_DMG + (err.critDmg ?? 0) + (a.permCritDmg ?? 0),
       atkSpeed,
       skillCdMult: (1 - cdr) * erCdMult,
       skillCdFlat: isChosen ? adeptusVal('skillCd') : 0,
@@ -390,6 +424,8 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
     enemyDmgTaken: (mel >= 0 ? BOND_VALUES.mellizos.enemyDmgTaken[0] : 0) + (err.enemyDmgTaken ?? 0),
     boreas: lvl('boreas') >= 0,
     iudex: lvl('iudex') >= 0,
+    execute: err.execute ?? 0,
+    zhongliExecute: chosen === 'zhongli' ? BOND_VALUES.zhongliExecute[Math.min(adeptusLvl, 3)] : 0,
   };
   return { stats, mods };
 }
@@ -457,7 +493,7 @@ export function simulateCombat(
       name: c.name,
       charDef: c,
       kit,
-      element: c.element,
+      element: a.element ?? c.element,
       role: c.role,
       zone: a.zone,
       active: c.zones.includes(a.zone) || (!!run.waltz && a.charId === 'fischl'),
@@ -482,6 +518,10 @@ export function simulateCombat(
         hexerei: !!a.hexerei,
         iudexStart: a.iudexStart ?? 0,
         dmgBonus: a.dmgBonus ?? 0,
+        lifePotion: a.potion === 'vida',
+        potionMult: a.potionMult ?? 1,
+        furinaMode: a.furinaMode ?? null,
+        prohibida: a.potion === 'prohibida',
       },
     };
   });
@@ -502,6 +542,7 @@ export function simulateCombat(
     frozenSince: 0,
     defDownUntil: 0,
     ruptureUntil: 0,
+    petrifiedUntil: 0,
     resShred: 0,
     resShredUntil: 0,
     quickenUntil: 0,
@@ -554,6 +595,9 @@ export function simulateCombat(
     leadAttackHooks: [],
     reactionHooks: [],
     lunarBonusUntil: -1,
+    fanfare: 0,
+    omenUntil: -1,
+    zhongliExecute: mods.zhongliExecute,
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
@@ -569,7 +613,8 @@ export function simulateCombat(
   ) => {
     if (!target.alive) return;
     const defMult = (t < target.defDownUntil ? 0.8 : 1) * (t < target.ruptureUntil ? 0.7 : 1);
-    const dmg = meta.trueDmg ? amount : amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken);
+    const omen = t < team.omenUntil ? 0.2 : 0;
+    const dmg = meta.trueDmg ? amount : amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken + omen);
     const dealt = Math.min(target.hp, dmg);
     emit({ type: 'dmg', src: attacker.key, tgt: target.key, amount: Math.round(dmg), el: meta.el, crit: !!meta.crit, kind: meta.kind });
     target.hp -= dmg;
@@ -799,9 +844,11 @@ export function simulateCombat(
       }
     }
     if (mods.natlan >= 0 && a.charDef.bonds.includes('natlan')) bonus += BOND_VALUES.natlan.dmg[mods.natlan];
-    bonus += Number(a.flags.dmgBonus ?? 0);
+    bonus += Number(a.flags.dmgBonus ?? 0) + team.fanfare;
     if (el && xilonenEls.has(el) && xilonenAlly && nightsoul(xilonenAlly)) bonus += 0.3;
-    let dmg = baseAtk(a) * atkMult * mult * (1 + bonus);
+    // Hexerei de Nicole: con su escudo, ataque extra igual al 150% del de Nicole.
+    const nicoleAtk = a.shield > 0 ? Number(a.flags.nicoleAtk ?? 0) : 0;
+    let dmg = (baseAtk(a) * atkMult + nicoleAtk) * mult * (1 + bonus);
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
     const crit = rng.next() < critRate;
     if (crit) {
@@ -832,6 +879,14 @@ export function simulateCombat(
     if (el && opts.apply !== false) dmg *= applyElement(a, target, el);
     applyRaw(a, target, dmg, { el, crit, kind: opts.kind });
     if (a.charId === 'lyney' && (opts.kind === 'charged' || opts.kind === 'skill')) markLyney(target);
+    // Lohen (Errante): ejecuta a enemigos normales con poca vida.
+    if (mods.execute && target.alive && !target.elite && target.hp < target.maxHp * mods.execute) executeEnemy(a, target, 'Lohen: ejecución');
+  };
+
+  const executeEnemy = (a: Ally, target: Enemy, text: string) => {
+    if (!target.alive) return;
+    log(`${text} sobre ${target.name}`);
+    applyRaw(a, target, target.hp + 1, { el: null, kind: 'passive', trueDmg: true });
   };
 
   const heal = (target: Ally, amount: number) => {
@@ -891,6 +946,11 @@ export function simulateCombat(
     log,
     team,
     rewards,
+    rawHit: (a, target, amount, el, trueDmg) => {
+      if (target) applyRaw(a, target, amount, { el, kind: 'passive', trueDmg });
+    },
+    em: (a) => emOf(a),
+    execute: (a, target) => executeEnemy(a, target, `${a.name}: ejecución`),
   };
 
   const endTaunt = (tn: Taunt) => {
@@ -902,6 +962,12 @@ export function simulateCombat(
   };
 
   const damageAlly = (target: Ally, raw: number, attacker: Enemy) => {
+    // Hexerei de Mona: 30% de evadir y aplicar Hydro al atacante.
+    if (target.charId === 'mona' && target.flags.hexerei && rng.next() < 0.3) {
+      emit({ type: 'react', src: target.key, tgt: attacker.key, name: 'Evasión', el: 'Hydro' });
+      applyElement(target, attacker, 'Hydro');
+      return;
+    }
     const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1);
     let dmg = raw * (100 / (100 + def));
     target.lastAttacker = attacker;
@@ -937,6 +1003,12 @@ export function simulateCombat(
       target.hp = target.maxHp;
       log(`Comunicación Animal: ${target.name} recupera toda su vida`);
       emit({ type: 'heal', tgt: target.key, amount: Math.round(target.maxHp * 0.8) });
+    }
+    // Poción de Vida: al bajar al 50%, recupera 30% (una vez).
+    if (target.flags.lifePotion && target.hp > 0 && target.hp < target.maxHp * 0.5) {
+      target.flags.lifePotion = false;
+      heal(target, target.maxHp * 0.3 * Number(target.flags.potionMult ?? 1));
+      log(`${target.name} bebe la poción de Vida`);
     }
     if (target.hp <= 0) revive(target);
   };
@@ -1001,6 +1073,12 @@ export function simulateCombat(
   for (const a of allies) if (Number(a.flags.nightsoulUntil) > 0) ctx.token(a, 'Nightsoul', BOND_VALUES.natlan.nightsoul);
   const citlali = allies.find((x) => x.charId === 'citlali' && Number(x.flags.nightsoulUntil) > 0);
   if (citlali) for (const a of onField()) a.shield = Math.max(a.shield, emOf(citlali) * 1.5);
+  // Poción Prohibida: un Gran Espíritu del Viento atrae a los enemigos y absorbe elementos.
+  for (const a of allies) {
+    if (!a.flags.prohibida) continue;
+    ctx.taunt('Gran Espíritu del Viento', a.maxHp * 0.5, 10, undefined, a);
+    tickers.push({ owner: a, interval: 1.5, timer: 0.5, until: 10, fn: () => ctx.aoe(a, 0.4, 'Anemo', { kind: 'passive' }) });
+  }
   // Bendición de Morax: escudo Geo del 10% de la vida máxima a los On-Field.
   if (run.morax) for (const a of onField()) a.shield = Math.max(a.shield, a.maxHp * 0.1);
   // Efectos al iniciar el combate (solo si el personaje está en su zona).
@@ -1125,7 +1203,7 @@ export function simulateCombat(
 
     const slow = t < slowUntil ? 1 - BOND_VALUES.boreas.slow : 1;
     for (const e of enemies) {
-      if (!e.alive || t < e.frozenUntil) continue;
+      if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil) continue;
       e.attackTimer -= DT * slow;
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;
