@@ -326,7 +326,12 @@ function rollShop(s: GameState, only?: { rarity: Rarity; tier: number }) {
     return out;
   });
   s.shopTier = s.shop.map(() => only?.tier ?? 1);
-  if (!only) rollBlessing(s);
+  // Una bendición de Tier 1 o 2 en la tienda se mantiene en el espacio de la derecha.
+  if (s.blessing?.offer.length === 1) {
+    const last = s.shop.length - 1;
+    if (s.shop[last]) s.pool[s.shop[last]!]++;
+    s.shop[last] = null;
+  }
 }
 
 // ---------- Bendiciones lunares de Columbina ----------
@@ -341,8 +346,8 @@ function blessingPool(s: GameState, tier: number) {
   });
 }
 
-/** Al tirar la tienda: 10% de que aparezca una bendición si Columbina participó en el último combate. */
-function rollBlessing(s: GameState) {
+/** Al iniciar cada nodo: 10% de que aparezca una bendición si Columbina participó en el último combate. */
+export function rollBlessing(s: GameState) {
   s.blessing.offer = [];
   const tier = s.blessing.columbinaTier;
   if (!tier || s.blessing.boughtThisNode) return;
@@ -424,6 +429,7 @@ export const slotCost = (s: GameState, slot: number) => {
 
 export function refreshShop(state: GameState): Result {
   if (state.phase !== 'shop') return fail('Solo puedes refrescar en la fase de tienda.');
+  if ((state.blessing?.offer.length ?? 0) > 1) return fail('La tienda está ocupada por las bendiciones de Tier 3: elige una primero.');
   const s = clone(state);
   if (s.freeRefreshes > 0) s.freeRefreshes--;
   else if (s.mora >= REFRESH_COST) spendMora(s, REFRESH_COST - nodKraiDiscount(s), 'refresh');
@@ -892,8 +898,13 @@ export function nextNode(state: GameState): GameState {
     s.triLunar = { uid, node: s.node };
     s.log.push(`Autoridad Tri-Lunar: ${getChar(s.units[uid].charId).name} gana +25% de ataque, vida y defensa en este nodo.`);
   }
+  // Con la tienda bloqueada se mantienen los personajes y la bendición.
   if (s.shopLocked) s.shopLocked = false;
-  else rollShop(s);
+  else {
+    s.blessing.offer = [];
+    rollShop(s);
+    rollBlessing(s);
+  }
   checkGuild(s);
   // Disturbación de Líneas Ley al iniciar 1-3, 2-2 y 3-2.
   if (LEY_NODES.includes(s.node)) {

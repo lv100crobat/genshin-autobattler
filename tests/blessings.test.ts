@@ -24,11 +24,10 @@ function withField(s: GameState, ids: [string, number][]): GameState {
   return s;
 }
 
-/** Tira la tienda hasta que aparezca una bendición. */
+/** Tira la bendición del inicio de nodo hasta que aparezca una. */
 function untilBlessing(s: GameState): GameState {
-  for (let i = 0; i < 200; i++) {
-    s.freeRefreshes = 1;
-    s = okState(G.refreshShop(s));
+  for (let i = 0; i < 400; i++) {
+    G.rollBlessing(s);
     if (s.blessing.offer.length) return s;
   }
   throw new Error('no apareció ninguna bendición');
@@ -36,12 +35,49 @@ function untilBlessing(s: GameState): GameState {
 
 describe('Bendiciones lunares de Columbina', () => {
   it('no aparecen si Columbina no participó en el último combate', () => {
-    let s = withField(G.newGame(3), [['amber', 1]]);
+    const s = withField(G.newGame(3), [['amber', 1]]);
     for (let i = 0; i < 80; i++) {
+      G.rollBlessing(s);
+      expect(s.blessing.offer).toHaveLength(0);
+    }
+  });
+
+  it('refrescar no tira bendiciones y mantiene la que ya está', () => {
+    let s = withField(G.newGame(3), [['columbina', 1]]);
+    s.blessing.columbinaTier = 1;
+    for (let i = 0; i < 60; i++) {
       s.freeRefreshes = 1;
       s = okState(G.refreshShop(s));
       expect(s.blessing.offer).toHaveLength(0);
     }
+    s = untilBlessing(s);
+    const id = s.blessing.offer[0];
+    s.freeRefreshes = 1;
+    s = okState(G.refreshShop(s));
+    expect(s.blessing.offer).toEqual([id]);
+    expect(s.shop[s.shop.length - 1]).toBeNull();
+  });
+
+  it('con la tienda bloqueada, la bendición se mantiene al pasar de nodo', () => {
+    let s = withField(G.newGame(3), [['columbina', 1]]);
+    s.blessing.columbinaTier = 1;
+    s = untilBlessing(s);
+    const id = s.blessing.offer[0];
+    s = okState(G.toggleLock(s));
+    s.phase = 'result';
+    s = G.nextNode(s);
+    expect(s.blessing.offer).toEqual([id]);
+  });
+
+  it('Tier 2 ofrece bendiciones de Tier 1 y de Tier 2', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed < 60; seed++) {
+      const s = withField(G.newGame(seed), [['columbina', 2]]);
+      s.blessing.columbinaTier = 2;
+      untilBlessing(s);
+      seen.add(s.blessing.offer.length === 1 ? (['hexerei', 'fae', 'lunaescarcha', 'nasha', 'herencia', 'escarchada'].includes(s.blessing.offer[0]) ? 2 : 1) : 3);
+    }
+    expect([...seen].sort()).toEqual([1, 2]);
   });
 
   it('tras combatir, aparecen en el espacio de la derecha (Tier 1) y solo se compra una por fase', () => {
@@ -59,8 +95,7 @@ describe('Bendiciones lunares de Columbina', () => {
     expect(s.blessing.bought).toContain(id);
     // En esta fase de tienda ya no vuelve a aparecer otra.
     for (let i = 0; i < 40; i++) {
-      s.freeRefreshes = 1;
-      s = okState(G.refreshShop(s));
+      G.rollBlessing(s);
       expect(s.blessing.offer).toHaveLength(0);
     }
   });
