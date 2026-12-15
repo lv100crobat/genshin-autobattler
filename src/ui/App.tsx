@@ -4,6 +4,7 @@ import type { CombatResult } from '../engine/combat';
 import { BASE_STATS, BENCH_SIZE, MAP, REFRESH_COST, REVIVE_TIME_PENALTY, ROLE_MODS, XP_BUY_COST } from '../engine/config';
 import { getChar } from '../engine/data';
 import { nodeInfo } from '../engine/enemies';
+import { BLESSING_BY_ID } from '../engine/blessings';
 import { GUILD_MISSIONS, GUILD_REWARD_TEXT, LEY_BY_ID, LEY_RARITY_LABEL, MEDAL_NAME, type LeyRarity } from '../engine/leylines';
 import * as G from '../engine/game';
 import type { GameState, NodeType } from '../engine/types';
@@ -213,9 +214,34 @@ export function App() {
               </div>
             </div>
             <div className="cards">
-              {state.shop.map((id, slot) =>
-                id ? (
-                  <Card key={slot} charId={id} showCost onClick={() => act(G.buy(state, slot))}>
+              {state.shop.map((id, slot) => {
+                // Bendiciones lunares: Tier 3 ocupa toda la tienda; Tier 1 y 2, el espacio de la derecha.
+                const offer = state.blessing?.offer ?? [];
+                const tier3 = offer.length > 0 && BLESSING_BY_ID[offer[0]].tier === 3;
+                const bId = tier3 ? offer[slot] : slot === state.shop.length - 1 && !id ? offer[0] : undefined;
+                if (bId) {
+                  const b = BLESSING_BY_ID[bId];
+                  return (
+                    <div key={slot} className={`card blessing t${b.tier}`} onClick={() => act(G.buyBlessing(state, bId))} title="Comprar bendición">
+                      <div className="blessing-moon" />
+                      <div className="blessing-body">
+                        <span className="ley-rarity">Bendición lunar · Tier {b.tier}</span>
+                        <strong>{b.name}</strong>
+                        <span className="small">{b.desc}</span>
+                        <span className="cost">{b.cost ? `${b.cost} Mora` : 'Gratis'}</span>
+                      </div>
+                    </div>
+                  );
+                }
+                return id ? (
+                  <Card
+                    key={slot}
+                    charId={id}
+                    tier={(state.shopTier?.[slot] ?? 1) as 1 | 2 | 3}
+                    showCost
+                    cost={G.slotCost(state, slot)}
+                    onClick={() => act(G.buy(state, slot))}
+                  >
                     <button
                       className="details-btn"
                       onClick={(e) => {
@@ -228,8 +254,18 @@ export function App() {
                   </Card>
                 ) : (
                   <div key={slot} className="card empty">Vendido</div>
-                ),
-              )}
+                );
+              })}
+              {(state.blessing?.offer.length ?? 0) > 5 &&
+                state.blessing.offer.slice(5).map((bId) => (
+                  <div key={bId} className="card blessing t3" onClick={() => act(G.buyBlessing(state, bId))}>
+                    <div className="blessing-moon" />
+                    <div className="blessing-body">
+                      <strong>{BLESSING_BY_ID[bId].name}</strong>
+                      <span className="small">{BLESSING_BY_ID[bId].desc}</span>
+                    </div>
+                  </div>
+                ))}
             </div>
           </section>
 

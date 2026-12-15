@@ -964,8 +964,8 @@
    "skillName": "Moonlit Melancholy",
    "burstName": "Moonlit Lullaby",
    "skill": "(12 s): 150% de daño Hydro en área.",
-   "burst": "(25 s): 300% de daño Hydro en área.",
-   "passive": "Autoridad Tri-Lunar: al inicio de cada nodo, un aliado del campo al azar (ella incluida) gana +25% de ataque, vida y defensa en ese nodo."
+   "burst": "(25 s): 300% de daño Hydro en área; las reacciones lunares hacen 25% más de daño durante 15 s.",
+   "passive": "Autoridad Tri-Lunar: al inicio de cada nodo, un aliado del campo al azar (ella incluida) gana +25% de ataque, vida y defensa en ese nodo. Después de participar en un combate, sus bendiciones lunares pueden aparecer en la tienda (10% por tirada, en el espacio de la derecha); las que se ofrecen dependen de su Tier."
   }
  }
 ]

@@ -75,7 +75,7 @@ export const BONDS: BondDef[] = [
   { id: 'trilunar', name: 'Autoridad Tri-Lunar', thresholds: [1], tiers: ['Al inicio de cada nodo, +25% ataque, vida y defensa a un aliado al azar'], implemented: true },
   { id: 'crecimiento', name: 'Arconte en Crecimiento', thresholds: [1], tiers: ['Mavuika sube una estrella cada 3 combates; a 5★ gana el lazo Arconte'], implemented: true },
   { id: 'red', name: 'Red de Inteligencia del Norte', thresholds: [1], tiers: ['Nefer se une a Sumeru o Nod Krai, el que tenga más miembros'], implemented: true },
-  { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Andrius ralentiza 25% a los enemigos por 10 s'], implemented: true },
+  { id: 'boreas', name: 'Caballero de Boreas', thresholds: [1], tiers: ['Bajo 50% de vida, Varka invoca a Andrius hasta el final del combate: ralentiza 25% a los enemigos y hace 110% de daño Cryo cada 3 s'], implemented: true },
   { id: 'iudex', name: 'Iudex', thresholds: [1], tiers: ['Neuvillette gana +1% de vida por enemigo derrotado (permanente, máx. 40%)'], implemented: true },
 ];
 

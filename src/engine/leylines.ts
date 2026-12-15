@@ -91,6 +91,8 @@ export interface RunMods {
   espirituales?: boolean;
   ultimatum?: boolean;
   forense?: boolean;
+  /** Bendición Comunicación Animal (solo el siguiente combate). */
+  animal?: boolean;
 }
 
 export function runModsFrom(leyLines: string[]): RunMods {

@@ -40,6 +40,7 @@ import {
   runModsFrom,
   type LeyRarity,
 } from './leylines';
+import { BLESSING_BY_ID, BLESSING_CHANCE, BLESSINGS } from './blessings';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { simulateCombat, type CombatAllyInput, type CombatResult } from './combat';
 import { CHARACTERS, charsOfRarity, getChar } from './data';
@@ -116,6 +117,8 @@ export function unitExtraBonds(s: GameState, uid: number): string[] {
   const out: string[] = [];
   if (s.equipment[uid]) out.push(s.equipment[uid]);
   if (s.units[uid]?.charId === 'nefer') out.push(neferBond(s));
+  // Canción Lunar: todos pasan a ser de Nod Krai.
+  if (hasBlessing(s, 'cancion') && !getChar(s.units[uid].charId).bonds.includes('nodkrai') && !out.includes('nodkrai')) out.push('nodkrai');
   return out;
 }
 
@@ -144,6 +147,11 @@ export function unitBonds(s: GameState, uid: number): string[] {
 function newRun(): RunCounters {
   return { moraOnXp: 0, moraOnRefresh: 0, spentThisNode: false, refreshedWithMoraThisNode: false, riqueza: -1, largoPlazoPaid: false, alquimiaLeft: -1, dice: false, premium5Planes: [] };
 }
+function newBlessing(): GameState['blessing'] {
+  return { offer: [], boughtThisNode: false, bought: [], columbinaTier: 0, animal: false, kuutar: false, carmesi: false };
+}
+export const hasBlessing = (s: GameState, id: string) => s.blessing?.bought.includes(id) ?? false;
+
 function newGuild(): GuildState {
   return { missions: {}, done: [] };
 }
@@ -172,6 +180,9 @@ export function normalize(s: GameState): GameState {
   s.triLunar ??= null;
   s.neferChoice ??= 'sumeru';
   s.unlocked ??= [];
+  s.shopTier ??= s.shop.map(() => 1);
+  s.blessing ??= newBlessing();
+  s.unitBonus ??= {};
   return s;
 }
 
@@ -253,6 +264,9 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     triLunar: null,
     neferChoice: 'sumeru',
     unlocked: [],
+    shopTier: [],
+    blessing: newBlessing(),
+    unitBonus: {},
   };
   // Locura: nodos al azar de los Planos 2 y 3 (nunca de Recompensa).
   s.madness = withRng(s, (rng) => {
@@ -300,18 +314,113 @@ function pickFromPool(s: GameState, rng: Rng, rarity: Rarity): string | null {
 }
 
 /** Devuelve al pool lo que había en la tienda y saca 5 personajes nuevos. */
-function rollShop(s: GameState) {
+function rollShop(s: GameState, only?: { rarity: Rarity; tier: number }) {
   for (const id of s.shop) if (id) s.pool[id]++;
   s.shop = withRng(s, (rng) => {
     const out: (string | null)[] = [];
     for (let i = 0; i < SHOP_SIZE; i++) {
-      const id = pickFromPool(s, rng, rollRarity(s, rng));
+      const id = pickFromPool(s, rng, only ? only.rarity : rollRarity(s, rng));
       if (id) s.pool[id]--;
       out.push(id);
     }
     return out;
   });
+  s.shopTier = s.shop.map(() => only?.tier ?? 1);
+  if (!only) rollBlessing(s);
 }
+
+// ---------- Bendiciones lunares de Columbina ----------
+
+/** Bendiciones que se pueden ofrecer: del Tier de Columbina (y menores), sin repetir, con algo que dar. */
+function blessingPool(s: GameState, tier: number) {
+  return BLESSINGS.filter((b) => {
+    if (s.blessing.bought.includes(b.id)) return false;
+    if (tier === 3 ? b.tier !== 3 : b.tier > tier) return false;
+    if (b.gives && !b.gives.some((g) => CHARACTERS.some((c) => c.id === g.id))) return false;
+    return true;
+  });
+}
+
+/** Al tirar la tienda: 10% de que aparezca una bendición si Columbina participó en el último combate. */
+function rollBlessing(s: GameState) {
+  s.blessing.offer = [];
+  const tier = s.blessing.columbinaTier;
+  if (!tier || s.blessing.boughtThisNode) return;
+  if (withRng(s, (rng) => rng.next()) >= BLESSING_CHANCE) return;
+  if (tier === 3 && blessingPool(s, 3).length) {
+    // Tier 3: la tienda entera ofrece todas las bendiciones de Tier 3.
+    for (const id of s.shop) if (id) s.pool[id]++;
+    s.shop = s.shop.map(() => null);
+    s.blessing.offer = blessingPool(s, 3).map((b) => b.id);
+    s.log.push('Columbina: la tienda ofrece las bendiciones de la Luna.');
+    return;
+  }
+  const pool = blessingPool(s, Math.min(tier, 2));
+  if (!pool.length) return;
+  const pick = withRng(s, (rng) => rng.pick(pool));
+  const last = s.shop.length - 1;
+  if (s.shop[last]) s.pool[s.shop[last]!]++;
+  s.shop[last] = null;
+  s.blessing.offer = [pick.id];
+  s.log.push(`Columbina ofrece una bendición lunar: ${pick.name}.`);
+}
+
+export function buyBlessing(state: GameState, id: string): Result {
+  if (state.phase !== 'shop') return fail('Solo en la fase de tienda.');
+  if (!state.blessing.offer.includes(id)) return fail('Esa bendición no está en la tienda.');
+  if (state.blessing.boughtThisNode) return fail('Solo puedes comprar una bendición por fase de tienda.');
+  const def = BLESSING_BY_ID[id];
+  if (state.mora < def.cost) return fail(`Necesitas ${def.cost} Mora.`);
+  const s = clone(state);
+  if (def.cost) spendMora(s, def.cost, 'buy');
+  s.blessing.bought.push(id);
+  s.blessing.boughtThisNode = true;
+  s.blessing.offer = [];
+  const msgs: string[] = [];
+  for (const g of def.gives ?? []) if (CHARACTERS.some((c) => c.id === g.id)) msgs.push(grantUnit(s, g.id, g.tier as Tier));
+  switch (id) {
+    case 'vergel':
+      s.hp = Math.min(s.maxHp, s.hp + 2);
+      break;
+    case 'kuuhenki':
+      s.mora += 1;
+      break;
+    case 'animal':
+      s.blessing.animal = true;
+      break;
+    case 'kuutar':
+      s.blessing.kuutar = true;
+      break;
+    case 'carmesi':
+      s.blessing.carmesi = true;
+      break;
+    case 'kuuvaki':
+      rollShop(s, { rarity: 3, tier: 1 });
+      break;
+    case 'herencia':
+      rollShop(s, { rarity: 4, tier: 2 });
+      break;
+    case 'escarchada':
+      rollShop(s, { rarity: 5, tier: 1 });
+      break;
+    case 'festival':
+      for (const c of CHARACTERS) if (c.bonds.includes('nodkrai') && c.id !== 'columbina') msgs.push(grantUnit(s, c.id, 3));
+      break;
+    case 'ninkiggia':
+      s.mora += 80;
+      s.hp = Math.min(s.maxHp, s.hp + 100);
+      break;
+  }
+  s.log.push(`Bendición lunar: ${def.name}.${msgs.length ? ' ' + msgs.join(' ') : ''}`);
+  checkGuild(s);
+  return ok(s);
+}
+
+/** Precio de un espacio de la tienda (Tier 2 = 3 copias). */
+export const slotCost = (s: GameState, slot: number) => {
+  const id = s.shop[slot];
+  return id ? COST[getChar(id).rarity] * COPIES_TO_MERGE(getChar(id).rarity) ** ((s.shopTier?.[slot] ?? 1) - 1) : 0;
+};
 
 export function refreshShop(state: GameState): Result {
   if (state.phase !== 'shop') return fail('Solo puedes refrescar en la fase de tienda.');
@@ -397,13 +506,15 @@ export function buy(state: GameState, slot: number): Result {
   if (state.phase !== 'shop') return fail('Solo puedes comprar en la fase de tienda.');
   const id = state.shop[slot];
   if (!id) return fail('Ese espacio está vacío.');
-  const cost = COST[getChar(id).rarity];
+  const tier = (state.shopTier?.[slot] ?? 1) as Tier;
+  const cost = slotCost(state, slot);
   if (state.mora < cost) return fail(`Necesitas ${cost} Mora.`);
-  if (state.bench.length >= BENCH_SIZE && !wouldMerge(state, id)) return fail('La banca está llena.');
+  if (state.bench.length >= BENCH_SIZE && !(tier === 1 && wouldMerge(state, id))) return fail('La banca está llena.');
   const s = clone(state);
   spendMora(s, cost, 'buy');
   s.shop[slot] = null;
-  addUnit(s, id);
+  if (tier > 1) s.pool[id] = Math.max(0, s.pool[id] - (COPIES_TO_MERGE(getChar(id).rarity) ** (tier - 1) - 1));
+  addUnit(s, id, tier);
   s.log.push(...mergeAll(s));
   checkGuild(s);
   return ok(s);
@@ -536,7 +647,23 @@ export function runCombat(s: GameState): CombatResult {
     const u = s.units[f.uid];
     if (u.stars) allies[i].rarity = u.stars;
     if (hexOn.includes(f.uid)) allies[i].hexerei = true;
-    if (s.triLunar && s.triLunar.node === s.node && s.triLunar.uid === f.uid) {
+    const add = (key: 'permAtk' | 'permHp' | 'permDef', v: number) => (allies[i][key] = (allies[i][key] ?? 0) + v);
+    // Ofrendas de Kuutar: bono permanente de la unidad.
+    const ub = s.unitBonus?.[f.uid] ?? 0;
+    if (ub) {
+      add('permAtk', ub);
+      add('permDef', ub);
+      add('permHp', ub);
+    }
+    // Canción Lunar: +50% ataque y defensa y +200 de Maestría.
+    if (hasBlessing(s, 'cancion')) {
+      add('permAtk', 0.5);
+      add('permDef', 0.5);
+      allies[i].emBonus = (allies[i].emBonus ?? 0) + 200;
+    }
+    // Resplandor Ascendente: +50% de daño a Hydro, Dendro, Electro y Geo.
+    if (hasBlessing(s, 'resplandor') && ['Hydro', 'Dendro', 'Electro', 'Geo'].includes(getChar(u.charId).element)) allies[i].dmgBonus = 0.5;
+    if (s.triLunar && s.triLunar.node === s.node && (s.triLunar.uid === f.uid || hasBlessing(s, 'revelacion'))) {
       const b = BOND_VALUES.trilunar.bonus;
       allies[i].permAtk = (allies[i].permAtk ?? 0) + b;
       allies[i].permHp = (allies[i].permHp ?? 0) + b;
@@ -546,7 +673,10 @@ export function runCombat(s: GameState): CombatResult {
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
   const k = 1 + (s.enemyBuff ?? 0);
   const enemies = encounterFor(s.node, isMadness(s)).map((e) => (k === 1 ? e : { ...e, hp: Math.round(e.hp * k), atk: Math.round(e.atk * k * 10) / 10, def: Math.round(e.def * k) }));
-  return simulateCombat(allies, enemies, NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus, runModsFrom(s.leyLines ?? []));
+  return simulateCombat(allies, enemies, NODE_TIME[info.type], s.rngState ^ (s.node * 7919), adeptus, {
+    ...runModsFrom(s.leyLines ?? []),
+    animal: s.blessing?.animal,
+  });
 }
 
 export function isMadness(s: GameState, node: number = s.node): boolean {
@@ -563,8 +693,25 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   const s = clone(state);
   const info = nodeInfo(s.node);
   // Los nodos de Recompensa no se pueden perder.
-  const won = result.won || info.type === 'recompensa';
   const extra: string[] = [];
+  let won = result.won || info.type === 'recompensa';
+  // Luna Carmesí: la próxima derrota no cuenta.
+  if (!won && s.blessing.carmesi) {
+    won = true;
+    s.blessing.carmesi = false;
+    extra.push('Luna Carmesí: la derrota no cuenta');
+  }
+  // Ofrendas de Kuutar: si ganas, los que participaron ganan +5% para siempre.
+  if (s.blessing.kuutar) {
+    s.blessing.kuutar = false;
+    if (won) {
+      for (const f of s.field) s.unitBonus[f.uid] = Math.round(((s.unitBonus[f.uid] ?? 0) + 0.05) * 1000) / 1000;
+      extra.push('Ofrendas de Kuutar: los participantes ganan +5% de ataque, defensa y vida para siempre');
+    }
+  }
+  s.blessing.animal = false;
+  // Columbina: si participó, sus bendiciones pueden aparecer en la tienda.
+  s.blessing.columbinaTier = Math.max(0, ...s.field.filter((f) => s.units[f.uid].charId === 'columbina').map((f) => s.units[f.uid].tier));
 
   let damage = 0;
   if (!won) {
@@ -572,6 +719,11 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
     damage = remainingTens * DAMAGE_PER_10_PERCENT + (info.type === 'jefe' ? BOSS_LOSS_PENALTY : LOSS_PENALTY)[info.plane];
   }
   s.hp = Math.max(0, s.hp - damage);
+  if (s.hp > 0 && hasBlessing(s, 'lunaescarcha')) {
+    const before = s.hp;
+    s.hp = Math.min(s.maxHp, s.hp + 5);
+    if (s.hp > before) extra.push(`Principios Lunaescarcha: +${s.hp - before} de vida`);
+  }
   if (s.hp > 0 && hasLey(s, 'chuychu')) {
     const before = s.hp;
     s.hp = Math.min(s.maxHp, s.hp + 2);
@@ -703,6 +855,7 @@ export function nextNode(state: GameState): GameState {
   }
   s.run.spentThisNode = false;
   s.run.refreshedWithMoraThisNode = false;
+  s.blessing.boughtThisNode = false;
 
   s.node++;
   s.phase = 'shop';

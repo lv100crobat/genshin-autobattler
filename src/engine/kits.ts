@@ -695,6 +695,9 @@ export const KITS: Record<string, Kit> = {
     },
     burst(c, a) {
       c.aoe(a, 3, 'Hydro', { kind: 'burst' });
+      // Las reacciones lunares hacen 25% más de daño durante 15 s.
+      c.team.lunarBonusUntil = c.t + 15;
+      c.log('Columbina: +25% de daño a las reacciones lunares durante 15 s');
     },
   },
 

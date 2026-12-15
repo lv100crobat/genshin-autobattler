@@ -37,6 +37,10 @@ export interface CombatAllyInput {
   hexerei?: boolean;
   /** Iudex: vida extra ya acumulada en combates anteriores. */
   iudexStart?: number;
+  /** Maestría Elemental extra plana (Canción Lunar). */
+  emBonus?: number;
+  /** Bono de daño permanente (Resplandor Ascendente). */
+  dmgBonus?: number;
 }
 
 export interface AllyStats {
@@ -205,6 +209,8 @@ export interface CombatCtx {
     leadAttackHooks: ((target: Enemy) => void)[];
     /** Se llaman tras cada reacción (elementos que participaron). */
     reactionHooks: ((els: Element[]) => void)[];
+    /** Definitiva de Columbina: +25% de daño de reacciones lunares hasta este momento. */
+    lunarBonusUntil: number;
   };
   rewards: CombatRewards;
 }
@@ -317,7 +323,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       defBonus += adeptusVal('def');
     }
     // Líneas Ley.
-    let emBonus = 0;
+    let emBonus = a.emBonus ?? 0;
     let emMult = 0;
     if (run.carisma && idx === firstOn) atkBonus += 0.2;
     if (run.barbatos && a.zone === 'on') atkSpeed += 0.15;
@@ -475,6 +481,7 @@ export function simulateCombat(
         natlanMedal: !c.bonds.includes('natlan') && !!a.extraBonds?.includes('natlan'),
         hexerei: !!a.hexerei,
         iudexStart: a.iudexStart ?? 0,
+        dmgBonus: a.dmgBonus ?? 0,
       },
     };
   });
@@ -519,6 +526,7 @@ export function simulateCombat(
   let revives = 0;
   let slowUntil = -1;
   let boreasUsed = false;
+  let animalUsed = false;
 
   const onField = () => allies.filter((a) => a.zone === 'on');
   const aliveEnemies = () => enemies.filter((e) => e.alive);
@@ -545,6 +553,7 @@ export function simulateCombat(
     nilouBloom: false,
     leadAttackHooks: [],
     reactionHooks: [],
+    lunarBonusUntil: -1,
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
@@ -607,7 +616,8 @@ export function simulateCombat(
   const lunarHit = (src: Ally, target: Enemy, amount: number, el: Element, name: string) => {
     if (!target.alive) return;
     const crit = rng.next() < src.critRate;
-    applyRaw(src, target, amount * (crit ? 1 + src.critDmg : 1), { el, crit, kind: 'reaction' });
+    const columbina = t < team.lunarBonusUntil ? 1.25 : 1;
+    applyRaw(src, target, amount * columbina * (crit ? 1 + src.critDmg : 1), { el, crit, kind: 'reaction' });
     if (name) emit({ type: 'react', src: src.key, tgt: target.key, name, el });
   };
   /** Daño base lunar: el ataque de los dos personajes de la reacción, menos el 50%. */
@@ -789,6 +799,7 @@ export function simulateCombat(
       }
     }
     if (mods.natlan >= 0 && a.charDef.bonds.includes('natlan')) bonus += BOND_VALUES.natlan.dmg[mods.natlan];
+    bonus += Number(a.flags.dmgBonus ?? 0);
     if (el && xilonenEls.has(el) && xilonenAlly && nightsoul(xilonenAlly)) bonus += 0.3;
     let dmg = baseAtk(a) * atkMult * mult * (1 + bonus);
     if (opts.quarterVsElite && target.elite) dmg *= PERCENT_HP_VS_ELITE;
@@ -903,9 +914,29 @@ export function simulateCombat(
     emit({ type: 'hurt', src: attacker.key, tgt: target.key, amount: Math.round(dmg) });
     target.kit.onDamaged?.(ctx, target);
     if (mods.boreas && !boreasUsed && target.charId === 'varka' && target.hp > 0 && target.hp < target.maxHp / 2) {
+      // Andrius se queda hasta el final del combate: ralentiza y ataca cada 3 s.
       boreasUsed = true;
-      slowUntil = t + BOND_VALUES.boreas.duration;
-      log('Varka invoca a Andrius: los enemigos se ralentizan');
+      slowUntil = Infinity;
+      log('Varka invoca a Andrius hasta el final del combate');
+      ctx.token(target, 'Andrius', 999);
+      const varka = target;
+      tickers.push({
+        owner: varka,
+        interval: 3,
+        timer: 3,
+        until: Infinity,
+        fn: () => {
+          const e = ctx.front();
+          if (e) hit(varka, e, 1.1, 'Cryo', { kind: 'passive' });
+        },
+      });
+    }
+    // Comunicación Animal: el primer aliado que baja al 20% vuelve al 100% (una vez).
+    if (run.animal && !animalUsed && target.hp > 0 && target.hp <= target.maxHp * 0.2) {
+      animalUsed = true;
+      target.hp = target.maxHp;
+      log(`Comunicación Animal: ${target.name} recupera toda su vida`);
+      emit({ type: 'heal', tgt: target.key, amount: Math.round(target.maxHp * 0.8) });
     }
     if (target.hp <= 0) revive(target);
   };

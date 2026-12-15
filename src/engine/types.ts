@@ -112,6 +112,24 @@ export interface GameState {
   neferChoice: 'sumeru' | 'nodkrai';
   /** Personajes que ya salen en la tienda aunque normalmente no (Mavuika 5★). */
   unlocked: string[];
+  /** Tier de cada espacio de la tienda (Herencia de la Luna Carmesí da Tier 2). */
+  shopTier: number[];
+  /** Bendiciones lunares de Columbina. */
+  blessing: {
+    /** Bendiciones en la tienda ahora. */
+    offer: string[];
+    boughtThisNode: boolean;
+    /** Compradas en esta partida (no se repiten). */
+    bought: string[];
+    /** Tier de Columbina si participó en el último combate (0 = no participó). */
+    columbinaTier: number;
+    /** Efectos pendientes para el siguiente combate. */
+    animal: boolean;
+    kuutar: boolean;
+    carmesi: boolean;
+  };
+  /** Bonos permanentes por unidad (Ofrendas de Kuutar): fracción de ataque, defensa y vida. */
+  unitBonus: Record<number, number>;
 }
 
 export interface RunCounters {

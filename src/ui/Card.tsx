@@ -42,6 +42,7 @@ export function Card({
   charId,
   tier,
   showCost,
+  cost,
   compact,
   children,
   onClick,
@@ -54,6 +55,8 @@ export function Card({
   stars?: number;
   tier?: Tier;
   showCost?: boolean;
+  /** Precio si no es el normal (Tier 2 en la tienda). */
+  cost?: number;
   compact?: boolean;
   children?: React.ReactNode;
   onClick?: () => void;
@@ -74,7 +77,7 @@ export function Card({
         <div className="card-meta">
           <span style={{ color: RARITY_COLOR[rarity] }}>{'★'.repeat(rarity)}</span>
           {tier && tier > 1 && <span className="tier">T{tier}</span>}
-          {showCost && <span className="cost">{COST[c.rarity]} Mora</span>}
+          {showCost && <span className="cost">{cost ?? COST[c.rarity]} Mora</span>}
         </div>
         {!compact && (
           <div className="card-meta small">
