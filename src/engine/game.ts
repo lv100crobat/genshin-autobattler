@@ -318,16 +318,23 @@ function rollRarity(s: GameState, rng: Rng): Rarity {
   return 1;
 }
 
+/** Peso en el sorteo de la tienda. Mavuika 2★ tiene una sola copia, pero sale tan seguido como un 2★ normal. */
+function shopWeight(s: GameState, id: string): number {
+  const n = s.pool[id] ?? 0;
+  if (id === 'mavuika' && n > 0) return POOL_COPIES[2];
+  return n;
+}
+
 function pickFromPool(s: GameState, rng: Rng, rarity: Rarity): string | null {
   for (let r = rarity; r >= 1; r--) {
     const unlocked = (s.unlocked ?? []).map(getChar).filter((c) => c.rarity === r);
     const options = [...charsOfRarity(r as Rarity), ...unlocked].filter((c) => s.pool[c.id] > 0 && !uniqueOwned(s, c.id));
-    const total = options.reduce((sum, c) => sum + s.pool[c.id], 0);
+    const total = options.reduce((sum, c) => sum + shopWeight(s, c.id), 0);
     if (total === 0) continue;
     let x = rng.next() * total;
     for (const c of options) {
-      if (x < s.pool[c.id]) return c.id;
-      x -= s.pool[c.id];
+      if (x < shopWeight(s, c.id)) return c.id;
+      x -= shopWeight(s, c.id);
     }
   }
   return null;

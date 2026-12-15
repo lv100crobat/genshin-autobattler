@@ -114,3 +114,24 @@ describe('Etapa final', () => {
     expect(found).toBe(true);
   });
 });
+
+describe('Mavuika 2★ en la tienda', () => {
+  it('sale con la frecuencia de un 2★ normal y nunca dos veces', async () => {
+    const G = await import('../src/engine/game');
+    let seen = 0, jean = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      let s = G.newGame(seed);
+      s.level = 4;
+      s.mora = 999;
+      for (let k = 0; k < 5; k++) {
+        const r = G.refreshShop(s) as any;
+        s = r.state ?? r;
+        const m = s.shop.filter((x) => x === 'mavuika').length;
+        expect(m).toBeLessThanOrEqual(1);
+        seen += m;
+        jean += s.shop.filter((x) => x === 'jean').length;
+      }
+    }
+    expect(seen).toBeGreaterThan(jean * 0.4);
+  });
+});
