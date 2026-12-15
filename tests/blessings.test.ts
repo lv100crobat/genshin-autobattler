@@ -42,20 +42,16 @@ describe('Bendiciones lunares de Columbina', () => {
     }
   });
 
-  it('refrescar no tira bendiciones y mantiene la que ya está', () => {
+  it('refrescar también puede sacar una bendición', () => {
     let s = withField(G.newGame(3), [['columbina', 1]]);
     s.blessing.columbinaTier = 1;
-    for (let i = 0; i < 60; i++) {
+    let found = false;
+    for (let i = 0; i < 200 && !found; i++) {
       s.freeRefreshes = 1;
       s = okState(G.refreshShop(s));
-      expect(s.blessing.offer).toHaveLength(0);
+      found = s.blessing.offer.length === 1 && s.shop[s.shop.length - 1] === null;
     }
-    s = untilBlessing(s);
-    const id = s.blessing.offer[0];
-    s.freeRefreshes = 1;
-    s = okState(G.refreshShop(s));
-    expect(s.blessing.offer).toEqual([id]);
-    expect(s.shop[s.shop.length - 1]).toBeNull();
+    expect(found).toBe(true);
   });
 
   it('con la tienda bloqueada, la bendición se mantiene al pasar de nodo', () => {
@@ -93,9 +89,10 @@ describe('Bendiciones lunares de Columbina', () => {
     const id = s.blessing.offer[0];
     s = okState(G.buyBlessing(s, id));
     expect(s.blessing.bought).toContain(id);
-    // En esta fase de tienda ya no vuelve a aparecer otra.
+    // En esta fase de tienda ya no vuelve a aparecer otra, ni refrescando.
     for (let i = 0; i < 40; i++) {
-      G.rollBlessing(s);
+      s.freeRefreshes = 1;
+      s = okState(G.refreshShop(s));
       expect(s.blessing.offer).toHaveLength(0);
     }
   });

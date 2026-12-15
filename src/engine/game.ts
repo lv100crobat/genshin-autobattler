@@ -346,7 +346,7 @@ function blessingPool(s: GameState, tier: number) {
   });
 }
 
-/** Al iniciar cada nodo: 10% de que aparezca una bendición si Columbina participó en el último combate. */
+/** Al iniciar cada nodo y al refrescar: 10% de que aparezca una bendición si Columbina participó en el último combate. */
 export function rollBlessing(s: GameState) {
   s.blessing.offer = [];
   const tier = s.blessing.columbinaTier;
@@ -435,7 +435,10 @@ export function refreshShop(state: GameState): Result {
   else if (s.mora >= REFRESH_COST) spendMora(s, REFRESH_COST - nodKraiDiscount(s), 'refresh');
   else return fail(`Necesitas ${REFRESH_COST} Mora para refrescar.`);
   s.shopLocked = false;
+  // Refrescar también es una tirada de bendición: la tienda entera se vuelve a sacar.
+  s.blessing.offer = [];
   rollShop(s);
+  rollBlessing(s);
   checkGuild(s);
   return ok(s);
 }
