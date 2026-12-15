@@ -1219,8 +1219,8 @@
    "gremio"
   ],
   "kit": {
-   "skill": "Cambia según el elemento de la región elegida (ver lazo Viajero).",
-   "burst": "Cambia según el elemento de la región elegida.",
+   "skill": "(10 s) según elemento. Anemo: 140% en área. Geo: 160% y escudo de 15% de su vida. Electro: 3 rayos de 60%. Dendro: 130% en área. Hydro: 180% (pierde 3% de vida). Pyro: llama de 60% cada 2 s durante 8 s.",
+   "burst": "(20 s) según elemento. Anemo: 50% en área cada segundo durante 5 s. Geo: 3 ondas de 90% en área. Electro: 180% en área y 12 s de ataques coordinados de 35%. Dendro: 50% en área cada segundo durante 10 s. Hydro: 160% en área y 40% cada 2 s durante 6 s. Pyro: 260% en área.",
    "passive": "Elige región: Mondstadt (Anemo), Liyue (Geo), Inazuma (Electro), Sumeru (Dendro), Fontaine (Hydro) o Natlan (Pyro). Se une a ese lazo regional y cambia de elemento y de kit."
   }
  },
@@ -1242,9 +1242,9 @@
   "kit": {
    "skillName": "Salon Solitaire",
    "burstName": "Let the People Rejoice",
-   "skill": "(18 s): según su modo. Pneuma: una Mini-Oceanida cura a los aliados On-Field un 5% de la vida máxima de Furina cada 7 s. Ousia: Usher (50% Hydro cada 3 s), Chevalmarin (25% cada 1,5 s) y Crabaletta (80% cada 5 s) atacan durante 15 s; Furina pierde 1% de su vida por golpe y el equipo gana +4% de daño por golpe (máx. +40%).",
+   "skill": "(18 s): Pneuma: 100% de daño Hydro en área. Ousia: Usher (50% Hydro cada 3 s), Chevalmarin (25% cada 1,5 s) y Crabaletta (80% cada 5 s) atacan durante 15 s; Furina pierde 1% de su vida por golpe y el equipo gana +4% de daño por golpe (máx. +40%).",
    "burst": "(20 s): 150% de daño Hydro en área.",
-   "passive": "Solo por lazo: con Fontaine 3+ activo, 5 victorias seguidas la traen en Tier 2. Mascarada: elige Fontaine (Arkhe Pneuma, +20% de vida al equipo) o Arconte (Arkhe Ousia)."
+   "passive": "Solo por lazo: con Fontaine 3+ activo, 5 victorias seguidas la traen en Tier 2. Mascarada: Fontaine (Arkhe Pneuma: +20% de vida al equipo y una Mini-Oceanida que cura 5% de la vida de Furina cada 7 s) o Arconte (Arkhe Ousia)."
   }
  },
  {
@@ -1262,9 +1262,9 @@
   "kit": {
    "skillName": "All Is Ash",
    "burstName": "Balemoon Rising",
-   "skill": "(al iniciar): marca al enemigo del frente con Deuda de Sangre: pierde 1% de su vida máxima cada 4 s (0,25% élites y jefes); al morir, la marca pasa a otro. Además, cada 15 s hace 120% de daño Pyro en área.",
+   "skill": "(15 s): 120% de daño Pyro en área. Al iniciar el combate marca al enemigo del frente con Deuda de Sangre: pierde 1% de su vida máxima cada 4 s (0,25% élites y jefes); al morir, la marca pasa a otro.",
    "burst": "(20 s): 250% de daño Pyro en área.",
-   "passive": "Llega con el lazo Mellizos Mágicos tras un combate (una vez). No se vende, ocupa un espacio Off-Field y se va si se rompe el lazo."
+   "passive": "5★ sin lazo. Llega con Mellizos Mágicos tras un combate (una vez). No se vende, ocupa un espacio Off-Field y se va si se rompe el lazo."
   }
  }
 ]
