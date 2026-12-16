@@ -1096,7 +1096,7 @@
   ],
   "kit": {
    "skill": "(10 s): 120% de daño Cryo al enemigo del frente y le reduce la defensa un 20% durante 10 s.",
-   "burst": "(20 s): 180% de daño Cryo en área y quita a cada enemigo el 20% de su vida máxima.",
+   "burst": "(20 s): 180% de daño Cryo en área y quita a cada enemigo el 20% de su vida máxima (5% a élites y jefes).",
    "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes).",
    "skillName": "Unforeseen Strike",
    "burstName": "Manifest Judgement"

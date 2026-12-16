@@ -834,8 +834,8 @@ export const KITS: Record<string, Kit> = {
     },
     burst(c, a) {
       c.aoe(a, 1.8, 'Cryo', { kind: 'burst' });
-      // Manifest Judgement: quita el 20% de la vida máxima a cada enemigo.
-      for (const e of c.enemies) if (e.alive) c.rawHit(a, e, e.maxHp * 0.2, 'Cryo', true);
+      // Manifest Judgement: quita el 20% de la vida máxima a cada enemigo (5% a élites y jefes).
+      for (const e of c.enemies) if (e.alive) c.rawHit(a, e, e.maxHp * (e.elite ? 0.05 : 0.2), 'Cryo', true);
     },
   },
 
