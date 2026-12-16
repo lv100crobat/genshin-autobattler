@@ -386,7 +386,9 @@
   "kit": {
    "skill": "(al iniciar): imbuye su espada con Anemo durante todo el combate.",
    "burst": "(30 s): 150% de daño Anemo a todos los enemigos y 100% del elemento de su segunda espada.",
-   "passive": "Si es el primero On-Field y el segundo On-Field es Hydro, Cryo o Pyro, su segunda espada toma ese elemento y alterna ambos en sus ataques."
+   "passive": "Si es el primero On-Field y el segundo On-Field es Hydro, Cryo o Pyro, su segunda espada toma ese elemento y alterna ambos en sus ataques.",
+   "skillName": "Windbound Execution",
+   "burstName": "Northwind Avatar"
   }
  },
  {
@@ -1007,7 +1009,9 @@
   "kit": {
    "skill": "(12 s): 90% de daño Anemo en área.",
    "burst": "(20 s): cura a los aliados On-Field un 15% de su vida máxima y hace 100% de daño Anemo en área.",
-   "passive": "Errante: +20 de Maestría Elemental a todo el equipo."
+   "passive": "Errante: +20 de Maestría Elemental a todo el equipo.",
+   "skillName": "Savvy Strategy: Splitting the Spoils",
+   "burstName": "Hidden Aces: Seven Tools of the Hunter"
   }
  },
  {
@@ -1093,7 +1097,9 @@
   "kit": {
    "skill": "(10 s): 120% de daño Cryo al enemigo del frente.",
    "burst": "(20 s): 180% de daño Cryo en área.",
-   "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes)."
+   "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes).",
+   "skillName": "Unforeseen Strike",
+   "burstName": "Manifest Judgement"
   }
  },
  {
@@ -1114,7 +1120,9 @@
   "kit": {
    "skill": "(15 s): 80% de daño Pyro en área y un escudo a los aliados On-Field igual al 20% de su vida máxima.",
    "burst": "(20 s): 200% de daño Pyro en área.",
-   "passive": "Errante: +25% de ataque a todo el equipo. Hexerei: los aliados con su escudo ganan ataque igual al 150% del ataque de Nicole."
+   "passive": "Errante: +25% de ataque a todo el equipo. Hexerei: los aliados con su escudo ganan ataque igual al 150% del ataque de Nicole.",
+   "skillName": "Revelation: Uncreated Light",
+   "burstName": "Revelation: Ladder of Divine Ascent"
   }
  },
  {
@@ -1134,7 +1142,9 @@
   "kit": {
    "skill": "(12 s): 150% de daño Cryo al enemigo del frente.",
    "burst": "(25 s): 300% de daño Cryo en área.",
-   "passive": "Errante: +30% de daño crítico a todo el equipo. Mecánica: Fagio completa una asignatura al final de cada combate (ver lazo)."
+   "passive": "Errante: +30% de daño crítico a todo el equipo. Mecánica: Fagio completa una asignatura al final de cada combate (ver lazo).",
+   "skillName": "Phenomenal Formula: Differential Analysis",
+   "burstName": "Phenomenal Formula: Q.E.D."
   }
  },
  {
