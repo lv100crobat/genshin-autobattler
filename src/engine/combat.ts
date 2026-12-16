@@ -292,10 +292,12 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   const charIds = allies.map((a) => a.charId);
   const extra: Record<string, string[]> = {};
   for (const a of allies) if (a.extraBonds?.length) extra[a.charId] = [...(extra[a.charId] ?? []), ...a.extraBonds];
-  const bonds = computeBonds(charIds, extra);
+  const bonds = computeBonds(charIds, extra, !!run.trueque);
   const firstOn = allies.findIndex((a) => a.zone === 'on');
   const inversion = !!run.inversionEco && allies.length > 0 && allies.every((a) => getChar(a.charId).rarity <= 2);
   const ultimatum = !!run.ultimatum && allies.length >= 2 && new Set(allies.map((a) => getChar(a.charId).element)).size === 1;
+  // Decreto Sakoku: equipo formado solo por personajes de Inazuma.
+  const sakoku = !!run.sakoku && allies.length > 0 && allies.every((a) => getChar(a.charId).bonds.includes('inazuma') || !!a.extraBonds?.includes('inazuma'));
   const liyueMult = run.contratos ? 2 : 1;
   const lvl = (id: string) => bondLevel(bonds, id);
   const present = new Set(charIds);
@@ -308,6 +310,8 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       const bonus = BOND_VALUES.errante.perMember[id];
       if (bonus) for (const [k, v] of Object.entries(bonus)) err[k] = (err[k] ?? 0) + v * errMult;
     }
+    // Mercenarios: con exactamente 2 Errantes, los bonos ×1,5.
+    if (run.mercenarios && bonds.find((b) => b.def.id === 'errante')?.count === 2) for (const k of Object.keys(err)) err[k] *= 1.5;
   }
 
   const adeptusLvl = lvl('adeptus');
@@ -359,6 +363,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       defBonus += 0.1;
       emBonus += 25;
     }
+    if (sakoku) atkBonus += 0.1;
     if (ultimatum) {
       atkBonus += 0.4;
       defBonus += 0.4;

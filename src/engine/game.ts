@@ -63,7 +63,8 @@ function withRng<T>(s: GameState, fn: (rng: Rng) => T): T {
 
 // ---------- Consultas ----------
 
-export const fieldCapacity = (s: GameState) => FIELD_SIZE[s.level - 1];
+// Trueque Básico: 4 espacios en el campo desde el nivel 1.
+export const fieldCapacity = (s: GameState) => Math.max(FIELD_SIZE[s.level - 1], hasLey(s, 'trueque') ? 4 : 0);
 export const xpNeeded = (s: GameState) => (s.level >= MAX_LEVEL ? 0 : XP_TO_LEVEL[s.level - 1]);
 export const fieldCharIds = (s: GameState) => s.field.map((f) => s.units[f.uid].charId);
 export const hasLey = (s: GameState, id: string) => s.leyLines.includes(id);
@@ -121,6 +122,8 @@ export function unitExtraBonds(s: GameState, uid: number): string[] {
   const cid = s.units[uid]?.charId;
   if (cid === 'viajero') out.push(s.viajeroRegion ?? 'mondstadt');
   if (cid === 'furina') out.push(s.furina?.mode === 'ousia' ? 'arconte' : 'fontaine');
+  // Doble Hogar: Bennett también es de Mondstadt.
+  if (cid === 'bennett' && hasLey(s, 'doblehogar')) out.push('mondstadt');
   // Canción Lunar: todos pasan a ser de Nod Krai.
   if (hasBlessing(s, 'cancion') && !getChar(s.units[uid].charId).bonds.includes('nodkrai') && !out.includes('nodkrai')) out.push('nodkrai');
   return out;
@@ -135,7 +138,7 @@ export function fieldExtraBonds(s: GameState): Record<string, string[]> {
   }
   return out;
 }
-export const currentBonds = (s: GameState) => computeBonds(fieldCharIds(s), fieldExtraBonds(s));
+export const currentBonds = (s: GameState) => computeBonds(fieldCharIds(s), fieldExtraBonds(s), hasLey(s, 'trueque'));
 /** Espacios usados en el campo (Shenhe no ocupa espacio con Artes Espirituales). */
 export function fieldUsed(s: GameState): number {
   const freeShenhe = hasLey(s, 'espirituales') && s.field.some((f) => s.units[f.uid].charId === 'shenhe') ? 1 : 0;
@@ -549,8 +552,15 @@ export function buy(state: GameState, slot: number): Result {
   const s = clone(state);
   spendMora(s, cost, 'buy');
   s.shop[slot] = null;
-  if (tier > 1) s.pool[id] = Math.max(0, s.pool[id] - (COPIES_TO_MERGE(getChar(id).rarity) ** (tier - 1) - 1));
-  addUnit(s, id, tier);
+  let got = tier;
+  // Refuerzos Poderosos: el próximo 4★ llega en Tier 2.
+  if (s.run.refuerzos && getChar(id).rarity === 4 && tier === 1) {
+    s.run.refuerzos = false;
+    got = 2;
+    s.log.push(`Refuerzos Poderosos: ${getChar(id).name} llega en Tier 2.`);
+  }
+  if (got > 1) s.pool[id] = Math.max(0, s.pool[id] - (COPIES_TO_MERGE(getChar(id).rarity) ** (got - 1) - 1));
+  addUnit(s, id, got);
   s.log.push(...mergeAll(s));
   checkGuild(s);
   return ok(s);
@@ -863,6 +873,11 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   }
 
   extra.push(...afterCombatBonds(s, won));
+  // Taller de Krumkake: cada victoria adelanta la construcción de Ineffa.
+  if (won && (s.run.krumkakeLeft ?? -1) > 0) {
+    s.run.krumkakeLeft!--;
+    extra.push(...tickKrumkake(s));
+  }
   // Iudex: la vida extra de Neuvillette es permanente.
   const neuv = result.allyInfo.find((a) => a.charId === 'neuvillette');
   if (neuv?.kills && bondLevel(currentBonds(s), 'iudex') >= 0 && s.iudex < BOND_VALUES.iudex.max) {
@@ -941,6 +956,7 @@ export function nextNode(state: GameState): GameState {
     }
   }
   if (s.run.dice) rollDice(s);
+  nodeLeyEffects(s);
   // Autoridad Tri-Lunar: un aliado al azar recibe +25% en este nodo.
   if (s.field.some((f) => s.units[f.uid].charId === 'columbina')) {
     const uid = withRng(s, (rng) => rng.pick(s.field).uid);
@@ -1026,7 +1042,9 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
   if (yok >= 0 && chosen !== null) {
     if (s.yokai.choice === null) s.yokai.choice = chosen;
     const before = s.yokai.bonus;
-    const next = Math.min(BOND_VALUES.yokai.max, before + BOND_VALUES.yokai.perCombat[yok]);
+    // Máscara Kitsune: +2% más por combate y tope de 50%.
+    const kit = hasLey(s, 'kitsune');
+    const next = Math.min(kit ? 0.5 : BOND_VALUES.yokai.max, before + BOND_VALUES.yokai.perCombat[yok] + (kit ? 0.02 : 0));
     if (next > before) {
       s.yokai.bonus = Math.round(next * 1000) / 1000;
       out.push(`Yokai: ${getChar(s.units[chosen].charId).name} llega a +${Math.round(next * 100)}% de ataque y vida`);
@@ -1138,14 +1156,15 @@ function finalStageBonds(s: GameState, won: boolean, bonds: ReturnType<typeof cu
   const student = profesoraStudent(s);
   if (skirk && student !== null) {
     s.profesora.progress++;
-    if (s.profesora.progress >= BOND_VALUES.profesora.combats) {
+    const needed = BOND_VALUES.profesora.combats - (hasLey(s, 'estrellas') ? 1 : 0);
+    if (s.profesora.progress >= needed) {
       s.profesora.progress = 0;
       s.profesora.completed++;
       const v = BOND_VALUES.profesora.gains[s.profesora.training];
       const key = ({ dureza: 'def', fragilidad: 'cr', destreza: 'cd', fuerza: 'atk' } as const)[s.profesora.training as 'fuerza'];
       for (const uid of [skirk.uid, student]) addUnitStat(s, uid, key, v);
       out.push(`Profesora: entrenamiento completado, ${TRAININGS[s.profesora.training]} para Skirk y ${getChar(s.units[student].charId).name}`);
-    } else out.push(`Profesora: entrenamiento ${s.profesora.progress}/${BOND_VALUES.profesora.combats}`);
+    } else out.push(`Profesora: entrenamiento ${s.profesora.progress}/${needed}`);
   }
   // Mecánica: Fagio completa su asignatura (×2 en Tier 2, ×3 en Tier 3).
   const sand = onField('sandrone');
@@ -1354,6 +1373,41 @@ function rollDice(s: GameState) {
 
 // ---------- Líneas Ley ----------
 
+function tickKrumkake(s: GameState): string[] {
+  if ((s.run.krumkakeLeft ?? -1) > 0) return [`Taller de Krumkake: faltan ${s.run.krumkakeLeft} nodos para Ineffa.`];
+  if (s.run.krumkakeLeft === 0) {
+    s.run.krumkakeLeft = -1;
+    return [`Taller de Krumkake: ¡Ineffa está lista! ${grantUnit(s, 'ineffa')}`];
+  }
+  return [];
+}
+
+/** Líneas Ley que actúan al iniciar cada nodo (después de avanzar). */
+function nodeLeyEffects(s: GameState) {
+  // Modo Fácil: al llegar al Plano 2 se quita un nodo de Locura que quede.
+  if (hasLey(s, 'modofacil') && s.node === 6) {
+    const left = s.madness.filter((n) => n >= s.node);
+    if (left.length) {
+      const drop = withRng(s, (rng) => rng.pick(left));
+      s.madness = s.madness.filter((n) => n !== drop);
+      s.log.push(`Modo Fácil: el nodo ${nodeInfo(drop).label} ya no es de Locura.`);
+    }
+  }
+  if ((s.run.xavierLeft ?? -1) > 0 && --s.run.xavierLeft! === 0) {
+    s.run.xavierLeft = 4;
+    const pool = CHARACTERS.filter((c) => c.region === 'Fontaine' && c.rarity <= 2 && !c.obtain);
+    s.log.push(`Xavier: ${grantUnit(s, withRng(s, (rng) => rng.pick(pool).id))}`);
+  }
+  if ((s.run.krumkakeLeft ?? -1) > 0) {
+    s.run.krumkakeLeft!--;
+    s.log.push(...tickKrumkake(s));
+  }
+  if ((s.run.algoritmoLeft ?? -1) > 0 && --s.run.algoritmoLeft! === 0) {
+    s.run.algoritmoLeft = -1;
+    s.log.push(`Algoritmo de Existencia: ${grantUnit(s, 'columbina')}`);
+  }
+}
+
 function rollLeyOffer(s: GameState): { id: string; rarity: LeyRarity }[] {
   return withRng(s, (rng) => {
     // Una sola rareza por elección: las 3 opciones son de la misma rareza.
@@ -1366,7 +1420,8 @@ function rollLeyOffer(s: GameState): { id: string; rarity: LeyRarity }[] {
       }
       roll -= LEY_ODDS[r];
     }
-    const options = LEY_LINES.filter((l) => l.rarity === rarity && !s.leyLines.includes(l.id));
+    const plane = Math.floor(s.node / 6) + 1;
+    const options = LEY_LINES.filter((l) => l.rarity === rarity && !s.leyLines.includes(l.id) && (!l.planes || l.planes.includes(plane)));
     const out: { id: string; rarity: LeyRarity }[] = [];
     while (out.length < 3 && options.length) {
       const pick = options.splice(rng.int(options.length), 1)[0];
@@ -1475,6 +1530,42 @@ export function chooseLey(state: GameState, index: number): Result {
       break;
     case 'forense':
       give('emilie');
+      break;
+    case 'sakoku':
+      s.mora += 4;
+      break;
+    case 'doblehogar':
+      give('bennett');
+      break;
+    case 'xavier':
+      s.run.xavierLeft = 4;
+      break;
+    case 'medalla_inazuma':
+      medal('inazuma', 'yoimiya');
+      break;
+    case 'medalla_natlan':
+      medal('natlan', 'xilonen');
+      break;
+    case 'medalla_nodkrai':
+      medal('nodkrai', 'aino');
+      break;
+    case 'refuerzos':
+      s.run.refuerzos = true;
+      s.freeRefreshes += 5;
+      break;
+    case 'krumkake':
+      give('aino');
+      s.run.krumkakeLeft = 8;
+      break;
+    case 'kitsune':
+      give('sara');
+      break;
+    case 'estrellas':
+      give('skirk');
+      break;
+    case 'algoritmo':
+      give('sandrone');
+      s.run.algoritmoLeft = 2;
       break;
   }
   s.log.push(`Línea Ley elegida: ${def.name}.${msgs.length ? ' ' + msgs.join(' ') : ''}${LEY_DIFFICULTY[def.rarity] ? ` Enemigos +${Math.round(LEY_DIFFICULTY[def.rarity] * 100)}% (total +${Math.round(s.enemyBuff * 100)}%).` : ''}`);

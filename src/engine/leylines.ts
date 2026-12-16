@@ -10,6 +10,14 @@ export interface LeyDef {
   name: string;
   rarity: LeyRarity;
   desc: string;
+  /** Planos en los que puede aparecer (sin esto, en los 3). */
+  planes?: number[];
+}
+
+/** Texto de los Planos en los que aparece una Línea Ley ('' = en todos). */
+export function leyPlanesLabel(l: LeyDef): string {
+  if (!l.planes || l.planes.length >= 3) return '';
+  return l.planes.length === 1 ? `Solo Plano ${l.planes[0]}` : `Planos ${l.planes.join(' y ')}`;
 }
 
 /** Nodos donde aparece la elección (índices 0..17): 1-3, 2-2 y 3-2. */
@@ -33,6 +41,10 @@ export const LEY_LINES: LeyDef[] = [
   { id: 'reclutamiento', name: 'Reclutamiento', rarity: 'comun', desc: 'Obtén 4 personajes de 2★ aleatorios.' },
   { id: 'revitalizacion', name: 'Revitalización', rarity: 'comun', desc: 'Aumenta la vida máxima en 20 y restaura 20 de vida.' },
   { id: 'inversioneco', name: 'Inversión Económica', rarity: 'comun', desc: 'Si tu equipo solo tiene personajes de 1★ y/o 2★, aumenta el ataque 10%, la defensa 10% y la Maestría Elemental en 25.' },
+  { id: 'modofacil', name: 'Modo Fácil', rarity: 'comun', planes: [1], desc: 'Al llegar al Plano 2, se quita al azar uno de los nodos de Locura que quedan.' },
+  { id: 'sakoku', name: 'Decreto Sakoku', rarity: 'comun', desc: 'Si tu equipo tiene solo personajes de Inazuma, aumenta el ataque 10%. Obtén 4 Mora.' },
+  { id: 'doblehogar', name: 'Doble Hogar', rarity: 'comun', desc: 'Obtén a Bennett. ¡Bennett también pertenece a Mondstadt!' },
+  { id: 'xavier', name: 'Xavier', rarity: 'comun', planes: [1, 2], desc: 'Cada 4 nodos, obtén un personaje de Fontaine aleatorio de 2★ o menos.' },
   { id: 'apuestas', name: 'Juego de Apuestas', rarity: 'comun', desc: 'Pierde 30 de vida y obtén dos dados Hydro. Ahora y al inicio de cada nodo se lanzan: si salen dos números iguales, se elimina este objeto y obtienes a Yelan.' },
   // --- Raro (azul) ---
   { id: 'medalla_mondstadt', name: 'Medalla de Mondstadt', rarity: 'raro', desc: 'Obtén una Medalla de Mondstadt y a Jean.' },
@@ -41,6 +53,11 @@ export const LEY_LINES: LeyDef[] = [
   { id: 'medalla_fontaine', name: 'Medalla de Fontaine', rarity: 'raro', desc: 'Obtén una Medalla de Fontaine y a Navia.' },
   { id: 'medalla_gremio', name: 'Medalla del Gremio', rarity: 'raro', desc: 'Obtén una Medalla del Gremio de Aventureros y a Fischl.' },
   { id: 'medalla_favonius', name: 'Medalla de Favonius', rarity: 'raro', desc: 'Obtén una Medalla de Favonius y a Amber.' },
+  { id: 'medalla_inazuma', name: 'Medalla de Inazuma', rarity: 'raro', desc: 'Obtén una Medalla de Inazuma y a Yoimiya.' },
+  { id: 'medalla_natlan', name: 'Medalla de Natlan', rarity: 'raro', desc: 'Obtén una Medalla de Natlan y a Xilonen.' },
+  { id: 'medalla_nodkrai', name: 'Medalla de Nod Krai', rarity: 'raro', desc: 'Obtén una Medalla de Nod Krai y a Aino.' },
+  { id: 'mercenarios', name: 'Mercenarios', rarity: 'raro', desc: 'Mientras haya exactamente 2 Errantes en el equipo, sus bonos se multiplican un 50% adicional.' },
+  { id: 'refuerzos', name: 'Refuerzos Poderosos', rarity: 'raro', planes: [3], desc: 'El próximo personaje de 4★ que compres llega en Tier 2. Obtén 5 refrescadas gratis.' },
   { id: 'reclutamiento2', name: 'Reclutamiento+', rarity: 'raro', desc: 'Obtén 1 personaje de 3★, 1 de 2★ y 1 de 1★.' },
   { id: 'ingresos', name: 'Ingresos', rarity: 'raro', desc: 'Obtén 4 Mora. Al entrar a un nodo nuevo, obtén 2 Mora.' },
   { id: 'erudicion', name: 'Erudición', rarity: 'raro', desc: 'Ahora y al inicio de cada Plano, obtén 8 de experiencia.' },
@@ -60,6 +77,11 @@ export const LEY_LINES: LeyDef[] = [
   { id: 'promocion', name: 'Promoción', rarity: 'legendario', desc: 'Obtén un personaje de 1★ aleatorio en Tier 3.' },
   { id: 'ultimatum', name: 'Ultimátum Elemental', rarity: 'legendario', desc: 'Si tu equipo tiene personajes de un solo elemento (mínimo 2), aumenta el ataque y la defensa 40%.' },
   { id: 'forense', name: 'Estudios Forenses', rarity: 'legendario', desc: 'Obtén a Emilie. Mientras Emilie esté en el equipo, su Maestría Elemental sube 100, la Quemadura hace 20% más de daño y tiene 15% de probabilidad de extenderse a los demás enemigos.' },
+  { id: 'krumkake', name: 'Taller de Krumkake Cling-clang', rarity: 'legendario', planes: [1], desc: 'Obtén a Aino. En 8 nodos construye a Ineffa, que llega a la banca. Cada victoria quita 1 nodo más a la cuenta.' },
+  { id: 'trueque', name: 'Trueque Básico', rarity: 'legendario', planes: [1], desc: 'Puedes tener 4 personajes en el campo sin subir de nivel, pero por el resto de la partida se anulan los lazos de región y de facción (solo funcionan los lazos únicos).' },
+  { id: 'kitsune', name: 'Máscara Kitsune', rarity: 'legendario', planes: [1, 2], desc: 'El bono Yokai por combate sube 2% más y su tope pasa a 50%. Obtén a Kujou Sara.' },
+  { id: 'estrellas', name: 'Entidad de las Estrellas', rarity: 'legendario', planes: [1, 2], desc: 'Obtén a Skirk. El estudiante de la Profesora necesita 1 combate menos para completar el entrenamiento.' },
+  { id: 'algoritmo', name: 'Algoritmo de Existencia', rarity: 'legendario', planes: [3], desc: 'Obtén a Sandrone. Después de 2 nodos, obtén a Columbina.' },
 ];
 
 export const LEY_BY_ID: Record<string, LeyDef> = Object.fromEntries(LEY_LINES.map((l) => [l.id, l]));
@@ -72,6 +94,9 @@ export const MEDAL_NAME: Record<string, string> = {
   fontaine: 'Medalla de Fontaine',
   gremio: 'Medalla del Gremio',
   favonius: 'Medalla de Favonius',
+  inazuma: 'Medalla de Inazuma',
+  natlan: 'Medalla de Natlan',
+  nodkrai: 'Medalla de Nod Krai',
 };
 /** Martillos de Herrero que dan los nodos de Recompensa. */
 export const HAMMERS_PER_REWARD_NODE = 2;
@@ -91,6 +116,9 @@ export interface RunMods {
   espirituales?: boolean;
   ultimatum?: boolean;
   forense?: boolean;
+  sakoku?: boolean;
+  mercenarios?: boolean;
+  trueque?: boolean;
   /** Bendición Comunicación Animal (solo el siguiente combate). */
   animal?: boolean;
 }
@@ -111,6 +139,9 @@ export function runModsFrom(leyLines: string[]): RunMods {
     espirituales: has('espirituales'),
     ultimatum: has('ultimatum'),
     forense: has('forense'),
+    sakoku: has('sakoku'),
+    mercenarios: has('mercenarios'),
+    trueque: has('trueque'),
   };
 }
 

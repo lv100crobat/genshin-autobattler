@@ -160,6 +160,14 @@ export interface RunCounters {
   dice: boolean;
   /** Planos en los que ya se dio un 5★ gratis por comisión premium. */
   premium5Planes: number[];
+  /** Xavier: nodos para el siguiente personaje de Fontaine (−1 = inactiva). */
+  xavierLeft?: number;
+  /** Refuerzos Poderosos: el próximo 4★ comprado llega en Tier 2. */
+  refuerzos?: boolean;
+  /** Taller de Krumkake: nodos para construir a Ineffa (−1 = inactiva). */
+  krumkakeLeft?: number;
+  /** Algoritmo de Existencia: nodos para recibir a Columbina (−1 = inactiva). */
+  algoritmoLeft?: number;
 }
 
 export interface GuildState {

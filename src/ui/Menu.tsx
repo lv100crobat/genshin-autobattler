@@ -5,6 +5,7 @@ import { CHARACTERS, getChar } from "../engine/data";
 import {
   LEY_DIFFICULTY,
   LEY_LINES,
+  leyPlanesLabel,
   LEY_RARITY_LABEL,
   MEDAL_NAME,
   type LeyRarity,
@@ -367,6 +368,11 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                             ? l.desc
                             : "Elígela en una partida para descubrirla."}
                         </div>
+                        {leyPlanesLabel(l) && (
+                          <div className="small" style={{ opacity: 0.7 }}>
+                            {leyPlanesLabel(l)}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

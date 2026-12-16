@@ -107,7 +107,10 @@ export interface ActiveBond {
  * Cuenta personajes distintos en el campo por lazo.
  * extra: lazos de medallas equipadas, por personaje.
  */
-export function computeBonds(fieldCharIds: string[], extra: Record<string, string[]> = {}): ActiveBond[] {
+/** Lazos únicos: no son de región ni de facción (siguen activos con Trueque Básico). */
+export const UNIQUE_BOND_IDS = ['boreas', 'gang', 'iudex', 'crecimiento', 'trilunar', 'red', 'viajero', 'mascarada', 'profesora', 'mecanica'];
+
+export function computeBonds(fieldCharIds: string[], extra: Record<string, string[]> = {}, onlyUnique = false): ActiveBond[] {
   const unique = [...new Set(fieldCharIds)];
   const counts: Record<string, number> = {};
   for (const id of unique) for (const b of new Set([...getChar(id).bonds, ...(extra[id] ?? [])])) counts[b] = (counts[b] ?? 0) + 1;
@@ -119,6 +122,8 @@ export function computeBonds(fieldCharIds: string[], extra: Record<string, strin
       def.thresholds.forEach((t, i) => {
         if (count >= t) level = i;
       });
+      // Trueque Básico: los lazos de región y facción no se activan.
+      if (onlyUnique && !UNIQUE_BOND_IDS.includes(id)) level = -1;
       return { def, count, level };
     })
     .sort((a, b) => b.level - a.level || b.count - a.count);
