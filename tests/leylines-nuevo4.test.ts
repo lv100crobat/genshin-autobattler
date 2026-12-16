@@ -125,3 +125,17 @@ describe('Líneas Ley nuevas (nuevo4)', () => {
     expect(a).toBeGreaterThan(b);
   });
 });
+
+describe('Restricciones de Plano', () => {
+  it('en el Plano 3 no salen las líneas de los Planos 1 y 2', () => {
+    const early = ['riqueza', 'largoplazo', 'reclutamiento', 'apuestas', 'chuychu', 'inversioneco', 'reclutamiento2', 'ingresos', 'erudicion', 'alquimia', 'pacto', 'banco', 'promocion'];
+    for (let seed = 1; seed < 150; seed++) {
+      let s = G.newGame(seed);
+      s.node = 12;
+      s.phase = 'result';
+      s = G.nextNode(s);
+      expect(s.leyOffer).toHaveLength(3);
+      for (const o of s.leyOffer!) expect(early).not.toContain(o.id);
+    }
+  });
+});
