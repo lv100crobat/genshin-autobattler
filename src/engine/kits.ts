@@ -1,4 +1,5 @@
 import type { Ally, CombatCtx, Enemy } from './combat';
+import { STAMINA_MAX } from './config';
 import { charsOfRarity } from './data';
 import type { Element } from './types';
 
@@ -826,10 +827,15 @@ export const KITS: Record<string, Kit> = {
     skillCd: 10,
     burstCd: 20,
     skill(c, a) {
-      c.hit(a, c.front(), 1.2, 'Cryo', { kind: 'skill' });
+      const target = c.front();
+      c.hit(a, target, 1.2, 'Cryo', { kind: 'skill' });
+      // Unforeseen Strike: −20% de defensa al enemigo golpeado (10 s, no se suma a Superconductor).
+      if (target?.alive) target.defDownUntil = Math.max(target.defDownUntil, c.t + 10);
     },
     burst(c, a) {
       c.aoe(a, 1.8, 'Cryo', { kind: 'burst' });
+      // Manifest Judgement: quita el 20% de la vida máxima a cada enemigo.
+      for (const e of c.enemies) if (e.alive) c.rawHit(a, e, e.maxHp * 0.2, 'Cryo', true);
     },
   },
 
@@ -851,13 +857,28 @@ export const KITS: Record<string, Kit> = {
   },
 
   sandrone: {
-    skillCd: 12,
+    skillCd: 7,
     burstCd: 25,
+    charged: 'stamina',
+    onStart(c, a) {
+      // Con cada Superconductor del equipo, sus ataques cargados hacen +150% durante 8 s.
+      c.team.reactionHooks.push((els) => {
+        if (!els.includes('Cryo') || !els.includes('Electro')) return;
+        a.flags.chargedBonus = 1.5;
+        a.flags.chargedBonusUntil = c.t + 8;
+      });
+    },
     skill(c, a) {
-      c.hit(a, c.front(), 1.5, 'Cryo', { kind: 'skill' });
+      // Differential Analysis: no hace daño, recupera toda la stamina.
+      a.stamina = STAMINA_MAX;
+      c.log('Sandrone: stamina recuperada');
     },
     burst(c, a) {
-      c.aoe(a, 3, 'Cryo', { kind: 'burst' });
+      // Q.E.D.: 300% Cryo en área, +150% a los enemigos con los que hace Superconductor.
+      for (const e of c.enemies) {
+        if (!e.alive) continue;
+        c.hit(a, e, e.aura === 'Electro' ? 3 * 2.5 : 3, 'Cryo', { kind: 'burst' });
+      }
     },
   },
 

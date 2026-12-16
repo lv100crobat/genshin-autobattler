@@ -1095,8 +1095,8 @@
    "favonius"
   ],
   "kit": {
-   "skill": "(10 s): 120% de daño Cryo al enemigo del frente.",
-   "burst": "(20 s): 180% de daño Cryo en área.",
+   "skill": "(10 s): 120% de daño Cryo al enemigo del frente y le reduce la defensa un 20% durante 10 s.",
+   "burst": "(20 s): 180% de daño Cryo en área y quita a cada enemigo el 20% de su vida máxima.",
    "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes).",
    "skillName": "Unforeseen Strike",
    "burstName": "Manifest Judgement"
@@ -1140,9 +1140,9 @@
    "mecanica"
   ],
   "kit": {
-   "skill": "(12 s): 150% de daño Cryo al enemigo del frente.",
-   "burst": "(25 s): 300% de daño Cryo en área.",
-   "passive": "Errante: +30% de daño crítico a todo el equipo. Mecánica: Fagio completa una asignatura al final de cada combate (ver lazo).",
+   "skill": "(7 s): no hace daño; recupera el 100% de la stamina.",
+   "burst": "(25 s): 300% de daño Cryo en área; +150% de daño a los enemigos con los que hace Superconductor.",
+   "passive": "Ataques cargados Cryo que consumen stamina; tras un Superconductor del equipo hacen +150% de daño durante 8 s. Errante: +30% de daño crítico a todo el equipo. Mecánica: Fagio completa una asignatura al final de cada combate (ver lazo).",
    "skillName": "Phenomenal Formula: Differential Analysis",
    "burstName": "Phenomenal Formula: Q.E.D."
   }

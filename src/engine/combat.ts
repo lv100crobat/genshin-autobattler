@@ -1148,7 +1148,8 @@ export function simulateCombat(
         const free = t < Number(a.flags.freeChargedUntil ?? -1);
         if (free || a.stamina >= CHARGED_COST) {
           if (!free) a.stamina -= CHARGED_COST;
-          hit(a, target, 1.5, a.element, { kind: 'charged' });
+          const cb = t < Number(a.flags.chargedBonusUntil ?? -1) ? Number(a.flags.chargedBonus ?? 0) : 0;
+          hit(a, target, 1.5 * (1 + cb), a.element, { kind: 'charged' });
           continue;
         }
       }
