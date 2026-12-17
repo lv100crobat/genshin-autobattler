@@ -1,4 +1,4 @@
-import { CHARACTERS, getChar } from "./data";
+import { CHARACTERS, getChar } from './data';
 
 export interface BondDef {
   id: string;
@@ -56,12 +56,12 @@ export const BOND_VALUES = {
   zhongliExecute: [0.05, 0.1, 0.15, 0.3],
   viajero: {
     regions: {
-      mondstadt: "Anemo",
-      liyue: "Geo",
-      inazuma: "Electro",
-      sumeru: "Dendro",
-      fontaine: "Hydro",
-      natlan: "Pyro",
+      mondstadt: 'Anemo',
+      liyue: 'Geo',
+      inazuma: 'Electro',
+      sumeru: 'Dendro',
+      fontaine: 'Hydro',
+      natlan: 'Pyro',
     } as Record<string, string>,
   },
   mascarada: {
@@ -87,272 +87,204 @@ export const BOND_VALUES = {
 
 export const BONDS: BondDef[] = [
   {
-    id: "mondstadt",
-    name: "Mondstadt",
+    id: 'mondstadt',
+    name: 'Mondstadt',
     thresholds: [2, 3, 4],
-    tiers: [
-      "+10% vel. ataque, −5% enfriamiento",
-      "+20% vel. ataque, −10% enfriamiento",
-      "+35% vel. ataque, −15% enfriamiento",
-    ],
+    tiers: ['+10% vel. ataque, −5% enfriamiento', '+20% vel. ataque, −10% enfriamiento', '+35% vel. ataque, −15% enfriamiento'],
     implemented: true,
   },
   {
-    id: "liyue",
-    name: "Liyue",
+    id: 'liyue',
+    name: 'Liyue',
     thresholds: [2, 3, 4],
-    tiers: [
-      "+1 Mora por nodo, +5% defensa",
-      "+1 Mora por nodo, +8% defensa",
-      "+2 Mora por nodo, +12% defensa",
-    ],
+    tiers: ['+1 Mora por nodo, +5% defensa', '+1 Mora por nodo, +8% defensa', '+2 Mora por nodo, +12% defensa'],
     implemented: true,
   },
   {
-    id: "fontaine",
-    name: "Fontaine",
+    id: 'fontaine',
+    name: 'Fontaine',
     thresholds: [2, 3, 4],
-    tiers: ["+20% vida", "+30% vida", "+40% vida"],
+    tiers: ['+20% vida', '+30% vida', '+40% vida'],
     implemented: true,
-    note: "Con 3 o más activo, 5 victorias seguidas traen a Furina (Tier 2).",
+    note: 'Con 3 o más activo, 5 victorias seguidas traen a Furina (Tier 2).',
   },
   {
-    id: "favonius",
-    name: "Caballeros de Favonius",
+    id: 'favonius',
+    name: 'Caballeros de Favonius',
     thresholds: [2, 4],
-    tiers: [
-      "+20% ataque; Sucrose crea 1 poción tras cada combate",
-      "+50% ataque; 2 pociones, que pueden ser Duplicadora o Prohibida",
-    ],
+    tiers: ['+20% ataque; Sucrose crea 1 poción tras cada combate', '+50% ataque; 2 pociones, que pueden ser Duplicadora o Prohibida'],
     implemented: true,
-    note: "Arrastra una poción a un personaje para que la tome en el siguiente combate (una por personaje y nodo).",
+    note: 'Arrastra una poción a un personaje para que la tome en el siguiente combate (una por personaje y nodo).',
   },
   {
-    id: "hexerei",
-    name: "Hexerei",
+    id: 'hexerei',
+    name: 'Hexerei',
     thresholds: [2, 3, 4],
-    tiers: [
-      "2 elegidos: habilidad Hexerei y +10% ataque y Maestría Elemental",
-      "+15%",
-      "+20%",
-    ],
+    tiers: ['2 elegidos: habilidad Hexerei y +10% ataque y Maestría Elemental', '+15%', '+20%'],
     implemented: true,
-    note: "Eliges 2 personajes Hexerei (se pueden cambiar).",
+    note: 'Eliges 2 personajes Hexerei (se pueden cambiar).',
   },
   {
-    id: "adeptus",
-    name: "Adeptus",
+    id: 'adeptus',
+    name: 'Adeptus',
     thresholds: [1, 2, 3, 4],
-    tiers: [
-      "Bono 1 al elegido",
-      "Bono 2 al elegido",
-      "Bono 3 al elegido",
-      "Bono 4 al elegido",
-    ],
+    tiers: ['Bono 1 al elegido', 'Bono 2 al elegido', 'Bono 3 al elegido', 'Bono 4 al elegido'],
     implemented: true,
   },
   {
-    id: "mellizos",
-    name: "Mellizos Mágicos",
+    id: 'mellizos',
+    name: 'Mellizos Mágicos',
     thresholds: [2],
-    tiers: [
-      "Enemigos reciben +20% de daño; tras un combate llega Arlecchino (una vez)",
-    ],
+    tiers: ['Enemigos reciben +20% de daño; tras un combate llega Arlecchino (una vez)'],
     implemented: true,
-    note: "Arlecchino no se vende, ocupa un espacio Off-Field y se va si se rompe el lazo.",
+    note: 'Arlecchino no se vende, ocupa un espacio Off-Field y se va si se rompe el lazo.',
   },
   {
-    id: "errante",
-    name: "Errante",
+    id: 'errante',
+    name: 'Errante',
     thresholds: [1, 2, 3, 4],
-    tiers: ["Bonos ×100%", "Bonos ×110%", "Bonos ×125%", "Bonos ×150%"],
+    tiers: ['Bonos ×100%', 'Bonos ×110%', 'Bonos ×125%', 'Bonos ×150%'],
     implemented: true,
   },
   {
-    id: "gremio",
-    name: "Gremio de Aventureros",
+    id: 'gremio',
+    name: 'Gremio de Aventureros',
     thresholds: [1, 2, 3, 4],
-    tiers: [
-      "Misiones nivel 1",
-      "Misiones nivel 2",
-      "Misiones nivel 3",
-      "Misiones nivel 4",
-    ],
+    tiers: ['Misiones nivel 1', 'Misiones nivel 2', 'Misiones nivel 3', 'Misiones nivel 4'],
     implemented: true,
-    note: "Una misión por escalón; solo avanza y se completa mientras ese escalón esté activo.",
+    note: 'Una misión por escalón; solo avanza y se completa mientras ese escalón esté activo.',
   },
   {
-    id: "inazuma",
-    name: "Inazuma",
+    id: 'inazuma',
+    name: 'Inazuma',
     thresholds: [2, 3, 4],
-    tiers: [
-      "Cada 10 s un rayo quita 1% de vida máxima a un enemigo",
-      "Cada 9 s, 1,5%",
-      "Cada 7 s, 2,5%",
-    ],
+    tiers: ['Cada 10 s un rayo quita 1% de vida máxima a un enemigo', 'Cada 9 s, 1,5%', 'Cada 7 s, 2,5%'],
     implemented: true,
-    note: "Contra élites y jefes, un cuarto.",
+    note: 'Contra élites y jefes, un cuarto.',
   },
   {
-    id: "sumeru",
-    name: "Sumeru",
+    id: 'sumeru',
+    name: 'Sumeru',
     thresholds: [2, 3, 4],
-    tiers: [
-      "+15% ataque, 2 puntos de Calificación por combate",
-      "+25% ataque, 4 puntos",
-      "+45% ataque, 5 puntos",
-    ],
+    tiers: ['+15% ataque, 2 puntos de Calificación por combate', '+25% ataque, 4 puntos', '+45% ataque, 5 puntos'],
     implemented: true,
-    note: "Puntos ×2 si ganas. Cada 10 puntos sube un grado con recompensa.",
+    note: 'Puntos ×2 si ganas. Cada 10 puntos sube un grado con recompensa.',
   },
   {
-    id: "yokai",
-    name: "Yokai",
+    id: 'yokai',
+    name: 'Yokai',
     thresholds: [1, 2, 3, 4],
-    tiers: [
-      "El elegido gana +2% ataque y vida por combate",
-      "+3% por combate",
-      "+4% por combate",
-      "+5% por combate",
-    ],
+    tiers: ['El elegido gana +2% ataque y vida por combate', '+3% por combate', '+4% por combate', '+5% por combate'],
     implemented: true,
-    note: "Permanente, máx. +40%. La elección se cambia una vez por Plano y el bono pasa al nuevo elegido.",
+    note: 'Permanente, máx. +40%. La elección se cambia una vez por Plano y el bono pasa al nuevo elegido.',
   },
   {
-    id: "rescate",
-    name: "Rescate a Kusanali",
+    id: 'rescate',
+    name: 'Rescate a Kusanali',
     thresholds: [1, 2, 3],
-    tiers: [
-      "+10% ataque",
-      "+15% ataque",
-      "+20% ataque; 2 combates juntos los tres dan a Nahida",
-    ],
+    tiers: ['+10% ataque', '+15% ataque', '+20% ataque; 2 combates juntos los tres dan a Nahida'],
     implemented: true,
   },
   {
-    id: "arconte",
-    name: "Arconte",
+    id: 'arconte',
+    name: 'Arconte',
     thresholds: [1, 2, 3, 4],
-    tiers: [
-      "Enemigos empiezan con 8% menos vida",
-      "15% menos",
-      "22% menos",
-      "30% menos",
-    ],
+    tiers: ['Enemigos empiezan con 8% menos vida', '15% menos', '22% menos', '30% menos'],
     implemented: true,
-    note: "La mitad contra jefes.",
+    note: 'La mitad contra jefes.',
   },
   {
-    id: "gang",
-    name: "Arataki Gang",
+    id: 'gang',
+    name: 'Arataki Gang',
     thresholds: [1],
-    tiers: [
-      "Kuki Shinobu cura 5% a Itto y hace daño Electro igual al 1% de su vida cada segundo durante 20 s",
-    ],
+    tiers: ['Kuki Shinobu cura 5% a Itto y hace daño Electro igual al 1% de su vida cada segundo durante 20 s'],
     implemented: true,
   },
   {
-    id: "natlan",
-    name: "Natlan",
+    id: 'natlan',
+    name: 'Natlan',
     thresholds: [2, 3, 4],
-    tiers: ["+10% daño a los de Natlan", "+15% daño", "+20% daño"],
+    tiers: ['+10% daño a los de Natlan', '+15% daño', '+20% daño'],
     implemented: true,
-    note: "Los de Natlan empiezan cada combate en modo Nightsoul (25 s).",
+    note: 'Los de Natlan empiezan cada combate en modo Nightsoul (25 s).',
   },
   {
-    id: "nodkrai",
-    name: "Nod Krai",
+    id: 'nodkrai',
+    name: 'Nod Krai',
     thresholds: [2, 4],
-    tiers: [
-      "Reacciones lunares; +20% ataque a los de Nod Krai",
-      "+40% ataque; refrescar cuesta 1 Mora menos",
-    ],
+    tiers: ['Reacciones lunares; +20% ataque a los de Nod Krai', '+40% ataque; refrescar cuesta 1 Mora menos'],
     implemented: true,
-    note: "Electrocargado, Florecimiento y Cristalización con Hydro pasan a ser lunares.",
+    note: 'Electrocargado, Florecimiento y Cristalización con Hydro pasan a ser lunares.',
   },
   {
-    id: "trilunar",
-    name: "Autoridad Tri-Lunar",
+    id: 'trilunar',
+    name: 'Autoridad Tri-Lunar',
     thresholds: [1],
-    tiers: [
-      "Al inicio de cada nodo, +25% ataque, vida y defensa a un aliado al azar",
-    ],
+    tiers: ['Al inicio de cada nodo, +25% ataque, vida y defensa a un aliado al azar'],
     implemented: true,
   },
   {
-    id: "crecimiento",
-    name: "Arconte en Crecimiento",
+    id: 'crecimiento',
+    name: 'Arconte en Crecimiento',
     thresholds: [1],
-    tiers: [
-      "Mavuika sube una estrella cada 3 combates; a 5★ gana el lazo Arconte",
-    ],
+    tiers: ['Mavuika sube una estrella cada 3 combates; a 5★ gana el lazo Arconte'],
     implemented: true,
   },
   {
-    id: "viajero",
-    name: "Viajero",
+    id: 'viajero',
+    name: 'Viajero',
     thresholds: [1],
-    tiers: ["Elige región: se une a ese lazo y cambia de elemento y de kit"],
+    tiers: ['Elige región: se une a ese lazo y cambia de elemento y de kit'],
     implemented: true,
   },
   {
-    id: "mascarada",
-    name: "Mascarada",
+    id: 'mascarada',
+    name: 'Mascarada',
     thresholds: [1],
-    tiers: ["Furina elige Fontaine (Arkhe Pneuma) o Arconte (Arkhe Ousia)"],
+    tiers: ['Furina elige Fontaine (Arkhe Pneuma) o Arconte (Arkhe Ousia)'],
     implemented: true,
-    note: "Pneuma: +20% vida al equipo y curas. Ousia: el salón ataca y el equipo gana hasta +40% de daño.",
+    note: 'Pneuma: +20% vida al equipo y curas. Ousia: el salón ataca y el equipo gana hasta +40% de daño.',
   },
   {
-    id: "profesora",
-    name: "Profesora",
+    id: 'profesora',
+    name: 'Profesora',
     thresholds: [1],
-    tiers: [
-      "Skirk entrena a un estudiante: cada 2 combates juntos, ambos ganan el bono del entrenamiento",
-    ],
+    tiers: ['Skirk entrena a un estudiante: cada 2 combates juntos, ambos ganan el bono del entrenamiento'],
     implemented: true,
-    note: "Dureza +5% defensa, Fragilidad +5% crítico, Destreza +10% daño crítico, Fuerza +10% ataque. Se cambia tras completar uno.",
+    note: 'Dureza +5% defensa, Fragilidad +5% crítico, Destreza +10% daño crítico, Fuerza +10% ataque. Se cambia tras completar uno.',
   },
   {
-    id: "mecanica",
-    name: "Mecánica",
+    id: 'mecanica',
+    name: 'Mecánica',
     thresholds: [1],
-    tiers: [
-      "Fagio completa su asignatura al final de cada combate (×2 en Tier 2, ×3 en Tier 3)",
-    ],
+    tiers: ['Fagio completa su asignatura al final de cada combate (×2 en Tier 2, ×3 en Tier 3)'],
     implemented: true,
-    note: "Hora del Té 2 de vida · Cálculos 2 Mora · Procrastinación 2 refrescadas · Mejoramiento +5% crítico y daño crítico de Sandrone.",
+    note: 'Hora del Té 2 de vida · Cálculos 2 Mora · Procrastinación 2 refrescadas · Mejoramiento +5% crítico y daño crítico de Sandrone.',
   },
   {
-    id: "red",
-    name: "Red de Inteligencia del Norte",
+    id: 'red',
+    name: 'Red de Inteligencia del Norte',
     thresholds: [1],
-    tiers: ["Nefer se une a Sumeru o Nod Krai, el que tenga más miembros"],
+    tiers: ['Nefer se une a Sumeru o Nod Krai, el que tenga más miembros'],
     implemented: true,
   },
   {
-    id: "boreas",
-    name: "Caballero de Boreas",
+    id: 'boreas',
+    name: 'Caballero de Boreas',
     thresholds: [1],
-    tiers: [
-      "Bajo 50% de vida, Varka invoca a Andrius hasta el final del combate: ralentiza 25% a los enemigos y hace 110% de daño Cryo cada 3 s",
-    ],
+    tiers: ['Bajo 50% de vida, Varka invoca a Andrius hasta el final del combate: ralentiza 25% a los enemigos y hace 110% de daño Cryo cada 3 s'],
     implemented: true,
   },
   {
-    id: "iudex",
-    name: "Iudex",
+    id: 'iudex',
+    name: 'Iudex',
     thresholds: [1],
-    tiers: [
-      "Neuvillette gana +1% de vida por enemigo derrotado (permanente, máx. 40%)",
-    ],
+    tiers: ['Neuvillette gana +1% de vida por enemigo derrotado (permanente, máx. 40%)'],
     implemented: true,
   },
 ];
 
-export const BOND_BY_ID: Record<string, BondDef> = Object.fromEntries(
-  BONDS.map((b) => [b.id, b]),
-);
+export const BOND_BY_ID: Record<string, BondDef> = Object.fromEntries(BONDS.map((b) => [b.id, b]));
 
 export function bondMembers(bondId: string): string[] {
   return CHARACTERS.filter((c) => c.bonds.includes(bondId)).map((c) => c.id);
@@ -370,29 +302,12 @@ export interface ActiveBond {
  * extra: lazos de medallas equipadas, por personaje.
  */
 /** Lazos únicos: no son de región ni de facción (siguen activos con Trueque Básico). */
-export const UNIQUE_BOND_IDS = [
-  "boreas",
-  "gang",
-  "iudex",
-  "crecimiento",
-  "trilunar",
-  "red",
-  "viajero",
-  "mascarada",
-  "profesora",
-  "mecanica",
-];
+export const UNIQUE_BOND_IDS = ['boreas', 'gang', 'iudex', 'crecimiento', 'trilunar', 'red', 'viajero', 'mascarada', 'profesora', 'mecanica'];
 
-export function computeBonds(
-  fieldCharIds: string[],
-  extra: Record<string, string[]> = {},
-  onlyUnique = false,
-): ActiveBond[] {
+export function computeBonds(fieldCharIds: string[], extra: Record<string, string[]> = {}, onlyUnique = false): ActiveBond[] {
   const unique = [...new Set(fieldCharIds)];
   const counts: Record<string, number> = {};
-  for (const id of unique)
-    for (const b of new Set([...getChar(id).bonds, ...(extra[id] ?? [])]))
-      counts[b] = (counts[b] ?? 0) + 1;
+  for (const id of unique) for (const b of new Set([...getChar(id).bonds, ...(extra[id] ?? [])])) counts[b] = (counts[b] ?? 0) + 1;
   return Object.entries(counts)
     .filter(([id]) => BOND_BY_ID[id])
     .map(([id, count]) => {

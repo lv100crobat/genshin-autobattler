@@ -71,7 +71,9 @@ describe('Bendiciones lunares de Columbina', () => {
       const s = withField(G.newGame(seed), [['columbina', 2]]);
       s.blessing.columbinaTier = 2;
       untilBlessing(s);
-      seen.add(s.blessing.offer.length === 1 ? (['hexerei', 'fae', 'lunaescarcha', 'nasha', 'herencia', 'escarchada'].includes(s.blessing.offer[0]) ? 2 : 1) : 3);
+      seen.add(
+        s.blessing.offer.length === 1 ? (['hexerei', 'fae', 'lunaescarcha', 'nasha', 'herencia', 'escarchada'].includes(s.blessing.offer[0]) ? 2 : 1) : 3,
+      );
     }
     expect([...seen].sort()).toEqual([1, 2]);
   });
@@ -148,14 +150,23 @@ describe('Bendiciones lunares de Columbina', () => {
 
 describe('Varka y Columbina', () => {
   it('Andrius se queda todo el combate y ataca', () => {
-    const r = simulateCombat([{ charId: 'varka', tier: 1, zone: 'on' }], encounterFor(10).map((e) => ({ ...e, atk: e.atk * 3 })), 150, 2);
+    const r = simulateCombat(
+      [{ charId: 'varka', tier: 1, zone: 'on' }],
+      encounterFor(10).map((e) => ({ ...e, atk: e.atk * 3 })),
+      150,
+      2,
+    );
     const tok = r.fx.find((e) => e.type === 'token' && e.label === 'Andrius');
     expect(tok).toBeTruthy();
   });
 
   it('la definitiva de Columbina avisa del bono lunar', () => {
     const r = simulateCombat(
-      [{ charId: 'columbina', tier: 1, zone: 'on' }, { charId: 'flins', tier: 1, zone: 'on' }, { charId: 'aino', tier: 1, zone: 'off' }],
+      [
+        { charId: 'columbina', tier: 1, zone: 'on' },
+        { charId: 'flins', tier: 1, zone: 'on' },
+        { charId: 'aino', tier: 1, zone: 'off' },
+      ],
       encounterFor(10),
       60,
       1,

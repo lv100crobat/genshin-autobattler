@@ -105,7 +105,12 @@ describe('Líneas Ley nuevas (nuevo4)', () => {
       {},
     );
     expect(stats[0].atk).toBeLessThanOrEqual(normal.stats[0].atk);
-    expect(G.currentBonds(s).every((b) => b.level === -1 || ['boreas', 'gang', 'iudex', 'crecimiento', 'trilunar', 'red', 'viajero', 'mascarada', 'profesora', 'mecanica'].includes(b.def.id))).toBe(true);
+    expect(
+      G.currentBonds(s).every(
+        (b) =>
+          b.level === -1 || ['boreas', 'gang', 'iudex', 'crecimiento', 'trilunar', 'red', 'viajero', 'mascarada', 'profesora', 'mecanica'].includes(b.def.id),
+      ),
+    ).toBe(true);
   });
 
   it('Algoritmo de Existencia: Sandrone y luego Columbina', () => {
@@ -128,7 +133,21 @@ describe('Líneas Ley nuevas (nuevo4)', () => {
 
 describe('Restricciones de Plano', () => {
   it('en el Plano 3 no salen las líneas de los Planos 1 y 2', () => {
-    const early = ['riqueza', 'largoplazo', 'reclutamiento', 'apuestas', 'chuychu', 'inversioneco', 'reclutamiento2', 'ingresos', 'erudicion', 'alquimia', 'pacto', 'banco', 'promocion'];
+    const early = [
+      'riqueza',
+      'largoplazo',
+      'reclutamiento',
+      'apuestas',
+      'chuychu',
+      'inversioneco',
+      'reclutamiento2',
+      'ingresos',
+      'erudicion',
+      'alquimia',
+      'pacto',
+      'banco',
+      'promocion',
+    ];
     for (let seed = 1; seed < 150; seed++) {
       let s = G.newGame(seed);
       s.node = 12;

@@ -41,7 +41,11 @@ describe('Líneas Ley', () => {
 
   it('las raras y legendarias suben a los enemigos', () => {
     const s = G.nextNode(toNode(2));
-    s.leyOffer = [{ id: 'llamas', rarity: 'raro' }, { id: 'promocion', rarity: 'legendario' }, { id: 'sabiduria', rarity: 'comun' }];
+    s.leyOffer = [
+      { id: 'llamas', rarity: 'raro' },
+      { id: 'promocion', rarity: 'legendario' },
+      { id: 'sabiduria', rarity: 'comun' },
+    ];
     const a = okState(G.chooseLey(s, 0));
     expect(a.enemyBuff).toBeCloseTo(0.1);
     const b = okState(G.chooseLey(s, 1));

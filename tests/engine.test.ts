@@ -95,14 +95,20 @@ describe('lazos', () => {
 
 describe('combate', () => {
   it('es determinista con la misma semilla', () => {
-    const team = [{ charId: 'amber', tier: 1 as const, zone: 'on' as const }, { charId: 'xiangling', tier: 1 as const, zone: 'off' as const }];
+    const team = [
+      { charId: 'amber', tier: 1 as const, zone: 'on' as const },
+      { charId: 'xiangling', tier: 1 as const, zone: 'off' as const },
+    ];
     const a = simulateCombat(team, encounterFor(2), 60, 123);
     const b = simulateCombat(team, encounterFor(2), 60, 123);
     expect(a.completion).toBe(b.completion);
     expect(a.events).toEqual(b.events);
   });
   it('produce reacciones elementales', () => {
-    const team = [{ charId: 'amber', tier: 1 as const, zone: 'on' as const }, { charId: 'fischl', tier: 1 as const, zone: 'off' as const }];
+    const team = [
+      { charId: 'amber', tier: 1 as const, zone: 'on' as const },
+      { charId: 'fischl', tier: 1 as const, zone: 'off' as const },
+    ];
     const r = simulateCombat(team, encounterFor(2), 60, 5);
     expect(r.events.some((e) => e.text.includes('Sobrecarga'))).toBe(true);
   });
@@ -114,14 +120,43 @@ describe('combate', () => {
     expect(r.frames.every((f) => f.allies.every((a) => a.hp > 0))).toBe(true);
   });
   it('fuera de su zona un personaje no usa habilidades', () => {
-    const off = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'fischl', tier: 1, zone: 'on' }], encounterFor(2), 60, 3);
+    const off = simulateCombat(
+      [
+        { charId: 'amber', tier: 1, zone: 'on' },
+        { charId: 'fischl', tier: 1, zone: 'on' },
+      ],
+      encounterFor(2),
+      60,
+      3,
+    );
     expect(off.allyInfo[1].active).toBe(false);
-    const on = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'fischl', tier: 1, zone: 'off' }], encounterFor(2), 60, 3);
+    const on = simulateCombat(
+      [
+        { charId: 'amber', tier: 1, zone: 'on' },
+        { charId: 'fischl', tier: 1, zone: 'off' },
+      ],
+      encounterFor(2),
+      60,
+      3,
+    );
     expect(on.allyInfo[1].active).toBe(true);
   });
   it('perder aplica el daño de la barra más el castigo del Plano', () => {
     const s = { ...newGame(9), node: 2 };
-    const out = resolveNode(s, { won: false, completion: 0.55, duration: 60, timeLimit: 60, revives: 0, frames: [], events: [], allyInfo: [], enemyInfo: [], damageByAlly: {}, rewards: { mora: 0, refreshes: 0, units: [] }, fx: [] });
+    const out = resolveNode(s, {
+      won: false,
+      completion: 0.55,
+      duration: 60,
+      timeLimit: 60,
+      revives: 0,
+      frames: [],
+      events: [],
+      allyInfo: [],
+      enemyInfo: [],
+      damageByAlly: {},
+      rewards: { mora: 0, refreshes: 0, units: [] },
+      fx: [],
+    });
     // 40% sin completar = 4 × 2 = 8, más 5 del Plano 1.
     expect(out.lastOutcome!.damageTaken).toBe(13);
     expect(out.hp).toBe(87);

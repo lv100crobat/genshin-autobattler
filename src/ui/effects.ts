@@ -121,7 +121,14 @@ export class FxStage {
     const p = this.center(key);
     if (!p) return;
     const d = this.add('fx-ring', { left: p.x + 'px', top: p.y + 'px', borderColor: color });
-    this.anim(d, [{ width: '10px', height: '10px', opacity: 1 }, { width: size + 'px', height: size + 'px', opacity: 0 }], 600);
+    this.anim(
+      d,
+      [
+        { width: '10px', height: '10px', opacity: 1 },
+        { width: size + 'px', height: size + 'px', opacity: 0 },
+      ],
+      600,
+    );
   }
 
   burst(key: string, o: BurstOpts) {
@@ -133,7 +140,15 @@ export class FxStage {
       const a = rnd(0, 6.28);
       const r = rnd(...dist);
       const c = Array.isArray(o.color) ? o.color[i % o.color.length] : o.color;
-      const d = this.add(cls, { left: p.x + 'px', top: p.y + 'px', width: z + 'px', height: z + 'px', background: c, boxShadow: `0 0 8px ${c}`, clipPath: shape ?? '' });
+      const d = this.add(cls, {
+        left: p.x + 'px',
+        top: p.y + 'px',
+        width: z + 'px',
+        height: z + 'px',
+        background: c,
+        boxShadow: `0 0 8px ${c}`,
+        clipPath: shape ?? '',
+      });
       const r0 = rot ? rnd(0, 360) : 0;
       const r1 = r0 + (rot ? rnd(-260, 260) : 0);
       this.anim(
@@ -141,7 +156,10 @@ export class FxStage {
         [
           { transform: `translate(-50%,-50%) rotate(${r0}deg) scale(.4)`, opacity: 1 },
           { transform: `translate(calc(-50% + ${Math.cos(a) * r}px),calc(-50% + ${Math.sin(a) * r}px)) rotate(${r1}deg) scale(1)`, opacity: 0.9, offset: 0.6 },
-          { transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.15}px),calc(-50% + ${Math.sin(a) * r * 1.15 + 12}px)) rotate(${r1}deg) scale(.6)`, opacity: 0 },
+          {
+            transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.15}px),calc(-50% + ${Math.sin(a) * r * 1.15 + 12}px)) rotate(${r1}deg) scale(.6)`,
+            opacity: 0,
+          },
         ],
         ms,
       );
@@ -187,7 +205,14 @@ export class FxStage {
     const p = this.center(key);
     if (!p) return;
     for (let i = 0; i < n; i++) {
-      const d = this.add('fx-boom', { left: p.x + rnd(-40, 40) + 'px', top: p.y + rnd(-40, 40) + 'px', width: '34px', height: '34px', borderRadius: '0', background: 'none' });
+      const d = this.add('fx-boom', {
+        left: p.x + rnd(-40, 40) + 'px',
+        top: p.y + rnd(-40, 40) + 'px',
+        width: '34px',
+        height: '34px',
+        borderRadius: '0',
+        background: 'none',
+      });
       d.innerHTML = `<svg viewBox="0 0 34 34" width="34" height="34"><polyline points="${boltPts(34, 5)}" fill="none" stroke="${EL_COLOR.Electro}" stroke-width="2.5"/><polyline points="${boltPts(34, 5)}" fill="none" stroke="#fff" stroke-width="1"/></svg>`;
       this.anim(d, [{ opacity: 1 }, { opacity: 0 }], 260 + i * 60);
     }
@@ -197,7 +222,15 @@ export class FxStage {
     const p = this.center(key);
     if (!p) return;
     const b = this.add('fx-boom', { left: p.x + 'px', top: p.y + 'px', width: '30px', height: '30px', background });
-    this.anim(b, [{ transform: 'translate(-50%,-50%) scale(.25)', opacity: 1 }, { transform: `translate(-50%,-50%) scale(${scale})`, opacity: 0 }], ms, easing);
+    this.anim(
+      b,
+      [
+        { transform: 'translate(-50%,-50%) scale(.25)', opacity: 1 },
+        { transform: `translate(-50%,-50%) scale(${scale})`, opacity: 0 },
+      ],
+      ms,
+      easing,
+    );
   }
 
   swirl(key: string, el: Element) {
@@ -215,7 +248,15 @@ export class FxStage {
       webkitMask: mask,
       mask,
     } as Partial<CSSStyleDeclaration>);
-    this.anim(r, [{ transform: 'translate(-50%,-50%) rotate(0) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) rotate(540deg) scale(4.2)', opacity: 0 }], 900, 'cubic-bezier(.2,.7,.3,1)');
+    this.anim(
+      r,
+      [
+        { transform: 'translate(-50%,-50%) rotate(0) scale(.5)', opacity: 1 },
+        { transform: 'translate(-50%,-50%) rotate(540deg) scale(4.2)', opacity: 0 },
+      ],
+      900,
+      'cubic-bezier(.2,.7,.3,1)',
+    );
     for (let i = 0; i < 16; i++) {
       const a0 = (i / 16) * 6.28;
       const cc = i % 2 ? c : g;
@@ -244,7 +285,13 @@ export class FxStage {
     for (let i = 0; i < 11; i++) {
       const z = rnd(26, 46);
       const dx = rnd(-30, 30);
-      const d = this.add('fx-puff', { left: p.x + dx * 0.4 + 'px', top: p.y + rnd(-6, 10) + 'px', width: z + 'px', height: z + 'px', background: i % 3 ? 'rgba(236,240,244,.75)' : tint });
+      const d = this.add('fx-puff', {
+        left: p.x + dx * 0.4 + 'px',
+        top: p.y + rnd(-6, 10) + 'px',
+        width: z + 'px',
+        height: z + 'px',
+        background: i % 3 ? 'rgba(236,240,244,.75)' : tint,
+      });
       this.anim(
         d,
         [
@@ -260,7 +307,13 @@ export class FxStage {
   overload(key: string) {
     this.shake(true);
     this.stage.animate([{ filter: 'brightness(1.9)' }, { filter: 'none' }], { duration: 260 / this.speed() });
-    this.boom(key, `radial-gradient(circle,#fff 0,#ffd27a 20%,${EL_COLOR.Pyro} 45%,${EL_COLOR.Electro}aa 65%,transparent 72%)`, 6.5, 650, 'cubic-bezier(.1,.8,.3,1)');
+    this.boom(
+      key,
+      `radial-gradient(circle,#fff 0,#ffd27a 20%,${EL_COLOR.Pyro} 45%,${EL_COLOR.Electro}aa 65%,transparent 72%)`,
+      6.5,
+      650,
+      'cubic-bezier(.1,.8,.3,1)',
+    );
     [0, 90, 180].forEach((dl) => setTimeout(() => this.ring(key, dl === 90 ? EL_COLOR.Electro : EL_COLOR.Pyro, 230), dl / this.speed()));
     this.burst(key, { n: 26, color: [EL_COLOR.Pyro, '#ffd27a', EL_COLOR.Electro], size: [5, 10], dist: [70, 140], ms: 800 });
     this.burst(key, { n: 8, color: '#3a2a22', size: [16, 26], dist: [30, 70], ms: 1100, cls: 'fx-puff' });
@@ -287,7 +340,16 @@ export class FxStage {
 
   bloom(key: string) {
     this.boom(key, `radial-gradient(circle,#eaffd0,${EL_COLOR.Dendro} 45%,transparent 70%)`, 3.6, 600);
-    this.burst(key, { n: 14, color: [EL_COLOR.Dendro, EL_COLOR.Hydro, '#eaffd0'], size: [6, 11], dist: [40, 85], shape: LEAF, cls: 'fx-shard', rot: true, ms: 800 });
+    this.burst(key, {
+      n: 14,
+      color: [EL_COLOR.Dendro, EL_COLOR.Hydro, '#eaffd0'],
+      size: [6, 11],
+      dist: [40, 85],
+      shape: LEAF,
+      cls: 'fx-shard',
+      rot: true,
+      ms: 800,
+    });
   }
 
   /** Cargado-Lunar: halo de luna plateada con descargas Electro. */
@@ -301,7 +363,15 @@ export class FxStage {
   lunarBloom(key: string) {
     this.boom(key, `radial-gradient(circle,#f4fff0,${EL_COLOR.Dendro}aa 45%,transparent 70%)`, 3.2, 700);
     this.moon(key, '#dfffd0');
-    this.burst(key, { n: 14, color: ['#f4fff0', EL_COLOR.Dendro, '#cfe9ff'], size: [4, 8], dist: [40, 90], shape: 'ellipse(50% 30% at 50% 50%)', rot: true, ms: 800 });
+    this.burst(key, {
+      n: 14,
+      color: ['#f4fff0', EL_COLOR.Dendro, '#cfe9ff'],
+      size: [4, 8],
+      dist: [40, 90],
+      shape: 'ellipse(50% 30% at 50% 50%)',
+      rot: true,
+      ms: 800,
+    });
   }
 
   /** Cristalización-Lunar: tres fragmentos de luna caen sobre el objetivo. */
@@ -323,11 +393,28 @@ export class FxStage {
         boxShadow: `0 0 14px ${EL_COLOR.Geo}`,
         clipPath: 'polygon(50% 0,100% 50%,50% 100%,0 50%)',
       });
-      this.anim(d, [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.35 }, { transform: `translate(calc(-50% + ${cx - sx}px),calc(-50% + ${cy - sy}px)) scale(.6)`, opacity: 1 }], 520 + i * 80, 'ease-in');
+      this.anim(
+        d,
+        [
+          { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+          { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.35 },
+          { transform: `translate(calc(-50% + ${cx - sx}px),calc(-50% + ${cy - sy}px)) scale(.6)`, opacity: 1 },
+        ],
+        520 + i * 80,
+        'ease-in',
+      );
     }
     setTimeout(() => {
       this.moon(key, '#fff2c2');
-      this.burst(key, { n: 12, color: ['#fffbe8', EL_COLOR.Geo], size: [5, 10], dist: [30, 70], shape: 'polygon(50% 0,100% 50%,50% 100%,0 50%)', rot: true, ms: 600 });
+      this.burst(key, {
+        n: 12,
+        color: ['#fffbe8', EL_COLOR.Geo],
+        size: [5, 10],
+        dist: [30, 70],
+        shape: 'polygon(50% 0,100% 50%,50% 100%,0 50%)',
+        rot: true,
+        ms: 600,
+      });
     }, 600);
   }
 
@@ -335,23 +422,65 @@ export class FxStage {
   private moon(key: string, color: string) {
     const p = this.center(key);
     if (!p) return;
-    const m = this.add('fx-boom', { left: p.x + p.w / 2 + 'px', top: p.y - 6 + 'px', width: '34px', height: '34px', borderRadius: '50%', background: 'transparent', boxShadow: `inset -9px 3px 0 0 ${color}`, filter: `drop-shadow(0 0 8px ${color})` });
-    this.anim(m, [{ transform: 'translate(-50%,-50%) rotate(-30deg) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(0) scale(1.15)', opacity: 1, offset: 0.4 }, { transform: 'translate(-50%,-70%) rotate(10deg) scale(1)', opacity: 0 }], 1100);
+    const m = this.add('fx-boom', {
+      left: p.x + p.w / 2 + 'px',
+      top: p.y - 6 + 'px',
+      width: '34px',
+      height: '34px',
+      borderRadius: '50%',
+      background: 'transparent',
+      boxShadow: `inset -9px 3px 0 0 ${color}`,
+      filter: `drop-shadow(0 0 8px ${color})`,
+    });
+    this.anim(
+      m,
+      [
+        { transform: 'translate(-50%,-50%) rotate(-30deg) scale(.5)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) rotate(0) scale(1.15)', opacity: 1, offset: 0.4 },
+        { transform: 'translate(-50%,-70%) rotate(10deg) scale(1)', opacity: 0 },
+      ],
+      1100,
+    );
   }
 
   /** Florecimiento: aparece un núcleo Dendro que late. */
   core(key: string) {
     const p = this.center(key);
     if (!p) return;
-    const d = this.add('fx-boom', { left: p.x + p.w / 2 + 'px', top: p.y - p.h / 2 + 'px', width: '18px', height: '18px', background: `radial-gradient(circle,#f3ffd9,${EL_COLOR.Dendro} 60%,${EL_COLOR.Hydro}88)`, boxShadow: `0 0 12px ${EL_COLOR.Dendro}` });
-    this.anim(d, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }], 1400);
+    const d = this.add('fx-boom', {
+      left: p.x + p.w / 2 + 'px',
+      top: p.y - p.h / 2 + 'px',
+      width: '18px',
+      height: '18px',
+      background: `radial-gradient(circle,#f3ffd9,${EL_COLOR.Dendro} 60%,${EL_COLOR.Hydro}88)`,
+      boxShadow: `0 0 12px ${EL_COLOR.Dendro}`,
+    });
+    this.anim(
+      d,
+      [
+        { transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: 0.2 },
+        { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 },
+        { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+      ],
+      1400,
+    );
     this.burst(key, { n: 8, color: [EL_COLOR.Dendro, EL_COLOR.Hydro], size: [4, 7], dist: [20, 45], ms: 600 });
   }
 
   /** Hiperflorecimiento: el núcleo estalla en espinas eléctricas que caen sobre el objetivo. */
   hyperbloom(key: string) {
     this.boom(key, `radial-gradient(circle,#ffffff,${EL_COLOR.Electro} 35%,${EL_COLOR.Dendro}aa 60%,transparent 72%)`, 3.2, 500);
-    this.burst(key, { n: 14, color: [EL_COLOR.Dendro, EL_COLOR.Electro, '#f3e6ff'], size: [5, 9], dist: [35, 80], shape: 'polygon(50% 0,60% 100%,40% 100%)', cls: 'fx-shard', rot: true, ms: 650 });
+    this.burst(key, {
+      n: 14,
+      color: [EL_COLOR.Dendro, EL_COLOR.Electro, '#f3e6ff'],
+      size: [5, 9],
+      dist: [35, 80],
+      shape: 'polygon(50% 0,60% 100%,40% 100%)',
+      cls: 'fx-shard',
+      rot: true,
+      ms: 650,
+    });
     this.zap(key, 4);
   }
 
@@ -370,13 +499,31 @@ export class FxStage {
     const crack = this.add('fx-boom', { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px', borderRadius: '8px', background: 'none' });
     crack.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%"><polyline points="50,50 20,10 5,30" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 85,15 95,40" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 40,95" fill="none" stroke="#fff" stroke-width="3"/><polyline points="50,50 90,80" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
     this.anim(crack, [{ opacity: 1 }, { opacity: 0 }], 450);
-    this.burst(key, { n: 18, color: ['#ffffff', EL_COLOR.Cryo, '#bfefff'], size: [8, 16], dist: [50, 100], shape: 'polygon(0 0,100% 20%,70% 100%,10% 80%)', cls: 'fx-shard', rot: true, ms: 850 });
+    this.burst(key, {
+      n: 18,
+      color: ['#ffffff', EL_COLOR.Cryo, '#bfefff'],
+      size: [8, 16],
+      dist: [50, 100],
+      shape: 'polygon(0 0,100% 20%,70% 100%,10% 80%)',
+      cls: 'fx-shard',
+      rot: true,
+      ms: 850,
+    });
     this.ring(key, '#ffffff', 140);
   }
 
   spreadAggravate(key: string, kind: 'Propagación' | 'Intensificación') {
     if (kind === 'Propagación') {
-      this.burst(key, { n: 16, color: [EL_COLOR.Dendro, '#d9f7a8', EL_COLOR.Electro], size: [6, 11], dist: [40, 90], shape: LEAF, cls: 'fx-shard', rot: true, ms: 800 });
+      this.burst(key, {
+        n: 16,
+        color: [EL_COLOR.Dendro, '#d9f7a8', EL_COLOR.Electro],
+        size: [6, 11],
+        dist: [40, 90],
+        shape: LEAF,
+        cls: 'fx-shard',
+        rot: true,
+        ms: 800,
+      });
       this.ring(key, EL_COLOR.Dendro, 150);
       return;
     }
@@ -392,8 +539,21 @@ export class FxStage {
   drip(key: string) {
     const p = this.center(key);
     if (!p) return;
-    const d = this.add('fx-spark', { left: p.x + rnd(-p.w / 2, p.w / 2) + 'px', top: p.y + p.h / 2 + 'px', width: '4px', height: '7px', background: '#bfefff' });
-    this.anim(d, [{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,26px)', opacity: 0 }], 600);
+    const d = this.add('fx-spark', {
+      left: p.x + rnd(-p.w / 2, p.w / 2) + 'px',
+      top: p.y + p.h / 2 + 'px',
+      width: '4px',
+      height: '7px',
+      background: '#bfefff',
+    });
+    this.anim(
+      d,
+      [
+        { transform: 'translate(-50%,0)', opacity: 1 },
+        { transform: 'translate(-50%,26px)', opacity: 0 },
+      ],
+      600,
+    );
   }
 
   ember(key: string, yPct: number) {
@@ -406,6 +566,13 @@ export class FxStage {
       height: '4px',
       background: Math.random() < 0.5 ? '#ffb347' : EL_COLOR.Pyro,
     });
-    this.anim(d, [{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(-50%,-${rnd(20, 40)}px)`, opacity: 0 }], 700);
+    this.anim(
+      d,
+      [
+        { transform: 'translate(-50%,-50%)', opacity: 1 },
+        { transform: `translate(-50%,-${rnd(20, 40)}px)`, opacity: 0 },
+      ],
+      700,
+    );
   }
 }

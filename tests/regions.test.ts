@@ -57,7 +57,15 @@ describe('Clarificaciones', () => {
   });
 
   it('Citlali tiene 200 de Maestría Elemental base', () => {
-    const r = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: 'citlali', tier: 1, zone: 'off' }], encounterFor(3), 60, 1);
+    const r = simulateCombat(
+      [
+        { charId: 'amber', tier: 1, zone: 'on' },
+        { charId: 'citlali', tier: 1, zone: 'off' },
+      ],
+      encounterFor(3),
+      60,
+      1,
+    );
     expect(r.completion).toBeGreaterThan(0);
   });
 });
@@ -67,7 +75,15 @@ describe('Inazuma y Sumeru', () => {
     for (const id of NEW) {
       const c = CHARACTERS.find((x) => x.id === id)!;
       expect(c).toBeTruthy();
-      const r = simulateCombat([{ charId: 'amber', tier: 2, zone: 'on' }, { charId: id, tier: 2, zone: c.zones[0] }], encounterFor(9), 60, 11);
+      const r = simulateCombat(
+        [
+          { charId: 'amber', tier: 2, zone: 'on' },
+          { charId: id, tier: 2, zone: c.zones[0] },
+        ],
+        encounterFor(9),
+        60,
+        11,
+      );
       expect(r.completion).toBeGreaterThan(0);
     }
   });
@@ -85,7 +101,10 @@ describe('Inazuma y Sumeru', () => {
 
   it('Inazuma: los rayos hacen daño', () => {
     const r = simulateCombat(
-      [{ charId: 'yoimiya', tier: 1, zone: 'on' }, { charId: 'ayaka', tier: 1, zone: 'on' }],
+      [
+        { charId: 'yoimiya', tier: 1, zone: 'on' },
+        { charId: 'ayaka', tier: 1, zone: 'on' },
+      ],
       encounterFor(9),
       60,
       2,

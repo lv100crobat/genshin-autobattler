@@ -5,7 +5,22 @@ import { encounterFor } from '../src/engine/enemies';
 import * as G from '../src/engine/game';
 import type { GameState } from '../src/engine/types';
 
-const NEW = ['kazuha', 'jahoda', 'mona', 'skirk', 'trotamundos', 'lohen', 'nicole', 'sandrone', 'venti', 'zhongli', 'raiden', 'viajero', 'furina', 'arlecchino'];
+const NEW = [
+  'kazuha',
+  'jahoda',
+  'mona',
+  'skirk',
+  'trotamundos',
+  'lohen',
+  'nicole',
+  'sandrone',
+  'venti',
+  'zhongli',
+  'raiden',
+  'viajero',
+  'furina',
+  'arlecchino',
+];
 const zone = (id: string) => CHARACTERS.find((c) => c.id === id)!.zones[0];
 const okState = (r: G.Result) => {
   if (!r.ok) throw new Error(r.error);
@@ -31,13 +46,24 @@ describe('Etapa final', () => {
 
   it('los kits nuevos corren sin errores', () => {
     for (const id of NEW) {
-      const r = simulateCombat([{ charId: 'amber', tier: 1, zone: 'on' }, { charId: id, tier: 1, zone: zone(id) }], encounterFor(9), 60, 5);
+      const r = simulateCombat(
+        [
+          { charId: 'amber', tier: 1, zone: 'on' },
+          { charId: id, tier: 1, zone: zone(id) },
+        ],
+        encounterFor(9),
+        60,
+        5,
+      );
       expect(r.completion).toBeGreaterThan(0);
     }
   });
 
   it('el Viajero cambia de elemento y de lazo según la región', () => {
-    let s = withField(G.newGame(4), [['viajero', 1], ['bennett', 1]]);
+    let s = withField(G.newGame(4), [
+      ['viajero', 1],
+      ['bennett', 1],
+    ]);
     s = okState(G.setViajeroRegion(s, 'natlan'));
     expect(G.currentBonds(s).find((b) => b.def.id === 'natlan')?.count).toBe(2);
     const r = G.runCombat(s);
@@ -45,7 +71,11 @@ describe('Etapa final', () => {
   });
 
   it('Furina llega tras 5 victorias seguidas con Fontaine 3+', () => {
-    let s = withField(G.newGame(4), [['chevreuse', 1], ['clorinde', 1], ['navia', 1]]);
+    let s = withField(G.newGame(4), [
+      ['chevreuse', 1],
+      ['clorinde', 1],
+      ['navia', 1],
+    ]);
     for (let i = 0; i < 5; i++) {
       s.phase = 'shop';
       s = G.resolveNode(s, { ...G.runCombat(s), won: true });
@@ -55,7 +85,10 @@ describe('Etapa final', () => {
   });
 
   it('Arlecchino llega con Mellizos, no se vende y se va si se rompe el lazo', () => {
-    let s = withField(G.newGame(4), [['lynette', 1], ['lyney', 1]]);
+    let s = withField(G.newGame(4), [
+      ['lynette', 1],
+      ['lyney', 1],
+    ]);
     s = G.resolveNode(s, G.runCombat(s));
     const arle = Object.values(s.units).find((u) => u.charId === 'arlecchino')!;
     expect(arle).toBeTruthy();
@@ -68,7 +101,10 @@ describe('Etapa final', () => {
   });
 
   it('Profesora: cada 2 combates Skirk y su estudiante ganan el entrenamiento', () => {
-    let s = withField(G.newGame(4), [['skirk', 1], ['amber', 1]]);
+    let s = withField(G.newGame(4), [
+      ['skirk', 1],
+      ['amber', 1],
+    ]);
     s = okState(G.setProfesora(s, 2, 'fuerza'));
     s = G.resolveNode(s, G.runCombat(s));
     s.phase = 'shop';
@@ -86,7 +122,10 @@ describe('Etapa final', () => {
   });
 
   it('pociones: Favonius 2 crea una tras el combate y se arrastra a un personaje', () => {
-    let s = withField(G.newGame(4), [['amber', 1], ['jean', 1]]);
+    let s = withField(G.newGame(4), [
+      ['amber', 1],
+      ['jean', 1],
+    ]);
     s = G.resolveNode(s, G.runCombat(s));
     expect(s.potions).toHaveLength(1);
     s.phase = 'shop';
@@ -98,7 +137,10 @@ describe('Etapa final', () => {
   });
 
   it('la Poción Duplicadora solo sirve en Caballeros de Favonius', () => {
-    const s = withField(G.newGame(4), [['amber', 1], ['kazuha', 1]]);
+    const s = withField(G.newGame(4), [
+      ['amber', 1],
+      ['kazuha', 1],
+    ]);
     s.potions = ['duplicadora'];
     expect(G.usePotion(s, 0, 2).ok).toBe(false);
     const r = okState(G.usePotion(s, 0, 1));
@@ -108,7 +150,12 @@ describe('Etapa final', () => {
   it('Lohen ejecuta a enemigos normales con poca vida', () => {
     let found = false;
     for (let seed = 1; seed < 20 && !found; seed++) {
-      const r = simulateCombat([{ charId: 'lohen', tier: 1, zone: 'on' }], encounterFor(9).map((e) => ({ ...e, hp: e.hp * 4 })), 120, seed);
+      const r = simulateCombat(
+        [{ charId: 'lohen', tier: 1, zone: 'on' }],
+        encounterFor(9).map((e) => ({ ...e, hp: e.hp * 4 })),
+        120,
+        seed,
+      );
       found = r.events.some((e) => e.text.includes('ejecución'));
     }
     expect(found).toBe(true);
@@ -118,7 +165,8 @@ describe('Etapa final', () => {
 describe('Mavuika 2★ en la tienda', () => {
   it('sale con la frecuencia de un 2★ normal y nunca dos veces', async () => {
     const G = await import('../src/engine/game');
-    let seen = 0, jean = 0;
+    let seen = 0,
+      jean = 0;
     for (let seed = 1; seed <= 400; seed++) {
       let s = G.newGame(seed);
       s.level = 4;
@@ -150,8 +198,13 @@ describe('Arrastrar personajes', () => {
     };
     s.field = [];
     s.bench = [];
-    const a = add('amber'), j = add('jean'), f = add('fischl');
-    const ok = (r: any) => { if (!r.ok) throw new Error(r.error); return r.state; };
+    const a = add('amber'),
+      j = add('jean'),
+      f = add('fischl');
+    const ok = (r: any) => {
+      if (!r.ok) throw new Error(r.error);
+      return r.state;
+    };
     s = ok(G.placeUnit(s, a, 'on'));
     s = ok(G.placeUnit(s, j, 'on', a)); // Jean delante de Amber
     expect(s.field.map((x) => x.uid)).toEqual([j, a]);

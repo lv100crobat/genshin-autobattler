@@ -1,9 +1,8 @@
-export type Element =
-  "Pyro" | "Hydro" | "Anemo" | "Electro" | "Dendro" | "Cryo" | "Geo";
-export type Role = "dano" | "soporte" | "offfield";
+export type Element = 'Pyro' | 'Hydro' | 'Anemo' | 'Electro' | 'Dendro' | 'Cryo' | 'Geo';
+export type Role = 'dano' | 'soporte' | 'offfield';
 export type Rarity = 1 | 2 | 3 | 4 | 5;
 export type Tier = 1 | 2 | 3;
-export type Zone = "on" | "off";
+export type Zone = 'on' | 'off';
 
 export interface CharacterDef {
   id: string;
@@ -24,7 +23,7 @@ export interface CharacterDef {
     burstName?: string;
   };
   /** 'bond' = no sale en la tienda; solo se obtiene por un lazo. */
-  obtain?: "shop" | "bond";
+  obtain?: 'shop' | 'bond';
   /** Maestría Elemental base propia (si no, la común). */
   baseEm?: number;
 }
@@ -45,10 +44,9 @@ export interface FieldSlot {
   zone: Zone;
 }
 
-export type NodeType = "recompensa" | "combate" | "elite" | "jefe";
+export type NodeType = 'recompensa' | 'combate' | 'elite' | 'jefe';
 
-export type Phase =
-  "shop" | "ley" | "combat" | "result" | "gameover" | "victory";
+export type Phase = 'shop' | 'ley' | 'combat' | 'result' | 'gameover' | 'victory';
 
 export interface NodeOutcome {
   won: boolean;
@@ -88,9 +86,7 @@ export interface GameState {
   /** Líneas Ley elegidas (ids de leylines.ts). */
   leyLines: string[];
   /** Opciones de Líneas Ley que se están ofreciendo (fase 'ley'). */
-  leyOffer:
-    | { id: string; rarity: "comun" | "raro" | "legendario"; free?: boolean }[]
-    | null;
+  leyOffer: { id: string; rarity: 'comun' | 'raro' | 'legendario'; free?: boolean }[] | null;
   /** Aumento acumulado de ataque, defensa y vida de los enemigos. */
   enemyBuff: number;
   /** Medallas en el inventario (id del lazo). */
@@ -105,7 +101,7 @@ export interface GameState {
   /** Comisión de copia del Gremio pendiente de elegir. */
   commission: { options: string[]; premium: boolean } | null;
   /** Comisiones de copia del Gremio en el inventario: se usan sobre un personaje propio. */
-  commissions: ("normal" | "premium")[];
+  commissions: ('normal' | 'premium')[];
   /** Sumeru: puntos de Calificación y grado (0..10). */
   sumeru: { points: number; grade: number };
   /** Diplomas de Egreso (suben a Tier 3 a un personaje de Sumeru). */
@@ -126,7 +122,7 @@ export interface GameState {
   /** Autoridad Tri-Lunar: aliado bendecido en este nodo. */
   triLunar: { uid: number; node: number } | null;
   /** Nefer en empate: lazo elegido. */
-  neferChoice: "sumeru" | "nodkrai";
+  neferChoice: 'sumeru' | 'nodkrai';
   /** Personajes que ya salen en la tienda aunque normalmente no (Mavuika 5★). */
   unlocked: string[];
   /** Tier de cada espacio de la tienda (Herencia de la Luna Carmesí da Tier 2). */
@@ -148,14 +144,11 @@ export interface GameState {
   /** Bonos permanentes por unidad (Ofrendas de Kuutar): fracción de ataque, defensa y vida. */
   unitBonus: Record<number, number>;
   /** Bonos permanentes por unidad (Profesora, Mecánica): ataque, defensa, prob. y daño crítico. */
-  unitStats: Record<
-    number,
-    { atk?: number; def?: number; cr?: number; cd?: number }
-  >;
+  unitStats: Record<number, { atk?: number; def?: number; cr?: number; cd?: number }>;
   /** Región elegida por el Viajero. */
   viajeroRegion: string;
   /** Furina: modo de Mascarada y racha de victorias con Fontaine 3+. */
-  furina: { mode: "pneuma" | "ousia"; streak: number; given: boolean };
+  furina: { mode: 'pneuma' | 'ousia'; streak: number; given: boolean };
   /** Profesora (Skirk): estudiante, entrenamiento y progreso. */
   profesora: {
     student: number | null;
@@ -198,7 +191,7 @@ export interface RunCounters {
   visionLeft?: number;
   vision2Left?: number;
   /** Elecciones de Líneas Ley pendientes (de Visión), sin subir la dificultad. */
-  pendingLey?: ("raro" | "legendario")[];
+  pendingLey?: ('raro' | 'legendario')[];
   /** Irminsul: refrescadas de la oferta de Líneas Ley actual. */
   leyRefreshes?: number;
   /** "Lock-In" y Patriotidad: refrescadas en este nodo. */

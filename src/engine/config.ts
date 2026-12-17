@@ -1,4 +1,4 @@
-import type { NodeType, Rarity, Role, Tier } from "./types";
+import type { NodeType, Rarity, Role, Tier } from './types';
 
 /**
  * Todos los números del diseño en un solo lugar.
@@ -52,17 +52,15 @@ export const TIER_MULT: Record<Tier, number> = { 1: 1, 2: 1.7, 3: 2.8 };
 // --- Economía por nodo ---
 export const MORA_PER_NODE = 5;
 export const MORA_WIN = 2;
-export const WIN_STREAK_BONUS = (streak: number) =>
-  streak >= 6 ? 3 : streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
-export const LOSS_STREAK_BONUS = (streak: number) =>
-  streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
+export const WIN_STREAK_BONUS = (streak: number) => (streak >= 6 ? 3 : streak >= 4 ? 2 : streak >= 2 ? 1 : 0);
+export const LOSS_STREAK_BONUS = (streak: number) => (streak >= 4 ? 2 : streak >= 2 ? 1 : 0);
 export const INTEREST = (mora: number) => Math.min(3, Math.floor(mora / 10));
 
 // --- Mapa ---
 export const MAP: NodeType[][] = [
-  ["recompensa", "recompensa", "combate", "combate", "elite", "jefe"],
-  ["recompensa", "combate", "combate", "combate", "elite", "jefe"],
-  ["combate", "combate", "combate", "elite", "recompensa", "jefe"],
+  ['recompensa', 'recompensa', 'combate', 'combate', 'elite', 'jefe'],
+  ['recompensa', 'combate', 'combate', 'combate', 'elite', 'jefe'],
+  ['combate', 'combate', 'combate', 'elite', 'recompensa', 'jefe'],
 ];
 export const PLANE_INFLATION = [1.3, 1.7, 2.2];
 /** Locura: en los Planos 2 y 3, este número de nodos al azar por Plano (nunca de Recompensa)... */
@@ -91,10 +89,7 @@ export const LOSS_PENALTY = [5, 10, 15];
 export const BOSS_LOSS_PENALTY = [10, 20, 30];
 
 // --- Estadísticas base (Tier 1) ---
-export const BASE_STATS: Record<
-  Rarity,
-  { hp: number; atk: number; def: number }
-> = {
+export const BASE_STATS: Record<Rarity, { hp: number; atk: number; def: number }> = {
   1: { hp: 500, atk: 40, def: 20 },
   2: { hp: 650, atk: 55, def: 25 },
   3: { hp: 850, atk: 75, def: 30 },

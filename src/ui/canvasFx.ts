@@ -1,4 +1,4 @@
-import { EL_COLOR } from "./effects";
+import { EL_COLOR } from './effects';
 
 /**
  * Capa de efectos en canvas para el combate: partículas, ondas, rayos, luna y destellos.
@@ -12,16 +12,7 @@ export interface Pt {
   h: number;
 }
 
-type Shape =
-  | "dot"
-  | "streak"
-  | "puff"
-  | "crystal"
-  | "shard"
-  | "crescent"
-  | "petal"
-  | "flower"
-  | "hex";
+type Shape = 'dot' | 'streak' | 'puff' | 'crystal' | 'shard' | 'crescent' | 'petal' | 'flower' | 'hex';
 
 interface Particle {
   x: number;
@@ -81,9 +72,9 @@ export class CanvasFx {
   private bolts: Bolt[] = [];
   private shots: Shot[] = [];
   private flashA = 0;
-  private flashC = "#fff";
+  private flashC = '#fff';
   private moonT = 0;
-  private moonC = "#eef2ff";
+  private moonC = '#eef2ff';
   private raf = 0;
   private last = performance.now();
   private ro: ResizeObserver;
@@ -95,10 +86,9 @@ export class CanvasFx {
     private speed: () => number,
     private onShake: (px: number) => void,
   ) {
-    this.g = canvas.getContext("2d")!;
+    this.g = canvas.getContext('2d')!;
     const el = this.g.ellipse.bind(this.g);
-    this.g.ellipse = (x, y, a, b, ...r) =>
-      el(x, y, Math.abs(a), Math.abs(b), ...r);
+    this.g.ellipse = (x, y, a, b, ...r) => el(x, y, Math.abs(a), Math.abs(b), ...r);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
     this.resize();
@@ -140,11 +130,11 @@ export class CanvasFx {
       vx: 0,
       vy: 0,
       size: 4,
-      c: "#fff",
+      c: '#fff',
       g: 0,
       drag: 0.98,
       glow: true,
-      shape: "dot",
+      shape: 'dot',
       rot: 0,
       vr: 0,
       grow: false,
@@ -156,12 +146,7 @@ export class CanvasFx {
   ring(x: number, y: number, c: string, max: number, w = 4, life = 0.5) {
     this.rings.push({ x, y, c, r: 4, max, w, life, maxL: life });
   }
-  bolt(
-    a: { x: number; y: number },
-    b: { x: number; y: number },
-    c: string,
-    life = 0.35,
-  ) {
+  bolt(a: { x: number; y: number }, b: { x: number; y: number }, c: string, life = 0.35) {
     this.bolts.push({ a, b, c, life, max: life });
   }
   flash(c: string, a = 0.3) {
@@ -171,13 +156,7 @@ export class CanvasFx {
   private shake(px: number) {
     this.onShake(px);
   }
-  streaks(
-    p: Pt,
-    cols: string[],
-    n = 14,
-    v: [number, number] = [80, 300],
-    g = 0,
-  ) {
+  streaks(p: Pt, cols: string[], n = 14, v: [number, number] = [80, 300], g = 0) {
     for (let i = 0; i < n; i++) {
       const a = rnd(0, 7);
       const s = rnd(...v);
@@ -188,7 +167,7 @@ export class CanvasFx {
         c: cols[i % cols.length],
         size: rnd(2, 4),
         life: rnd(0.4, 0.7),
-        shape: "streak",
+        shape: 'streak',
       });
     }
   }
@@ -196,16 +175,16 @@ export class CanvasFx {
   // ---------- Golpes ----------
   crit(p: Pt) {
     this.shake(9);
-    this.flash("#fff3c4", 0.18);
-    this.streaks(p, ["#ffe9a8", "#fff"], 20, [200, 480]);
-    this.ring(p.x, p.y, "#ffd76a", 90, 5, 0.35);
+    this.flash('#fff3c4', 0.18);
+    this.streaks(p, ['#ffe9a8', '#fff'], 20, [200, 480]);
+    this.ring(p.x, p.y, '#ffd76a', 90, 5, 0.35);
   }
   hit(p: Pt, c: string) {
-    this.streaks(p, [c, "#fff"], 6, [60, 200]);
+    this.streaks(p, [c, '#fff'], 6, [60, 200]);
   }
   kill(p: Pt, c: string, big = false) {
     this.shake(big ? 22 : 6);
-    this.ring(p.x, p.y, "#fff", big ? 260 : 120, big ? 10 : 5, 0.6);
+    this.ring(p.x, p.y, '#fff', big ? 260 : 120, big ? 10 : 5, 0.6);
     for (let i = 0; i < (big ? 140 : 34); i++) {
       const a = rnd(0, 7);
       const v = rnd(80, big ? 640 : 320);
@@ -213,15 +192,15 @@ export class CanvasFx {
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v - 80,
         g: 300,
-        c: i % 3 ? c : "#fff",
+        c: i % 3 ? c : '#fff',
         size: rnd(2, big ? 7 : 5),
         life: rnd(0.6, big ? 1.4 : 1),
       });
     }
-    if (big) this.flash("#ffffff", 0.8);
+    if (big) this.flash('#ffffff', 0.8);
   }
   hurt(p: Pt) {
-    this.streaks(p, ["#ff6b6b", "#5a1a2a"], 8, [60, 180]);
+    this.streaks(p, ['#ff6b6b', '#5a1a2a'], 8, [60, 180]);
   }
   /** Proyectil con estela del atacante al objetivo. */
   shot(a: Pt, b: Pt, c: string, dur = 0.22, arc = -40) {
@@ -235,19 +214,19 @@ export class CanvasFx {
       this.P(p.x + rnd(-24, 24), p.y + rnd(-14, 14), {
         vx: rnd(-60, 60),
         vy: rnd(-140, -40),
-        c: i % 3 ? "#e8eef7" : tint,
+        c: i % 3 ? '#e8eef7' : tint,
         size: rnd(8, 18),
         life: rnd(0.8, 1.3),
         drag: 0.96,
         glow: false,
-        shape: "puff",
+        shape: 'puff',
       });
     this.ring(p.x, p.y, tint, 80, 4);
   }
   overload(p: Pt) {
     this.shake(14);
-    this.flash("#ff7a5c", 0.35);
-    this.ring(p.x, p.y, "#ffcf6a", 190, 10, 0.6);
+    this.flash('#ff7a5c', 0.35);
+    this.ring(p.x, p.y, '#ffcf6a', 190, 10, 0.6);
     this.ring(p.x, p.y, C.Electro, 130, 4, 0.45);
     for (let i = 0; i < 50; i++) {
       const a = rnd(0, 7);
@@ -259,18 +238,18 @@ export class CanvasFx {
         c: i % 2 ? C.Pyro : C.Electro,
         size: rnd(2, 5),
         life: rnd(0.5, 1),
-        shape: "streak",
+        shape: 'streak',
       });
     }
     for (let i = 0; i < 12; i++)
       this.P(p.x + rnd(-16, 16), p.y + rnd(-16, 16), {
         vx: rnd(-50, 50),
         vy: rnd(-80, -20),
-        c: "#3a2a2a",
+        c: '#3a2a2a',
         size: rnd(12, 24),
         life: 1.3,
         glow: false,
-        shape: "puff",
+        shape: 'puff',
       });
   }
   superconduct(p: Pt) {
@@ -284,17 +263,12 @@ export class CanvasFx {
         c: i % 3 ? C.Cryo : C.Electro,
         size: rnd(5, 9),
         life: 0.8,
-        shape: "crystal",
+        shape: 'crystal',
         rot: a,
         vr: rnd(-9, 9),
       });
     }
-    this.bolt(
-      { x: p.x - 30, y: p.y - 40 },
-      { x: p.x + 30, y: p.y + 20 },
-      C.Electro,
-      0.25,
-    );
+    this.bolt({ x: p.x - 30, y: p.y - 40 }, { x: p.x + 30, y: p.y + 20 }, C.Electro, 0.25);
   }
   electroCharged(from: Pt | null, p: Pt) {
     if (from) this.bolt(from, p, C.Electro);
@@ -304,10 +278,10 @@ export class CanvasFx {
       this.P(p.x, p.y, {
         vx: Math.cos(a) * rnd(80, 260),
         vy: Math.sin(a) * rnd(80, 260),
-        c: i % 2 ? "#e3c8ff" : C.Hydro,
+        c: i % 2 ? '#e3c8ff' : C.Hydro,
         size: 2,
         life: 0.4,
-        shape: "streak",
+        shape: 'streak',
       });
     }
   }
@@ -332,7 +306,7 @@ export class CanvasFx {
         c: C.Cryo,
         size: rnd(7, 12),
         life: 1.4,
-        shape: "crystal",
+        shape: 'crystal',
         rot: a,
         grow: true,
       });
@@ -340,7 +314,7 @@ export class CanvasFx {
   }
   shatter(p: Pt) {
     this.shake(10);
-    this.flash("#dff6ff", 0.22);
+    this.flash('#dff6ff', 0.22);
     this.ring(p.x, p.y, C.Cryo, 130, 7, 0.4);
     for (let i = 0; i < 30; i++) {
       const a = rnd(0, 7);
@@ -349,10 +323,10 @@ export class CanvasFx {
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v - 80,
         g: 700,
-        c: i % 4 ? C.Cryo : "#fff",
+        c: i % 4 ? C.Cryo : '#fff',
         size: rnd(5, 10),
         life: rnd(0.6, 1.1),
-        shape: "crystal",
+        shape: 'crystal',
         rot: a,
         vr: rnd(-10, 10),
       });
@@ -363,7 +337,7 @@ export class CanvasFx {
       c: C.Geo,
       size: Math.max(p.w, p.h) * 0.55,
       life: 0.6,
-      shape: "hex",
+      shape: 'hex',
       grow: true,
     });
     for (let i = 0; i < 14; i++) {
@@ -375,7 +349,7 @@ export class CanvasFx {
         c: i % 2 ? C.Geo : elColor,
         size: rnd(5, 9),
         life: 0.8,
-        shape: "crystal",
+        shape: 'crystal',
         rot: a,
         vr: rnd(-8, 8),
       });
@@ -385,8 +359,8 @@ export class CanvasFx {
   core(p: Pt) {
     const x = p.x + rnd(-p.w * 0.3, p.w * 0.3);
     const y = p.y + p.h * 0.45;
-    this.P(x, y, { c: C.Dendro, size: 9, life: 1.4, shape: "dot", drag: 1 });
-    this.P(x, y, { c: "#e9fbe6", size: 4, life: 1.4, shape: "dot", drag: 1 });
+    this.P(x, y, { c: C.Dendro, size: 9, life: 1.4, shape: 'dot', drag: 1 });
+    this.P(x, y, { c: '#e9fbe6', size: 4, life: 1.4, shape: 'dot', drag: 1 });
     for (let i = 0; i < 10; i++)
       this.P(x, y, {
         vx: rnd(-60, 60),
@@ -394,7 +368,7 @@ export class CanvasFx {
         c: C.Dendro,
         size: rnd(3, 5),
         life: 0.6,
-        shape: "petal",
+        shape: 'petal',
         rot: rnd(0, 7),
       });
   }
@@ -406,10 +380,10 @@ export class CanvasFx {
       this.P(p.x, p.y, {
         vx: Math.cos(a) * rnd(100, 300),
         vy: Math.sin(a) * rnd(100, 300),
-        c: i % 2 ? C.Dendro : "#e9fbe6",
+        c: i % 2 ? C.Dendro : '#e9fbe6',
         size: rnd(4, 7),
         life: 0.7,
-        shape: "petal",
+        shape: 'petal',
         rot: a,
         vr: 6,
       });
@@ -428,18 +402,15 @@ export class CanvasFx {
         y1: p.y,
         t: -k * 0.07,
         dur: 0.4,
-        c: "#c58cff",
+        c: '#c58cff',
         arc: -110 - k * 35,
       });
-    setTimeout(
-      () => this.streaks(p, ["#e2c4ff", C.Dendro], 12),
-      400 / this.rate(),
-    );
+    setTimeout(() => this.streaks(p, ['#e2c4ff', C.Dendro], 12), 400 / this.rate());
   }
   burgeon(p: Pt) {
     this.shake(10);
     this.ring(p.x, p.y, C.Pyro, 170, 8, 0.5);
-    this.streaks(p, [C.Pyro, C.Dendro, "#ffd27a"], 26, [120, 420], 400);
+    this.streaks(p, [C.Pyro, C.Dendro, '#ffd27a'], 26, [120, 420], 400);
   }
   aggravate(p: Pt, spread: boolean) {
     if (spread) {
@@ -449,10 +420,10 @@ export class CanvasFx {
         this.P(p.x, p.y, {
           vx: Math.cos(a) * rnd(80, 260),
           vy: Math.sin(a) * rnd(80, 260),
-          c: i % 2 ? C.Dendro : "#d9f7a8",
+          c: i % 2 ? C.Dendro : '#d9f7a8',
           size: rnd(4, 7),
           life: 0.7,
-          shape: "petal",
+          shape: 'petal',
           rot: a,
           vr: 6,
         });
@@ -461,13 +432,7 @@ export class CanvasFx {
     }
     this.shake(6);
     this.flash(C.Electro, 0.14);
-    for (let k = 0; k < 4; k++)
-      this.bolt(
-        { x: p.x + rnd(-40, 40), y: p.y - 170 },
-        { x: p.x + rnd(-14, 14), y: p.y },
-        k % 2 ? C.Electro : C.Dendro,
-        0.3,
-      );
+    for (let k = 0; k < 4; k++) this.bolt({ x: p.x + rnd(-40, 40), y: p.y - 170 }, { x: p.x + rnd(-14, 14), y: p.y }, k % 2 ? C.Electro : C.Dendro, 0.3);
     this.ring(p.x, p.y, C.Dendro, 100, 5, 0.4);
   }
   burn(p: Pt) {
@@ -483,81 +448,81 @@ export class CanvasFx {
     return { x: this.W / 2, y: 70 };
   }
   lunarCharged(p: Pt) {
-    this.moon("#c9a8ff");
+    this.moon('#c9a8ff');
     const m = this.moonPos();
     this.shake(7);
-    this.flash("#c9a8ff", 0.12);
-    this.bolt({ x: m.x + rnd(-20, 20), y: m.y + 30 }, p, "#c9a8ff", 0.4);
-    this.ring(p.x, p.y, "#e3d4ff", 90, 5, 0.5);
+    this.flash('#c9a8ff', 0.12);
+    this.bolt({ x: m.x + rnd(-20, 20), y: m.y + 30 }, p, '#c9a8ff', 0.4);
+    this.ring(p.x, p.y, '#e3d4ff', 90, 5, 0.5);
     for (let k = 0; k < 12; k++) {
       const a = rnd(0, 7);
       this.P(p.x, p.y, {
         vx: Math.cos(a) * rnd(90, 280),
         vy: Math.sin(a) * rnd(90, 280),
-        c: k % 2 ? "#e3d4ff" : C.Hydro,
+        c: k % 2 ? '#e3d4ff' : C.Hydro,
         size: rnd(6, 10),
         life: 0.7,
-        shape: "crescent",
+        shape: 'crescent',
         rot: a,
         vr: 8,
       });
     }
   }
   lunarBloom(p: Pt) {
-    this.moon("#b8f0b0", 2.4);
+    this.moon('#b8f0b0', 2.4);
     this.P(p.x, p.y, {
       c: C.Dendro,
       size: Math.max(p.w, p.h) * 0.5,
       life: 1,
-      shape: "flower",
+      shape: 'flower',
       grow: true,
       rot: rnd(0, 1),
     });
     this.P(p.x, p.y, {
-      c: "#f4fff0",
+      c: '#f4fff0',
       size: Math.max(p.w, p.h) * 0.2,
       life: 1,
-      shape: "flower",
+      shape: 'flower',
       grow: true,
       rot: 0.6,
     });
     const m = this.moonPos();
     setTimeout(() => {
       this.shake(4);
-      this.ring(p.x, p.y, "#d4f7cf", 90, 4, 0.5);
+      this.ring(p.x, p.y, '#d4f7cf', 90, 4, 0.5);
       for (let k = 0; k < 16; k++)
         this.P(p.x + rnd(-20, 20), p.y, {
           vx: (m.x - p.x) * rnd(0.3, 0.7),
           vy: rnd(-340, -220),
           drag: 0.99,
-          c: k % 3 ? "#e9fbe6" : C.Dendro,
+          c: k % 3 ? '#e9fbe6' : C.Dendro,
           size: rnd(4, 7),
           life: rnd(0.9, 1.3),
-          shape: "petal",
+          shape: 'petal',
           rot: rnd(0, 7),
           vr: rnd(-6, 6),
         });
     }, 450 / this.rate());
   }
   lunarCrystal(p: Pt) {
-    this.moon("#ffe7a3", 2.2);
+    this.moon('#ffe7a3', 2.2);
     for (let k = 0; k < 3; k++)
       this.P(p.x + (k - 1) * 18, p.y - 220, {
         vy: 760,
         drag: 1,
-        c: k === 1 ? C.Geo : "#cfe6ff",
+        c: k === 1 ? C.Geo : '#cfe6ff',
         size: 8,
         life: 0.29,
-        shape: "crystal",
+        shape: 'crystal',
       });
     setTimeout(() => {
       this.shake(8);
-      this.flash("#ffe7a3", 0.12);
+      this.flash('#ffe7a3', 0.12);
       this.P(p.x, p.y, {
         c: C.Geo,
         size: Math.max(p.w, p.h) * 0.6,
         life: 0.6,
-        shape: "hex",
+        shape: 'hex',
         grow: true,
       });
       for (let k = 0; k < 20; k++) {
@@ -570,7 +535,7 @@ export class CanvasFx {
           c: k % 2 ? C.Geo : C.Hydro,
           size: rnd(5, 8),
           life: rnd(0.6, 1),
-          shape: "crystal",
+          shape: 'crystal',
           rot: a,
           vr: rnd(-9, 9),
         });
@@ -584,8 +549,7 @@ export class CanvasFx {
 
   // ---------- Bucle ----------
   private frame = (now: number) => {
-    const dt =
-      Math.min(0.05, (now - this.last) / 1000) * Math.min(2, this.rate());
+    const dt = Math.min(0.05, (now - this.last) / 1000) * Math.min(2, this.rate());
     this.last = now;
     const g = this.g;
     const W = this.W;
@@ -595,8 +559,7 @@ export class CanvasFx {
       const k = Math.max(0, Math.min(1, s.t / s.dur));
       const x = s.x0 + (s.x1 - s.x0) * k;
       const y = s.y0 + (s.y1 - s.y0) * k + s.arc * Math.sin(k * Math.PI);
-      if (s.t > 0)
-        this.P(x, y, { c: s.c, size: rnd(2, 4), life: 0.25, drag: 0.9 });
+      if (s.t > 0) this.P(x, y, { c: s.c, size: rnd(2, 4), life: 0.25, drag: 0.9 });
       if (s.t >= s.dur) s.done = true;
     }
     this.shots = this.shots.filter((s) => !s.done);
@@ -630,10 +593,10 @@ export class CanvasFx {
 
     g.clearRect(0, 0, W, H);
     if (this.moonT > 0) this.drawMoon(W);
-    g.globalCompositeOperation = "lighter";
-    for (const p of this.parts) if (p.shape !== "puff") this.drawPart(p);
-    g.globalCompositeOperation = "source-over";
-    for (const p of this.parts) if (p.shape === "puff") this.drawPart(p);
+    g.globalCompositeOperation = 'lighter';
+    for (const p of this.parts) if (p.shape !== 'puff') this.drawPart(p);
+    g.globalCompositeOperation = 'source-over';
+    for (const p of this.parts) if (p.shape === 'puff') this.drawPart(p);
     for (const r of this.rings) {
       g.globalAlpha = Math.max(0, r.life / r.maxL);
       g.strokeStyle = r.c;
@@ -671,7 +634,7 @@ export class CanvasFx {
     g.beginPath();
     g.rect(x - 50, y - 50, 100, 100);
     g.arc(x + 18, y - 8, 36, 0, 7);
-    g.fill("evenodd");
+    g.fill('evenodd');
     g.restore();
   }
 
@@ -686,14 +649,11 @@ export class CanvasFx {
     g.moveTo(b.a.x, b.a.y);
     for (let i = 1; i < n; i++) {
       const t = i / n;
-      g.lineTo(
-        b.a.x + (b.b.x - b.a.x) * t + rnd(-14, 14),
-        b.a.y + (b.b.y - b.a.y) * t + rnd(-14, 14),
-      );
+      g.lineTo(b.a.x + (b.b.x - b.a.x) * t + rnd(-14, 14), b.a.y + (b.b.y - b.a.y) * t + rnd(-14, 14));
     }
     g.lineTo(b.b.x, b.b.y);
     g.stroke();
-    g.strokeStyle = "#fff";
+    g.strokeStyle = '#fff';
     g.lineWidth = 1.2;
     g.stroke();
     g.shadowBlur = 0;
@@ -702,7 +662,7 @@ export class CanvasFx {
   private drawPart(p: Particle) {
     const g = this.g;
     const a = Math.max(0, p.life / p.max);
-    g.globalAlpha = p.shape === "puff" ? a * 0.55 : a;
+    g.globalAlpha = p.shape === 'puff' ? a * 0.55 : a;
     g.fillStyle = p.c;
     g.strokeStyle = p.c;
     if (p.glow) {
@@ -711,16 +671,16 @@ export class CanvasFx {
     }
     const grow = p.grow ? Math.min(1, (1 - a) * 4) : 1;
     switch (p.shape) {
-      case "streak":
+      case 'streak':
         g.lineWidth = p.size;
-        g.lineCap = "round";
+        g.lineCap = 'round';
         g.beginPath();
         g.moveTo(p.x, p.y);
         g.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
         g.stroke();
         break;
-      case "crystal":
-      case "shard": {
+      case 'crystal':
+      case 'shard': {
         const s = p.size * grow;
         g.save();
         g.translate(p.x, p.y);
@@ -735,7 +695,7 @@ export class CanvasFx {
         g.restore();
         break;
       }
-      case "crescent":
+      case 'crescent':
         g.save();
         g.translate(p.x, p.y);
         g.rotate(p.rot);
@@ -745,7 +705,7 @@ export class CanvasFx {
         g.stroke();
         g.restore();
         break;
-      case "petal":
+      case 'petal':
         g.save();
         g.translate(p.x, p.y);
         g.rotate(p.rot);
@@ -754,7 +714,7 @@ export class CanvasFx {
         g.fill();
         g.restore();
         break;
-      case "flower": {
+      case 'flower': {
         const s = p.size * Math.min(1, (1 - a) * 3.5);
         g.save();
         g.translate(p.x, p.y);
@@ -769,7 +729,7 @@ export class CanvasFx {
         g.restore();
         break;
       }
-      case "hex": {
+      case 'hex': {
         const s = p.size * grow;
         g.save();
         g.translate(p.x, p.y);
@@ -788,13 +748,7 @@ export class CanvasFx {
       }
       default:
         g.beginPath();
-        g.arc(
-          p.x,
-          p.y,
-          p.size * (p.shape === "puff" ? 1.6 - a * 0.6 : 1),
-          0,
-          7,
-        );
+        g.arc(p.x, p.y, p.size * (p.shape === 'puff' ? 1.6 - a * 0.6 : 1), 0, 7);
         g.fill();
     }
     g.shadowBlur = 0;

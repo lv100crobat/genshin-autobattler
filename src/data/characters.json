@@ -1077,7 +1077,7 @@
    "skillName": "Hanega: Song of the Wind",
    "burstName": "Kyougen: Five Ceremonial Plays",
    "skill": "(12 s): durante 10 s sus ataques son Anemo, con +30% de velocidad de ataque y +20% de daño.",
-   "burst": "(20 s): 5 golpes de 50% de daño Anemo en área.",
+   "burst": "(20 s): 5 golpes de 40% de daño Anemo en área.",
    "passive": "Errante: +15% de velocidad de ataque a todo el equipo."
   }
  },
@@ -1097,7 +1097,7 @@
   ],
   "kit": {
    "skill": "(10 s): 120% de daño Cryo al enemigo del frente y le reduce la defensa un 20% durante 10 s.",
-   "burst": "(20 s): 180% de daño Cryo en área y quita a cada enemigo el 20% de su vida máxima (5% a élites y jefes).",
+   "burst": "(20 s): 180% de daño Cryo en área y quita a cada enemigo el 10% de su vida máxima (5% a élites y jefes).",
    "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes).",
    "skillName": "Unforeseen Strike",
    "burstName": "Manifest Judgement"
@@ -1166,7 +1166,7 @@
    "skillName": "Skyward Sonnet",
    "burstName": "Wind's Grand Ode",
    "skill": "(8 s): 120% de daño Anemo en área.",
-   "burst": "(20 s): el Ojo de la Tormenta hace 30% de daño Anemo en área cada segundo durante 8 s y absorbe el elemento de los enemigos.",
+   "burst": "(20 s): el Ojo de la Tormenta hace 25% de daño Anemo en área cada segundo durante 8 s y absorbe el elemento de los enemigos.",
    "passive": "Hexerei: sus ataques normales son Anemo y hacen daño extra igual al 125% de su Maestría Elemental."
   }
  },
