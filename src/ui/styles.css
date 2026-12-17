@@ -265,3 +265,14 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .boss-bar-head b { color: #d9c4ff; }
 .boss-bar .bar { height: 12px; }
 @media (prefers-reduced-motion: reduce) { .fx-canvas, .fx-cut, .fx-title { display: none; } }
+
+/* Estadísticas de la unidad seleccionada */
+.stats-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin: 8px 0; }
+.stat { display: flex; gap: 6px; align-items: baseline; font-size: 13px; }
+.stat span { color: #9aa3bd; }
+.stat b { color: #e9ecf5; }
+.stat small { font-size: 11px; }
+.stat.up b, .stat.up small { color: #6fe09a; }
+.stat.down b, .stat.down small { color: #ff8080; }
+.bench-over { margin: 4px 0 8px; padding: 8px 10px; border-radius: 8px; background: #3a1420; border: 1px solid #a8323e; color: #ffc2c8; font-size: 14px; }
+.potion.commission{background:#2a2414;border-color:#8a7330}.potion.commission.premium{background:#3a2a10;border-color:#e8c45a;color:#f3dc92}

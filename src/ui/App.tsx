@@ -25,7 +25,7 @@ import * as G from "../engine/game";
 import type { GameState, NodeType } from "../engine/types";
 import { Card } from "./Card";
 import { CombatView } from "./CombatView";
-import { DetailModal, KitInfo, Shell } from "./common";
+import { DetailModal, KitInfo, Shell, StatsTable } from "./common";
 import { Encyclopedia, StartMenu } from "./Menu";
 import { recordProgress } from "./progress";
 
@@ -178,7 +178,10 @@ export function App() {
                   </span>
                   <strong>{d.name}</strong>
                   <span>{d.desc}</span>
-                  {o.rarity !== "comun" && (
+                  {o.free && (
+                    <span className="ley-cost">No sube la dificultad</span>
+                  )}
+                  {o.rarity !== "comun" && !o.free && (
                     <span className="ley-cost">
                       Enemigos +{o.rarity === "raro" ? 10 : 20}%
                     </span>
@@ -187,6 +190,20 @@ export function App() {
               );
             })}
           </div>
+          {state.leyLines.includes("irminsul") && (
+            <div
+              className="row"
+              style={{ justifyContent: "center", marginTop: 12 }}
+            >
+              <button
+                disabled={(state.run.leyRefreshes ?? 0) >= 3}
+                onClick={() => act(G.refreshLey(state))}
+              >
+                ↻ Refrescar (Irminsul) · {3 - (state.run.leyRefreshes ?? 0)}{" "}
+                restantes
+              </button>
+            </div>
+          )}
         </div>
       </Shell>
     );
@@ -255,6 +272,7 @@ export function App() {
     onDragOver: (e: React.DragEvent) => {
       if (
         e.dataTransfer.types.includes("text/potion") ||
+        e.dataTransfer.types.includes("text/commission") ||
         e.dataTransfer.types.includes("text/unit")
       )
         e.preventDefault();
@@ -265,6 +283,11 @@ export function App() {
       if (unit) {
         setDragUid(null);
         act(G.placeUnit(state, Number(unit), dest, uid));
+        return;
+      }
+      const com = e.dataTransfer.getData("text/commission");
+      if (com !== "") {
+        act(G.useCommission(state, Number(com), uid));
         return;
       }
       const idx = Number(e.dataTransfer.getData("text/potion"));
@@ -513,6 +536,13 @@ export function App() {
             <h2>
               Banca ({state.bench.length}/{BENCH_SIZE})
             </h2>
+            {G.benchOverflow(state) > 0 && (
+              <div className="bench-over">
+                La banca está excedida: vende o combina {G.benchOverflow(state)}{" "}
+                {G.benchOverflow(state) === 1 ? "personaje" : "personajes"} para
+                poder combatir.
+              </div>
+            )}
             <div className="cards zone-drop" {...zoneDrop("bench")}>
               {state.bench.map((uid) => (
                 <div
@@ -545,6 +575,16 @@ export function App() {
                 {getChar(state.units[sel].charId).name} (Tier{" "}
                 {state.units[sel].tier})
               </strong>
+              <StatsTable view={G.unitStatsView(state, sel)} />
+              {!selOnField && (
+                <p
+                  className="small"
+                  style={{ opacity: 0.7, margin: "2px 0 6px" }}
+                >
+                  En la banca se muestran sin lazos, como si estuviera sola en
+                  el campo.
+                </p>
+              )}
               <div className="row">
                 {selOnField ? (
                   <>
@@ -601,6 +641,26 @@ export function App() {
                 </button>
                 <button onClick={() => setSelected(null)}>Cerrar</button>
               </div>
+              {state.commissions.length > 0 && (
+                <div className="row equip">
+                  {[...new Set(state.commissions)].map((c) => (
+                    <button
+                      key={c}
+                      onClick={() =>
+                        act(
+                          G.useCommission(
+                            state,
+                            state.commissions.indexOf(c),
+                            sel,
+                          ),
+                        )
+                      }
+                    >
+                      📜 Usar {c === "premium" ? "Copia Premium" : "Copia"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {state.potions.length > 0 && !state.potionUsed[sel] && (
                 <div className="row equip">
                   {[...new Set(state.potions)].map((p) => (
@@ -931,6 +991,7 @@ export function App() {
           {(state.medals.length > 0 ||
             state.hammers > 0 ||
             state.diplomas > 0 ||
+            state.commissions.length > 0 ||
             state.potions.length > 0) && (
             <section className="panel">
               <h2>Inventario</h2>
@@ -950,6 +1011,29 @@ export function App() {
                   🎓 Diploma de Egreso ×{state.diplomas}: selecciona un
                   personaje de Sumeru para subirlo a Tier 3.
                 </div>
+              )}
+              {state.commissions.length > 0 && (
+                <>
+                  <div className="small">
+                    Comisiones de Copia del Gremio: arrástralas a un personaje
+                    (o selecciónalo y elige la comisión) para recibir una copia.
+                    La normal sirve hasta 3★; la Premium, para cualquiera.
+                  </div>
+                  <div className="potions">
+                    {state.commissions.map((c, k) => (
+                      <span
+                        key={k}
+                        className={`potion commission ${c}`}
+                        draggable
+                        onDragStart={(e) =>
+                          e.dataTransfer.setData("text/commission", String(k))
+                        }
+                      >
+                        📜 {c === "premium" ? "Copia Premium" : "Copia"}
+                      </span>
+                    ))}
+                  </div>
+                </>
               )}
               {state.potions.length > 0 && (
                 <>

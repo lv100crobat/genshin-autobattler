@@ -366,17 +366,20 @@ export function CombatView({
           fx.burst(e.tgt, { n: 18, color: "#fff3b0" });
           fx.num(
             e.tgt,
-            `¡Revive! −${REVIVE_TIME_PENALTY} s`,
+            e.free
+              ? "¡Revive! (Estatua de los Siete)"
+              : `¡Revive! −${REVIVE_TIME_PENALTY} s`,
             "#fff3b0",
             "react",
           );
-          clockRef.current?.animate(
-            [
-              { color: "#e05656", transform: "scale(1.2)" },
-              { transform: "scale(1)" },
-            ],
-            { duration: 900 },
-          );
+          if (!e.free)
+            clockRef.current?.animate(
+              [
+                { color: "#e05656", transform: "scale(1.2)" },
+                { transform: "scale(1)" },
+              ],
+              { duration: 900 },
+            );
           break;
         case "kill": {
           const p = fx.center(e.tgt);

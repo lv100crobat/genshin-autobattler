@@ -1,4 +1,4 @@
-import type { NodeType, Rarity, Role, Tier } from './types';
+import type { NodeType, Rarity, Role, Tier } from "./types";
 
 /**
  * Todos los números del diseño en un solo lugar.
@@ -35,7 +35,13 @@ export const SHOP_ODDS: number[][] = [
   [20, 25, 30, 15, 10],
   [10, 15, 20, 35, 20],
 ];
-export const POOL_COPIES: Record<Rarity, number> = { 1: 18, 2: 15, 3: 12, 4: 10, 5: 6 };
+export const POOL_COPIES: Record<Rarity, number> = {
+  1: 18,
+  2: 15,
+  3: 12,
+  4: 10,
+  5: 6,
+};
 export const COST: Record<Rarity, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 
 // --- Tiers ---
@@ -46,15 +52,17 @@ export const TIER_MULT: Record<Tier, number> = { 1: 1, 2: 1.7, 3: 2.8 };
 // --- Economía por nodo ---
 export const MORA_PER_NODE = 5;
 export const MORA_WIN = 2;
-export const WIN_STREAK_BONUS = (streak: number) => (streak >= 6 ? 3 : streak >= 4 ? 2 : streak >= 2 ? 1 : 0);
-export const LOSS_STREAK_BONUS = (streak: number) => (streak >= 4 ? 2 : streak >= 2 ? 1 : 0);
+export const WIN_STREAK_BONUS = (streak: number) =>
+  streak >= 6 ? 3 : streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
+export const LOSS_STREAK_BONUS = (streak: number) =>
+  streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
 export const INTEREST = (mora: number) => Math.min(3, Math.floor(mora / 10));
 
 // --- Mapa ---
 export const MAP: NodeType[][] = [
-  ['recompensa', 'recompensa', 'combate', 'combate', 'elite', 'jefe'],
-  ['recompensa', 'combate', 'combate', 'combate', 'elite', 'jefe'],
-  ['combate', 'combate', 'combate', 'elite', 'recompensa', 'jefe'],
+  ["recompensa", "recompensa", "combate", "combate", "elite", "jefe"],
+  ["recompensa", "combate", "combate", "combate", "elite", "jefe"],
+  ["combate", "combate", "combate", "elite", "recompensa", "jefe"],
 ];
 export const PLANE_INFLATION = [1.3, 1.7, 2.2];
 /** Locura: en los Planos 2 y 3, este número de nodos al azar por Plano (nunca de Recompensa)... */
@@ -62,11 +70,20 @@ export const MADNESS_NODES_PER_PLANE = 2;
 /** ...tienen +75% de vida y ataque. */
 export const MADNESS_MULT = 1.75;
 /** Ajuste extra de balance sobre las estadísticas de los enemigos (vida, ataque) por Plano. */
-export const ENEMY_HP_TUNING = [1,1.05,1];
-export const ENEMY_ATK_TUNING = [0.9,0.85,0.8];
-export const NODE_TIME: Record<NodeType, number> = { recompensa: 60, combate: 60, elite: 120, jefe: 150 };
+export const ENEMY_HP_TUNING = [1, 1.05, 1];
+export const ENEMY_ATK_TUNING = [0.9, 0.85, 0.8];
+export const NODE_TIME: Record<NodeType, number> = {
+  recompensa: 60,
+  combate: 60,
+  elite: 120,
+  jefe: 150,
+};
 /** Rarezas que puede dar un nodo de Recompensa en cada Plano. */
-export const REWARD_RARITIES: Rarity[][] = [[1, 2], [2, 3], [3, 4]];
+export const REWARD_RARITIES: Rarity[][] = [
+  [1, 2],
+  [2, 3],
+  [3, 4],
+];
 
 // --- Daño al jugador ---
 export const DAMAGE_PER_10_PERCENT = 2;
@@ -74,7 +91,10 @@ export const LOSS_PENALTY = [5, 10, 15];
 export const BOSS_LOSS_PENALTY = [10, 20, 30];
 
 // --- Estadísticas base (Tier 1) ---
-export const BASE_STATS: Record<Rarity, { hp: number; atk: number; def: number }> = {
+export const BASE_STATS: Record<
+  Rarity,
+  { hp: number; atk: number; def: number }
+> = {
   1: { hp: 500, atk: 40, def: 20 },
   2: { hp: 650, atk: 55, def: 25 },
   3: { hp: 850, atk: 75, def: 30 },

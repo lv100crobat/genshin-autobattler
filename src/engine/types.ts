@@ -1,8 +1,9 @@
-export type Element = 'Pyro' | 'Hydro' | 'Anemo' | 'Electro' | 'Dendro' | 'Cryo' | 'Geo';
-export type Role = 'dano' | 'soporte' | 'offfield';
+export type Element =
+  "Pyro" | "Hydro" | "Anemo" | "Electro" | "Dendro" | "Cryo" | "Geo";
+export type Role = "dano" | "soporte" | "offfield";
 export type Rarity = 1 | 2 | 3 | 4 | 5;
 export type Tier = 1 | 2 | 3;
-export type Zone = 'on' | 'off';
+export type Zone = "on" | "off";
 
 export interface CharacterDef {
   id: string;
@@ -15,9 +16,15 @@ export interface CharacterDef {
   zones: Zone[];
   bonds: string[];
   /** skillName/burstName: nombre oficial de la habilidad en el juego. */
-  kit: { skill?: string; burst?: string; passive?: string; skillName?: string; burstName?: string };
+  kit: {
+    skill?: string;
+    burst?: string;
+    passive?: string;
+    skillName?: string;
+    burstName?: string;
+  };
   /** 'bond' = no sale en la tienda; solo se obtiene por un lazo. */
-  obtain?: 'shop' | 'bond';
+  obtain?: "shop" | "bond";
   /** Maestría Elemental base propia (si no, la común). */
   baseEm?: number;
 }
@@ -38,9 +45,10 @@ export interface FieldSlot {
   zone: Zone;
 }
 
-export type NodeType = 'recompensa' | 'combate' | 'elite' | 'jefe';
+export type NodeType = "recompensa" | "combate" | "elite" | "jefe";
 
-export type Phase = 'shop' | 'ley' | 'combat' | 'result' | 'gameover' | 'victory';
+export type Phase =
+  "shop" | "ley" | "combat" | "result" | "gameover" | "victory";
 
 export interface NodeOutcome {
   won: boolean;
@@ -80,7 +88,9 @@ export interface GameState {
   /** Líneas Ley elegidas (ids de leylines.ts). */
   leyLines: string[];
   /** Opciones de Líneas Ley que se están ofreciendo (fase 'ley'). */
-  leyOffer: { id: string; rarity: 'comun' | 'raro' | 'legendario' }[] | null;
+  leyOffer:
+    | { id: string; rarity: "comun" | "raro" | "legendario"; free?: boolean }[]
+    | null;
   /** Aumento acumulado de ataque, defensa y vida de los enemigos. */
   enemyBuff: number;
   /** Medallas en el inventario (id del lazo). */
@@ -94,12 +104,19 @@ export interface GameState {
   guild: GuildState;
   /** Comisión de copia del Gremio pendiente de elegir. */
   commission: { options: string[]; premium: boolean } | null;
+  /** Comisiones de copia del Gremio en el inventario: se usan sobre un personaje propio. */
+  commissions: ("normal" | "premium")[];
   /** Sumeru: puntos de Calificación y grado (0..10). */
   sumeru: { points: number; grade: number };
   /** Diplomas de Egreso (suben a Tier 3 a un personaje de Sumeru). */
   diplomas: number;
   /** Yokai: elegido, Plano en que se cambió y bono acumulado por unidad. */
-  yokai: { choice: number | null; changedPlane: number; stacks: Record<number, number>; bonus: number };
+  yokai: {
+    choice: number | null;
+    changedPlane: number;
+    stacks: Record<number, number>;
+    bonus: number;
+  };
   /** Iudex: vida extra permanente de Neuvillette (fracción, máx. 0,4). */
   iudex: number;
   /** Rescate a Kusanali: combates con los tres juntos y si ya llegó Nahida. */
@@ -109,7 +126,7 @@ export interface GameState {
   /** Autoridad Tri-Lunar: aliado bendecido en este nodo. */
   triLunar: { uid: number; node: number } | null;
   /** Nefer en empate: lazo elegido. */
-  neferChoice: 'sumeru' | 'nodkrai';
+  neferChoice: "sumeru" | "nodkrai";
   /** Personajes que ya salen en la tienda aunque normalmente no (Mavuika 5★). */
   unlocked: string[];
   /** Tier de cada espacio de la tienda (Herencia de la Luna Carmesí da Tier 2). */
@@ -131,13 +148,22 @@ export interface GameState {
   /** Bonos permanentes por unidad (Ofrendas de Kuutar): fracción de ataque, defensa y vida. */
   unitBonus: Record<number, number>;
   /** Bonos permanentes por unidad (Profesora, Mecánica): ataque, defensa, prob. y daño crítico. */
-  unitStats: Record<number, { atk?: number; def?: number; cr?: number; cd?: number }>;
+  unitStats: Record<
+    number,
+    { atk?: number; def?: number; cr?: number; cd?: number }
+  >;
   /** Región elegida por el Viajero. */
   viajeroRegion: string;
   /** Furina: modo de Mascarada y racha de victorias con Fontaine 3+. */
-  furina: { mode: 'pneuma' | 'ousia'; streak: number; given: boolean };
+  furina: { mode: "pneuma" | "ousia"; streak: number; given: boolean };
   /** Profesora (Skirk): estudiante, entrenamiento y progreso. */
-  profesora: { student: number | null; training: string; progress: number; completed: number; changedAt: number };
+  profesora: {
+    student: number | null;
+    training: string;
+    progress: number;
+    completed: number;
+    changedAt: number;
+  };
   /** Mecánica (Sandrone): asignatura de Fagio. */
   mecanica: string;
   /** Pociones de Sucrose en el inventario y las tomadas en este nodo (uid → poción). */
@@ -168,11 +194,36 @@ export interface RunCounters {
   krumkakeLeft?: number;
   /** Algoritmo de Existencia: nodos para recibir a Columbina (−1 = inactiva). */
   algoritmoLeft?: number;
+  /** Visión / Visión+: nodos para la elección extra de Líneas Ley. */
+  visionLeft?: number;
+  vision2Left?: number;
+  /** Elecciones de Líneas Ley pendientes (de Visión), sin subir la dificultad. */
+  pendingLey?: ("raro" | "legendario")[];
+  /** Irminsul: refrescadas de la oferta de Líneas Ley actual. */
+  leyRefreshes?: number;
+  /** "Lock-In" y Patriotidad: refrescadas en este nodo. */
+  refreshesThisNode?: number;
+  lockinUsedNode?: number;
+  /** Carassius Auratus: Planos iniciados desde que se obtuvo. */
+  carassius?: number;
+  /** Tour de Nod Krai: nodo en que se obtuvo. */
+  tourNode?: number;
+  segundaUsed?: boolean;
+  narcisoDone?: boolean;
 }
 
 export interface GuildState {
   /** Misiones elegidas (una por escalón) con su progreso desde que se eligieron. */
-  missions: Record<string, { baseXpMora: number; baseRefreshMora: number; wins: number; noMoraNodes: number; noRefreshNodes: number }>;
+  missions: Record<
+    string,
+    {
+      baseXpMora: number;
+      baseRefreshMora: number;
+      wins: number;
+      noMoraNodes: number;
+      noRefreshNodes: number;
+    }
+  >;
   /** Misiones completadas. */
   done: string[];
 }

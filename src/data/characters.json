@@ -73,7 +73,6 @@
    "on"
   ],
   "bonds": [
-   "errante",
    "fontaine"
   ],
   "kit": {
@@ -234,14 +233,13 @@
   "element": "Cryo",
   "role": "offfield",
   "zones": [
-   "on",
    "off"
   ],
   "bonds": [
    "fontaine"
   ],
   "kit": {
-   "skill": "(30 s): un artilugio de cocina hace 60% de daño Cryo a un enemigo al azar cada 4 s durante 20 s. Si el equipo tiene 1/2/3/4 personajes Cryo o Hydro, sus golpes bajan la resistencia Hydro y Cryo de los enemigos un 10/20/30/60%.",
+   "skill": "(al iniciar): un artilugio de cocina que dura todo el combate hace 110% de daño Cryo a un enemigo al azar cada 4 s. Si el equipo tiene 1/2/3/4 personajes Cryo o Hydro, sus golpes bajan la resistencia Hydro y Cryo de los enemigos un 10/20/30/60%.",
    "skillName": "Low-Temperature Cooking"
   }
  },
@@ -302,7 +300,7 @@
   ],
   "kit": {
    "skill": "(al iniciar): escudo Geo a los aliados igual al 150% de su defensa.",
-   "burst": "(25 s): 125% de daño Geo a los enemigos y luego 25% de daño Geo cada 4 s durante 16 s.",
+   "burst": "(25 s): 125% de daño Geo a los enemigos y luego 40% de daño Geo cada segundo durante 16 s.",
    "passive": "Antes de cada combate crea y toma una poción común al azar. Hexerei: su definitiva dura 6 s más.",
    "skillName": "Abiogénesis: Isotoma solar",
    "burstName": "Rite of Progeniture: Tectonic Tide"
@@ -386,7 +384,7 @@
   "kit": {
    "skill": "(al iniciar): imbuye su espada con Anemo durante todo el combate.",
    "burst": "(30 s): 150% de daño Anemo a todos los enemigos y 100% del elemento de su segunda espada.",
-   "passive": "Si es el primero On-Field y el segundo On-Field es Hydro, Cryo o Pyro, su segunda espada toma ese elemento y alterna ambos en sus ataques.",
+   "passive": "Si es el primero On-Field, su segunda espada toma el elemento del segundo On-Field si es Hydro, Cryo o Pyro; si no, el del primer Off-Field Hydro, Cryo o Pyro. Alterna ambos elementos en sus ataques.",
    "skillName": "Windbound Execution",
    "burstName": "Northwind Avatar"
   }
@@ -703,7 +701,7 @@
   "kit": {
    "skillName": "All Schemes to Know",
    "burstName": "Illusory Heart",
-   "skill": "(10 s): 120% de daño Dendro en área y marca a los enemigos con la Semilla de Skandha: cada 3 s reciben 60% de daño Dendro (Purificación Trikarma).",
+   "skill": "(10 s): 120% de daño Dendro en área y marca a los enemigos con la Semilla de Skandha durante 25 s: cada 3 s reciben 60% de daño Dendro (Purificación Trikarma), y si un enemigo marcado sufre una reacción Dendro, todos los marcados la sufren.",
    "burst": "(25 s): Santuario de Maya: +100 de Maestría Elemental al equipo durante 10 s.",
    "passive": "Solo se obtiene con el lazo Rescate a Kusanali (llega en Tier 2)."
   }
@@ -833,7 +831,7 @@
   "kit": {
    "skillName": "Dawnfrost Darkstar",
    "burstName": "Edict of Entwined Splendor",
-   "skill": "(15 s): 70% de daño Cryo en área; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada 2 s durante 10 s.",
+   "skill": "(45 s): 70% de daño Cryo en área y escudo a los aliados On-Field igual al 150% de su Maestría Elemental; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada 2 s durante 10 s.",
    "burst": "(20 s): 150% de daño Cryo en área y 2 calaveras de 80% de daño Cryo.",
    "passive": "Nightsoul (25 s al iniciar): escudo Cryo a los aliados On-Field igual al 150% de su Maestría Elemental. Maestría Elemental base: 200."
   },
@@ -981,7 +979,8 @@
    "on"
   ],
   "bonds": [
-   "errante"
+   "errante",
+   "inazuma"
   ],
   "kit": {
    "skillName": "Chihayaburu",
@@ -1070,7 +1069,9 @@
    "on"
   ],
   "bonds": [
-   "errante"
+   "errante",
+   "inazuma",
+   "sumeru"
   ],
   "kit": {
    "skillName": "Hanega: Song of the Wind",
