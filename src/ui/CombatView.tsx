@@ -418,7 +418,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             return (
               <div key={a.key} className={`fighter${f.shield > 0 ? ' has-shield' : ''}`} data-fx={a.key}>
                 <div className="shield-ring" />
-                <Card charId={a.charId} tier={a.tier} compact />
+                <Card charId={a.charId} tier={a.tier} stars={a.stars} compact />
                 <div className="fighter-bars">
                   <span className="zone-tag">
                     {a.zone === 'on' ? 'On-Field' : 'Off-Field'}

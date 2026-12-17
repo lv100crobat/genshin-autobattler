@@ -153,6 +153,15 @@ export function fieldUsed(s: GameState): number {
   const cocina = hasLey(s, 'cocina') ? ['xiangling', 'escoffier'].filter((id) => s.field.some((f) => s.units[f.uid].charId === id)).length : 0;
   return s.field.length - freeShenhe - cocina;
 }
+/**
+ * La unidad entra al campo sin ocupar espacio: Shenhe con Artes Espirituales, o Xiangling y
+ * Escoffier con Cocina a Alta y Baja Presión (una de cada una).
+ */
+function entersFree(s: GameState, uid: number): boolean {
+  const id = s.units[uid].charId;
+  const free = (hasLey(s, 'espirituales') && id === 'shenhe') || (hasLey(s, 'cocina') && (id === 'xiangling' || id === 'escoffier'));
+  return free && !s.field.some((f) => f.uid !== uid && s.units[f.uid].charId === id);
+}
 /** Lazos de una unidad, incluida su medalla. */
 export function unitBonds(s: GameState, uid: number): string[] {
   const u = s.units[uid];
@@ -703,8 +712,7 @@ const PACTO_HP_COST = 8;
 export function moveToField(state: GameState, uid: number, zone: Zone = 'on'): Result {
   if (state.phase !== 'shop') return fail('Solo puedes mover personajes en la fase de tienda.');
   if (!state.bench.includes(uid)) return fail('Esa unidad no está en la banca.');
-  const shenheFree = hasLey(state, 'espirituales') && state.units[uid].charId === 'shenhe' && !state.field.some((f) => state.units[f.uid].charId === 'shenhe');
-  if (!shenheFree && fieldUsed(state) >= fieldCapacity(state)) return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
+  if (!entersFree(state, uid) && fieldUsed(state) >= fieldCapacity(state)) return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
   const s = clone(state);
   s.bench = s.bench.filter((b) => b !== uid);
   s.field.push({ uid, zone });
@@ -761,8 +769,7 @@ export function placeUnit(state: GameState, uid: number, dest: Zone | 'bench', b
   }
 
   if (!fromField) {
-    const shenheFree = hasLey(s, 'espirituales') && s.units[uid].charId === 'shenhe' && !s.field.some((f) => s.units[f.uid].charId === 'shenhe');
-    if (!shenheFree && fieldUsed(s) >= fieldCapacity(s)) {
+    if (!entersFree(s, uid) && fieldUsed(s) >= fieldCapacity(s)) {
       // Campo lleno: intercambia con la unidad del campo sobre la que se soltó.
       if (!targetSlot) return fail(`El campo está lleno (nivel ${s.level}: ${fieldCapacity(s)} personajes).`);
       s.bench[benchIdx] = targetSlot.uid;

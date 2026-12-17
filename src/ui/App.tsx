@@ -572,8 +572,11 @@ export function App() {
           {sel !== null && (
             <section className="panel selection">
               <strong>
-                {getChar(state.units[sel].charId).name} (Tier{" "}
-                {state.units[sel].tier})
+                {getChar(state.units[sel].charId).name} (
+                {state.units[sel].stars
+                  ? `${state.units[sel].stars}★, `
+                  : ""}
+                Tier {state.units[sel].tier})
               </strong>
               <StatsTable view={G.unitStatsView(state, sel)} />
               {!selOnField && (

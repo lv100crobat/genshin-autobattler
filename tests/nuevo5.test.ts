@@ -188,3 +188,32 @@ describe('nuevo5: ajustes', () => {
     expect(LEY_BY_ID.estatua.rarity).toBe('raro');
   });
 });
+
+describe('bugs', () => {
+  it('Cocina: Xiangling y Escoffier entran con el campo lleno', () => {
+    let s = pick('cocina');
+    s.field = [];
+    const a = addUnit(s, 'amber', 'on');
+    void a;
+    const xs = Object.values(s.units).filter((u) => u.charId === 'xiangling' || u.charId === 'escoffier');
+    expect(G.fieldUsed(s)).toBe(G.fieldCapacity(s));
+    for (const u of xs) s = ok(G.moveToField(s, u.uid, 'off'));
+    expect(s.field.length).toBe(3);
+    // también arrastrando
+    let t = pick('cocina');
+    t.field = [];
+    addUnit(t, 'amber', 'on');
+    const x = Object.values(t.units).find((u) => u.charId === 'xiangling')!.uid;
+    t = ok(G.placeUnit(t, x, 'off'));
+    expect(t.field.length).toBe(2);
+  });
+  it('Mavuika en combate muestra sus estrellas actuales', () => {
+    const s = G.newGame(4);
+    s.field = [];
+    s.bench = [];
+    const m = addUnit(s, 'mavuika', 'on');
+    s.units[m].stars = 3;
+    const r = G.runCombat(s);
+    expect(r.allyInfo[0].stars).toBe(3);
+  });
+});

@@ -327,6 +327,8 @@ export interface CombatResult {
     element: Element;
     zone: Zone;
     tier: Tier;
+    /** Estrellas actuales si no son las de su rareza (Mavuika creciendo). */
+    stars?: number;
     active: boolean;
     kills: number;
   }[];
@@ -1549,6 +1551,7 @@ export function simulateCombat(
       element: a.element,
       zone: a.zone,
       tier: input[i].tier,
+      stars: input[i].rarity,
       active: a.active,
       kills: a.kills,
     })),
