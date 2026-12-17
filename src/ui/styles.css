@@ -243,3 +243,25 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .zone-drop{min-height:60px}
 .sell-zone{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;padding:18px 32px;border-radius:14px;border:2px dashed #e8c45a;background:rgba(30,24,10,.92);color:#f3dc92;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .1s,background .1s}
 .sell-zone.over{background:rgba(120,90,20,.95);transform:translateX(-50%) scale(1.06)}
+
+/* ---------- Efectos de combate en canvas ---------- */
+.fx-stage > .side { position: relative; z-index: 1; }
+.fx-stage::before { content: ''; position: absolute; left: -20%; right: -20%; bottom: -10%; height: 60%; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(120,140,200,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(120,140,200,.07) 1px, transparent 1px);
+  background-size: 100% 26px, 52px 100%;
+  transform: perspective(420px) rotateX(58deg); transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent); mask-image: linear-gradient(to top, #000 30%, transparent); }
+.fx-stage.boss-fight { box-shadow: inset 0 0 120px rgba(80, 20, 120, .55); }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.fx-layer { z-index: 6; }
+.fx-banner { z-index: 7; }
+.fx-cut { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: flex; align-items: center; justify-content: center; opacity: 0; background: rgba(0,0,0,.4); overflow: hidden; }
+.cut-band { width: 140%; padding: 14px 0; text-align: center; transform: rotate(-7deg) translateX(-100%); color: #fff; font-weight: 800; font-size: clamp(20px, 4vw, 38px); line-height: 1.1; text-shadow: 0 0 16px rgba(255,255,255,.5), 0 2px 4px #000; }
+.cut-who { display: block; font-size: clamp(11px, 1.6vw, 14px); font-weight: 600; opacity: .9; }
+.fx-title { position: absolute; left: 0; right: 0; top: 32%; z-index: 7; text-align: center; pointer-events: none; opacity: 0; font-weight: 800; font-size: clamp(30px, 6vw, 56px); line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,.9); }
+.fx-title small { display: block; color: var(--ink, #e9ecf5); font-size: clamp(12px, 2vw, 17px); font-weight: 600; margin-top: 6px; }
+.boss-bar { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: #150f22; border: 1px solid #3b2a58; }
+.boss-bar-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-bottom: 4px; }
+.boss-bar-head b { color: #d9c4ff; }
+.boss-bar .bar { height: 12px; }
+@media (prefers-reduced-motion: reduce) { .fx-canvas, .fx-cut, .fx-title { display: none; } }
