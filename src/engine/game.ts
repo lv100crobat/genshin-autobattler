@@ -653,6 +653,54 @@ export function setZone(state: GameState, uid: number, zone: Zone): Result {
   return ok(s);
 }
 
+/**
+ * Arrastrar y soltar: lleva una unidad a On-Field, Off-Field o la banca, delante de `beforeUid`
+ * (o al final si es null). Si el destino está lleno y se suelta sobre otra unidad, las intercambia.
+ */
+export function placeUnit(state: GameState, uid: number, dest: Zone | 'bench', beforeUid: number | null = null): Result {
+  if (state.phase !== 'shop') return fail('Solo puedes mover personajes en la fase de tienda.');
+  if (!state.units[uid]) return fail('Esa unidad no existe.');
+  if (uid === beforeUid) return ok(state);
+  const s = clone(state);
+  const fromField = s.field.find((f) => f.uid === uid);
+  const benchIdx = s.bench.indexOf(uid);
+  if (!fromField && benchIdx < 0) return fail('Esa unidad no está en el campo ni en la banca.');
+  const target = beforeUid === null ? undefined : beforeUid;
+  const targetSlot = target !== undefined ? s.field.find((f) => f.uid === target) : undefined;
+  const targetBench = target !== undefined ? s.bench.indexOf(target) : -1;
+
+  if (dest === 'bench') {
+    if (fromField && s.bench.length >= BENCH_SIZE) {
+      // Banca llena: intercambia con la unidad sobre la que se soltó.
+      if (targetBench < 0) return fail('La banca está llena.');
+      s.bench[targetBench] = uid;
+      fromField.uid = target!;
+      return ok(s);
+    }
+    if (fromField) s.field = s.field.filter((f) => f !== fromField);
+    else s.bench.splice(benchIdx, 1);
+    const at = targetBench >= 0 ? s.bench.indexOf(target!) : s.bench.length;
+    s.bench.splice(at, 0, uid);
+    return ok(s);
+  }
+
+  if (!fromField) {
+    const shenheFree = hasLey(s, 'espirituales') && s.units[uid].charId === 'shenhe' && !s.field.some((f) => s.units[f.uid].charId === 'shenhe');
+    if (!shenheFree && fieldUsed(s) >= fieldCapacity(s)) {
+      // Campo lleno: intercambia con la unidad del campo sobre la que se soltó.
+      if (!targetSlot) return fail(`El campo está lleno (nivel ${s.level}: ${fieldCapacity(s)} personajes).`);
+      s.bench[benchIdx] = targetSlot.uid;
+      targetSlot.uid = uid;
+      targetSlot.zone = dest;
+      return ok(s);
+    }
+    s.bench.splice(benchIdx, 1);
+  } else s.field = s.field.filter((f) => f !== fromField);
+  const at = targetSlot ? s.field.indexOf(targetSlot) : s.field.length;
+  s.field.splice(at, 0, { uid, zone: dest });
+  return ok(s);
+}
+
 /** Pone a un personaje On-Field al frente (primero en el orden). */
 export function moveToFront(state: GameState, uid: number): Result {
   const s = clone(state);

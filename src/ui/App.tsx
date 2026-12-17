@@ -61,6 +61,9 @@ export function App() {
   const [combat, setCombat] = useState<CombatResult | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
+  // Unidad que se está arrastrando (para mostrar la casilla de venta).
+  const [dragUid, setDragUid] = useState<number | null>(null);
+  const [overSell, setOverSell] = useState(false);
   const [screen, setScreen] = useState<"menu" | "game" | "enciclopedia">(
     "menu",
   );
@@ -247,14 +250,49 @@ export function App() {
       )}
     </>
   );
-  // Arrastrar una poción del inventario a un personaje.
-  const dropProps = (uid: number) => ({
+  // Arrastrar una poción a un personaje, o un personaje delante de otro.
+  const dropProps = (uid: number, dest: "on" | "off" | "bench") => ({
     onDragOver: (e: React.DragEvent) => {
-      if (e.dataTransfer.types.includes("text/potion")) e.preventDefault();
+      if (
+        e.dataTransfer.types.includes("text/potion") ||
+        e.dataTransfer.types.includes("text/unit")
+      )
+        e.preventDefault();
     },
     onDrop: (e: React.DragEvent) => {
+      e.stopPropagation();
+      const unit = e.dataTransfer.getData("text/unit");
+      if (unit) {
+        setDragUid(null);
+        act(G.placeUnit(state, Number(unit), dest, uid));
+        return;
+      }
       const idx = Number(e.dataTransfer.getData("text/potion"));
       if (!Number.isNaN(idx)) act(G.usePotion(state, idx, uid));
+    },
+  });
+  // Soltar un personaje en el espacio libre de una zona: va al final.
+  const zoneDrop = (dest: "on" | "off" | "bench") => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (e.dataTransfer.types.includes("text/unit")) e.preventDefault();
+    },
+    onDrop: (e: React.DragEvent) => {
+      const unit = e.dataTransfer.getData("text/unit");
+      if (!unit) return;
+      setDragUid(null);
+      act(G.placeUnit(state, Number(unit), dest, null));
+    },
+  });
+  const dragProps = (uid: number) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.setData("text/unit", String(uid));
+      e.dataTransfer.effectAllowed = "move";
+      setDragUid(uid);
+    },
+    onDragEnd: () => {
+      setDragUid(null);
+      setOverSell(false);
     },
   });
   const zoneOk = (uid: number, zone: "on" | "off") =>
@@ -269,6 +307,31 @@ export function App() {
       {error && <div className="toast">{error}</div>}
       {detail && (
         <DetailModal charId={detail} onClose={() => setDetail(null)} />
+      )}
+      {dragUid !== null && state.units[dragUid] && (
+        <div
+          className={`sell-zone${overSell ? " over" : ""}`}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("text/unit")) {
+              e.preventDefault();
+              setOverSell(true);
+            }
+          }}
+          onDragLeave={() => setOverSell(false)}
+          onDrop={(e) => {
+            const unit = Number(e.dataTransfer.getData("text/unit"));
+            setDragUid(null);
+            setOverSell(false);
+            if (state.units[unit]) {
+              setSelected(null);
+              act(G.sell(state, unit));
+            }
+          }}
+        >
+          💰 Suelta aquí para vender a{" "}
+          {getChar(state.units[dragUid].charId).name} (+
+          {G.sellValue(state.units[dragUid])} Mora)
+        </div>
       )}
       {state.commission && (
         <div className="modal-bg">
@@ -411,14 +474,15 @@ export function App() {
                     ? `On-Field: atacan y reciben golpes. No caen: al llegar a 0 reviven con 70% de vida y el combate pierde ${REVIVE_TIME_PENALTY} s. El primero va al frente.`
                     : "Off-Field: no atacan ni reciben daño; solo usan sus habilidades."}
                 </h3>
-                <div className="cards">
+                <div className="cards zone-drop" {...zoneDrop(zone)}>
                   {state.field
                     .filter((f) => f.zone === zone)
                     .map((f) => (
                       <div
                         key={f.uid}
-                        className="drop-target"
-                        {...dropProps(f.uid)}
+                        className={`drop-target${dragUid === f.uid ? " dragging" : ""}`}
+                        {...dropProps(f.uid, zone)}
+                        {...dragProps(f.uid)}
                       >
                         <Card
                           charId={state.units[f.uid].charId}
@@ -449,9 +513,14 @@ export function App() {
             <h2>
               Banca ({state.bench.length}/{BENCH_SIZE})
             </h2>
-            <div className="cards">
+            <div className="cards zone-drop" {...zoneDrop("bench")}>
               {state.bench.map((uid) => (
-                <div key={uid} className="drop-target" {...dropProps(uid)}>
+                <div
+                  key={uid}
+                  className={`drop-target${dragUid === uid ? " dragging" : ""}`}
+                  {...dropProps(uid, "bench")}
+                  {...dragProps(uid)}
+                >
                   <Card
                     charId={state.units[uid].charId}
                     tier={state.units[uid].tier}

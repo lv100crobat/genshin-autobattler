@@ -236,3 +236,10 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .bond-chip{font-size:10px;line-height:1.3;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#cfd6e4;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bond-chip.active{background:rgba(232,196,90,.2);border-color:#e8c45a;color:#f3dc92}
 .bond-chip.none{opacity:.6;font-style:italic}
+
+/* Arrastrar personajes */
+.drop-target[draggable="true"]{cursor:grab}
+.drop-target.dragging{opacity:.4}
+.zone-drop{min-height:60px}
+.sell-zone{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;padding:18px 32px;border-radius:14px;border:2px dashed #e8c45a;background:rgba(30,24,10,.92);color:#f3dc92;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .1s,background .1s}
+.sell-zone.over{background:rgba(120,90,20,.95);transform:translateX(-50%) scale(1.06)}

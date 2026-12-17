@@ -135,3 +135,31 @@ describe('Mavuika 2★ en la tienda', () => {
     expect(seen).toBeGreaterThan(jean * 0.4);
   });
 });
+
+describe('Arrastrar personajes', () => {
+  it('ordena, cambia de zona, intercambia y respeta los límites', async () => {
+    const G = await import('../src/engine/game');
+    let s = G.newGame(3);
+    s.level = 2;
+    s.nextUid = 200;
+    const add = (id: string) => {
+      const uid = s.nextUid++;
+      s.units[uid] = { uid, charId: id, tier: 1 } as any;
+      s.bench.push(uid);
+      return uid;
+    };
+    s.field = [];
+    s.bench = [];
+    const a = add('amber'), j = add('jean'), f = add('fischl');
+    const ok = (r: any) => { if (!r.ok) throw new Error(r.error); return r.state; };
+    s = ok(G.placeUnit(s, a, 'on'));
+    s = ok(G.placeUnit(s, j, 'on', a)); // Jean delante de Amber
+    expect(s.field.map((x) => x.uid)).toEqual([j, a]);
+    expect(G.placeUnit(s, f, 'off').ok).toBe(false); // campo lleno (nivel 2)
+    s = ok(G.placeUnit(s, f, 'off', a)); // intercambio con Amber
+    expect(s.field.find((x) => x.uid === f)?.zone).toBe('off');
+    expect(s.bench).toEqual([a]);
+    s = ok(G.placeUnit(s, j, 'bench', a)); // Jean a la banca, delante de Amber
+    expect(s.bench).toEqual([j, a]);
+  });
+});
