@@ -226,6 +226,7 @@ export function App() {
 
   // ---- Fase de tienda ----
   const bonds = G.currentBonds(state);
+  const fieldBondIds = new Set(bonds.map((b) => b.def.id));
   const fightBlock = G.canFight(state);
   const adeptusOnField = G.fieldCharIds(state).filter((id) =>
     getChar(id).bonds.includes("adeptus"),
@@ -351,6 +352,8 @@ export function App() {
                     tier={(state.shopTier?.[slot] ?? 1) as 1 | 2 | 3}
                     showCost
                     cost={G.slotCost(state, slot)}
+                    bonds={getChar(id).bonds}
+                    activeBonds={fieldBondIds}
                     onClick={() => act(G.buy(state, slot))}
                   >
                     <button
@@ -453,7 +456,7 @@ export function App() {
                     charId={state.units[uid].charId}
                     tier={state.units[uid].tier}
                     stars={state.units[uid].stars}
-                      element={G.unitElement(state, uid)}
+                    element={G.unitElement(state, uid)}
                     selected={sel === uid}
                     onClick={() => setSelected(uid)}
                   >
