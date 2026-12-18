@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BONDS, bondMembers, erranteBonusText } from "../engine/bonds";
 import { REVIVE_TIME_PENALTY } from "../engine/config";
 import { CHARACTERS, getChar } from "../engine/data";
+import { TRIBES, TRIBE_ENEMIES } from "../engine/enemies";
 import {
   LEY_DIFFICULTY,
   LEY_LINES,
@@ -101,12 +102,13 @@ export function StartMenu({
 
 // ---------- Enciclopedia ----------
 
-type Tab = "personajes" | "lazos" | "medallas" | "ley";
+type Tab = "personajes" | "lazos" | "medallas" | "ley" | "enemigos";
 const TABS: { id: Tab; label: string }[] = [
   { id: "personajes", label: "Personajes" },
   { id: "lazos", label: "Lazos" },
   { id: "medallas", label: "Medallas" },
   { id: "ley", label: "Líneas Ley" },
+  { id: "enemigos", label: "Enemigos" },
 ];
 
 /** Tipos de lazo para los filtros. */
@@ -183,6 +185,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
   const [rarityFilter, setRarityFilter] = useState<number>(0);
   const [bondFilter, setBondFilter] = useState<"todos" | BondKind>("todos");
   const [leyFilter, setLeyFilter] = useState<"todos" | LeyRarity>("todos");
+  const [tribeFilter, setTribeFilter] = useState<string>("todos");
   const progress = loadProgress();
   const chars = [...CHARACTERS].sort(
     (a, b) =>
@@ -210,7 +213,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
           <h1>Enciclopedia</h1>
         </div>
         <p className="small">
-          Personajes y lazos están siempre a la vista. Las medallas y las Líneas
+          Personajes, lazos y enemigos están siempre a la vista. Las medallas y las Líneas
           Ley se desbloquean al conseguirlas o elegirlas en tus partidas.
         </p>
         <div className="enc-tabs">
@@ -395,6 +398,63 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
             ))}
+        {tab === "enemigos" && (
+          <FilterBar
+            value={tribeFilter}
+            onChange={setTribeFilter}
+            options={[
+              { value: "todos", label: "Todas" },
+              ...TRIBES.map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
+        )}
+        {tab === "enemigos" && (
+          <p className="small">
+            Cada partida sortea una tribu distinta para cada Plano. La vida y
+            el ataque que se muestran son los de base: suben según el Plano, la
+            Locura y las Líneas Ley.
+          </p>
+        )}
+        {tab === "enemigos" &&
+          TRIBES.filter(
+            (t) => tribeFilter === "todos" || tribeFilter === t.id,
+          ).map((t) => (
+            <div key={t.id}>
+              <h3>{t.name}</h3>
+              <div className="enc-list">
+                {(
+                  [
+                    ["Común", t.commons],
+                    ["Élite", t.elites],
+                    ["Jefe", t.bosses],
+                  ] as [string, string[]][]
+                ).flatMap(([role, ids]) =>
+                  ids.map((id) => {
+                    const e = TRIBE_ENEMIES[id];
+                    return (
+                      <div key={t.id + id} className="enc-entry enemy-entry">
+                        <strong>
+                          {e.name}{" "}
+                          <span
+                            className={`badge ${role === "Jefe" ? "boss" : role === "Élite" ? "elite" : ""}`}
+                          >
+                            {role}
+                          </span>
+                        </strong>
+                        <div className="small">
+                          Vida {e.hp.toLocaleString("es")} · Ataque {e.atk} ·
+                          Defensa {e.def}
+                          {e.element ? ` · ${e.element}` : ""}
+                          {e.aoe ? " · ataca en área" : ""}
+                        </div>
+                        {e.desc && <div className="small">{e.desc}</div>}
+                      </div>
+                    );
+                  }),
+                )}
+              </div>
+            </div>
+          ))}
       </div>
       {detail && (
         <DetailModal charId={detail} onClose={() => setDetail(null)} />
