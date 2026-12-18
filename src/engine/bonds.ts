@@ -32,7 +32,6 @@ export const BOND_VALUES = {
   errante: {
     mult: [1, 1.1, 1.25, 1.5],
     perMember: {
-      chevreuse: { overloadDmg: 0.15 },
       clorinde: { normalDmg: 0.15 },
       yelan: { energyRecharge: 0.2 }, // sin energía en este combate: se convierte en menos enfriamiento
       kazuha: { swirlDmg: 0.15 },
@@ -326,4 +325,27 @@ export function computeBonds(fieldCharIds: string[], extra: Record<string, strin
 export function bondLevel(bonds: ActiveBond[], id: string): number {
   const b = bonds.find((x) => x.def.id === id);
   return b && b.def.implemented ? b.level : -1;
+}
+
+/** Texto del bono que cada Errante da a todo el equipo (enciclopedia). */
+export function erranteBonusText(id: string): string {
+  const b = BOND_VALUES.errante.perMember[id];
+  if (!b) return '';
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const label: Record<string, (v: number) => string> = {
+    overloadDmg: (v) => `+${pct(v)} de daño de Sobrecarga`,
+    normalDmg: (v) => `+${pct(v)} de daño de ataque normal`,
+    energyRecharge: (v) => `+${pct(v)} de recarga de energía (las habilidades se recargan más rápido)`,
+    swirlDmg: (v) => `+${pct(v)} de daño de Torbellino`,
+    em: (v) => `+${v} de Maestría Elemental`,
+    enemyDmgTaken: (v) => `los enemigos reciben +${pct(v)} de daño`,
+    critRate: (v) => `+${pct(v)} de probabilidad de crítico`,
+    critDmg: (v) => `+${pct(v)} de daño crítico`,
+    atkSpeed: (v) => `+${pct(v)} de velocidad de ataque`,
+    atk: (v) => `+${pct(v)} de ataque`,
+    execute: (v) => `ejecuta a los enemigos normales con menos del ${pct(v)} de vida`,
+  };
+  return Object.entries(b)
+    .map(([k, v]) => label[k]?.(v) ?? `${k} ${v}`)
+    .join(', ');
 }

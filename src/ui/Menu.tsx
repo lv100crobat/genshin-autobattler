@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BONDS, bondMembers } from "../engine/bonds";
+import { BONDS, bondMembers, erranteBonusText } from "../engine/bonds";
 import { REVIVE_TIME_PENALTY } from "../engine/config";
 import { CHARACTERS, getChar } from "../engine/data";
 import {
@@ -286,6 +286,22 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                           ))}
                         </ul>
                         {b.note && <div className="small note">{b.note}</div>}
+                        {b.id === "errante" && (
+                          <>
+                            <div className="small">
+                              Cada Errante en el campo da su bono a todo el
+                              equipo; el nivel del lazo lo multiplica:
+                            </div>
+                            <ul className="small">
+                              {bondMembers("errante").map((id) => (
+                                <li key={id}>
+                                  <b>{getChar(id).name}:</b>{" "}
+                                  {erranteBonusText(id) || "—"}
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
                         <div className="small">
                           Miembros:{" "}
                           {bondMembers(b.id)
