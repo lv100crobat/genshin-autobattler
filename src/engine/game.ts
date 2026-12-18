@@ -44,7 +44,7 @@ import { BLESSING_BY_ID, BLESSING_CHANCE, BLESSINGS } from './blessings';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { buildTeam, simulateCombat, type CombatAllyInput, type CombatResult } from './combat';
 import { CHARACTERS, charsOfRarity, getChar } from './data';
-import { encounterFor, nodeInfo } from './enemies';
+import { encounterFor, nodeInfo, rollTribes } from './enemies';
 import { Rng } from './rng';
 import type { GameState, GuildState, NodeOutcome, Rarity, RunCounters, Tier, Unit, Zone } from './types';
 
@@ -212,6 +212,7 @@ export function normalize(s: GameState): GameState {
   if (!s.guild || !('missions' in s.guild)) s.guild = newGuild();
   s.commission ??= null;
   s.commissions ??= [];
+  s.tribes ??= rollTribes(s.seed);
   // Partidas guardadas con una comisión de 3 opciones pendiente: pasa al inventario.
   if (s.commission) {
     s.commissions.push(s.commission.premium ? 'premium' : 'normal');
@@ -319,6 +320,7 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     guild: newGuild(),
     commission: null,
     commissions: [],
+    tribes: rollTribes(seed),
     sumeru: { points: 0, grade: 0 },
     diplomas: 0,
     yokai: { choice: null, changedPlane: -1, stacks: {}, bonus: 0 },
@@ -905,7 +907,7 @@ export function runCombat(s: GameState): CombatResult {
   const allies = fieldInputs(s);
   const adeptus = s.adeptusChoice ?? defaultAdeptus(s);
   const k = 1 + (s.enemyBuff ?? 0);
-  const enemies = encounterFor(s.node, isMadness(s)).map((e) =>
+  const enemies = encounterFor(s.node, isMadness(s), s.tribes?.[nodeInfo(s.node).plane], s.seed).map((e) =>
     k === 1
       ? e
       : {

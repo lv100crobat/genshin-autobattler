@@ -11,7 +11,7 @@ import {
   XP_BUY_COST,
 } from "../engine/config";
 import { getChar } from "../engine/data";
-import { nodeInfo } from "../engine/enemies";
+import { nodeInfo, TRIBE_BY_ID } from "../engine/enemies";
 import { BLESSING_BY_ID } from "../engine/blessings";
 import {
   GUILD_MISSIONS,
@@ -326,7 +326,26 @@ export function App() {
   return (
     <Shell>
       <Header state={state} />
-      <MapStrip node={state.node} madness={state.madness ?? []} />
+      <MapStrip
+        node={state.node}
+        madness={state.madness ?? []}
+        tribes={state.tribes ?? []}
+      />
+      {state.node === 0 && (
+        <div className="panel tribes-intro">
+          <h2>Enemigos de esta partida</h2>
+          <div className="tribes">
+            {(state.tribes ?? []).map((id, p) => (
+              <div key={p} className="tribe">
+                <b>
+                  Plano {p + 1}: {TRIBE_BY_ID[id]?.name}
+                </b>
+                <span className="small">{TRIBE_BY_ID[id]?.desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {error && <div className="toast">{error}</div>}
       {detail && (
         <DetailModal charId={detail} onClose={() => setDetail(null)} />
@@ -1182,12 +1201,30 @@ function Header({ state }: { state: GameState }) {
   );
 }
 
-function MapStrip({ node, madness }: { node: number; madness: number[] }) {
+function MapStrip({
+  node,
+  madness,
+  tribes,
+}: {
+  node: number;
+  madness: number[];
+  tribes: string[];
+}) {
   return (
     <div className="map">
       {MAP.map((plane, p) => (
         <div key={p} className="plane">
-          <span className="plane-label">Plano {p + 1}</span>
+          <span
+            className="plane-label"
+            title={TRIBE_BY_ID[tribes[p]]?.desc}
+          >
+            Plano {p + 1}
+            {tribes[p] && (
+              <small className="plane-tribe">
+                {TRIBE_BY_ID[tribes[p]]?.name}
+              </small>
+            )}
+          </span>
           {plane.map((type, i) => {
             const n = p * 6 + i;
             return (

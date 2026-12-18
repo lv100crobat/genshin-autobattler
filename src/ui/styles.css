@@ -276,3 +276,11 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .stat.down b, .stat.down small { color: #ff8080; }
 .bench-over { margin: 4px 0 8px; padding: 8px 10px; border-radius: 8px; background: #3a1420; border: 1px solid #a8323e; color: #ffc2c8; font-size: 14px; }
 .potion.commission{background:#2a2414;border-color:#8a7330}.potion.commission.premium{background:#3a2a10;border-color:#e8c45a;color:#f3dc92}
+
+/* Tribus enemigas */
+.plane-label { display: inline-flex; flex-direction: column; line-height: 1.1; }
+.plane-tribe { font-size: 10px; color: #c9b4ff; font-weight: 600; }
+.tribes-intro .tribes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.tribe { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #1a1530; border: 1px solid #3b2a58; }
+.enemy-shield .bar { height: 5px; margin-top: 2px; }
+.badge.stun { background: #ffe28a; color: #3a2a00; }

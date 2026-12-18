@@ -482,6 +482,12 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                     )}
                   </div>
                   <Bar value={f.hp} max={f.maxHp} color="#d65151" />
+                  {f.shield !== undefined && !dead && (
+                    <div className="enemy-shield" title={`Escudo ${f.shieldEl}: se rompe con reacciones`}>
+                      <Bar value={f.shield} max={1} color={EL_COLOR[f.shieldEl!]} />
+                    </div>
+                  )}
+                  {f.stunned && !dead && <span className="badge stun">Aturdido</span>}
                   <div className="small">
                     {f.hp} / {f.maxHp}
                   </div>

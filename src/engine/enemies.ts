@@ -16,7 +16,30 @@ export interface EnemyDef {
   boss?: boolean;
   /** Elemento al que cambia al bajar del 50% de vida. */
   phaseElement?: Element;
+  /** Habilidad especial (ver combat.ts, enemyAI). */
+  ability?: EnemyAbility;
+  /** Tribu a la que pertenece. */
+  tribe?: string;
 }
+
+export type EnemyAbility =
+  | 'mago'
+  | 'lector'
+  | 'mitachurl'
+  | 'bautista'
+  | 'cria'
+  | 'geovishap'
+  | 'primigenio'
+  | 'azdaha'
+  | 'slime'
+  | 'fantasmal'
+  | 'oceanida'
+  | 'iridiscente'
+  | 'criaAcechador'
+  | 'acechador'
+  | 'rey'
+  | 'fatuiElite'
+  | 'raskolnikov';
 
 /** Estadísticas antes de la inflación del Plano. Edita aquí para balancear. */
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -173,6 +196,100 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
 };
 
+/** Enemigos de las tribus (vida/ataque/defensa base, antes de la escala del Plano). */
+export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
+  // Orden del Abismo
+  t_mago: { id: 't_mago', name: 'Mago del Abismo', hp: 750, atk: 15, def: 20, interval: 2, ability: 'mago' },
+  t_hilichurl: { id: 't_hilichurl', name: 'Hilichurl', hp: 420, atk: 9, def: 15, interval: 1.6 },
+  t_lector: { id: 't_lector', name: 'Lector del Abismo', hp: 1400, atk: 22, def: 30, interval: 2, elite: true, ability: 'lector' },
+  t_mitachurl: { id: 't_mitachurl', name: 'Mitachurl', hp: 2000, atk: 18, def: 30, interval: 2.2, elite: true, ability: 'mitachurl' },
+  t_bautista: { id: 't_bautista', name: 'Bautista Sacrílego', hp: 10000, atk: 35, def: 35, interval: 2, boss: true, ability: 'bautista' },
+  // Dragones de la Tierra
+  t_cria: { id: 't_cria', name: 'Cría de Geovishap', hp: 500, atk: 15, def: 30, interval: 1.1, element: 'Geo', ability: 'cria' },
+  t_geovishap: { id: 't_geovishap', name: 'Geovishap', hp: 800, atk: 20, def: 30, interval: 2, element: 'Geo', ability: 'geovishap' },
+  t_primigenio: { id: 't_primigenio', name: 'Geovishap Primigenio', hp: 1500, atk: 22, def: 30, interval: 2.2, elite: true, ability: 'primigenio' },
+  t_azdaha: { id: 't_azdaha', name: 'Azhdaha', hp: 11500, atk: 25, def: 40, interval: 2.4, element: 'Geo', aoe: true, boss: true, ability: 'azdaha' },
+  // Orden Elemental
+  t_slime: { id: 't_slime', name: 'Slime', hp: 500, atk: 15, def: 10, interval: 2, ability: 'slime' },
+  t_fantasmal: { id: 't_fantasmal', name: 'Fantasmal de Agua', hp: 1200, atk: 25, def: 20, interval: 2, element: 'Hydro', elite: true, ability: 'fantasmal' },
+  t_oceanida: { id: 't_oceanida', name: 'Oceánida', hp: 8000, atk: 25, def: 30, interval: 2, element: 'Hydro', boss: true, ability: 'oceanida' },
+  t_iridiscente: { id: 't_iridiscente', name: 'Slime Iridiscente', hp: 7000, atk: 40, def: 20, interval: 2.2, boss: true, ability: 'iridiscente' },
+  // Bestias Abisales
+  t_cria_acechador: { id: 't_cria_acechador', name: 'Cría de Acechador', hp: 800, atk: 10, def: 20, interval: 1.6, ability: 'criaAcechador' },
+  t_acechador: { id: 't_acechador', name: 'Acechador', hp: 1200, atk: 15, def: 25, interval: 1.8, elite: true, ability: 'acechador' },
+  t_rey: { id: 't_rey', name: 'Rey Acechador Dorado', hp: 9000, atk: 15, def: 30, interval: 2, element: 'Geo', aoe: true, boss: true, ability: 'rey' },
+  // Escuadrón Fatui
+  t_soldado: { id: 't_soldado', name: 'Soldado Fatui', hp: 600, atk: 15, def: 20, interval: 1.6 },
+  t_martillero: { id: 't_martillero', name: 'Martillero Fatui', hp: 1750, atk: 20, def: 15, interval: 2, element: 'Electro', elite: true, ability: 'fatuiElite' },
+  t_escopetero: { id: 't_escopetero', name: 'Escopetero Fatui', hp: 1750, atk: 20, def: 15, interval: 2, element: 'Pyro', elite: true, ability: 'fatuiElite' },
+  t_boxeador: { id: 't_boxeador', name: 'Boxeador Fatui', hp: 1750, atk: 20, def: 15, interval: 2, element: 'Anemo', elite: true, ability: 'fatuiElite' },
+  t_conjurador: { id: 't_conjurador', name: 'Conjurador Fatui', hp: 1750, atk: 20, def: 15, interval: 2, element: 'Geo', elite: true, ability: 'fatuiElite' },
+  t_raskolnikov: { id: 't_raskolnikov', name: 'Raskolnikov', hp: 10000, atk: 35, def: 10, interval: 2, element: 'Pyro', boss: true, ability: 'raskolnikov' },
+};
+
+export interface Tribe {
+  id: string;
+  name: string;
+  desc: string;
+  commons: string[];
+  elites: string[];
+  bosses: string[];
+  /** Siempre aparecen en masa: un enemigo común más por combate. */
+  mass?: boolean;
+}
+
+export const TRIBES: Tribe[] = [
+  { id: 'abismo', name: 'Orden del Abismo', desc: 'Magos con escudos elementales, Lectores y Mitachurls; jefe: Bautista Sacrílego.', commons: ['t_mago', 't_hilichurl'], elites: ['t_lector', 't_mitachurl'], bosses: ['t_bautista'] },
+  { id: 'dragones', name: 'Dragones de la Tierra', desc: 'Geovishaps que absorben elementos y Primigenios que golpean la tierra; jefe: Azhdaha.', commons: ['t_cria', 't_geovishap'], elites: ['t_primigenio'], bosses: ['t_azdaha'] },
+  { id: 'elemental', name: 'Orden Elemental', desc: 'Masas de Slimes de todos los elementos y Fantasmales de Agua; jefe: Oceánida o Slime Iridiscente.', commons: ['t_slime'], elites: ['t_fantasmal'], bosses: ['t_oceanida', 't_iridiscente'], mass: true },
+  { id: 'bestias', name: 'Bestias Abisales', desc: 'Acechadores que marcan y evaden; jefe: Rey Acechador Dorado.', commons: ['t_mago', 't_cria_acechador'], elites: ['t_acechador'], bosses: ['t_rey'] },
+  { id: 'fatui', name: 'Escuadrón Fatui', desc: 'Masas de soldados y élites con escudos elementales; jefe: Raskolnikov.', commons: ['t_soldado'], elites: ['t_martillero', 't_escopetero', 't_boxeador', 't_conjurador'], bosses: ['t_raskolnikov'], mass: true },
+];
+export const TRIBE_BY_ID: Record<string, Tribe> = Object.fromEntries(TRIBES.map((t) => [t.id, t]));
+
+/** Escala de vida y ataque por tipo de enemigo y Plano (para que cualquier tribu sirva en cualquier Plano). */
+export const TRIBE_SCALE = {
+  common: { hp: [0.65, 0.9, 1.7], atk: [0.7, 0.95, 1.35] },
+  elite: { hp: [1.3, 2.3, 3.8], atk: [0.9, 1.2, 1.6] },
+  boss: { hp: [0.7, 1.05, 1.75], atk: [0.55, 0.8, 1.05] },
+};
+
+/** Generador pequeño y determinista para armar los encuentros de una partida. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Elige 3 tribus distintas para los 3 Planos de una partida. */
+export function rollTribes(seed: number): string[] {
+  const r = seeded(seed * 7919 + 17);
+  const ids = TRIBES.map((t) => t.id);
+  const out: string[] = [];
+  while (out.length < 3) out.push(ids.splice(Math.floor(r() * ids.length), 1)[0]);
+  return out;
+}
+
+/** Enemigos de un nodo según la tribu del Plano. */
+function tribeEncounter(node: number, tribeId: string, seed: number): EnemyDef[] {
+  const { plane, index, type } = nodeInfo(node);
+  const tribe = TRIBE_BY_ID[tribeId] ?? TRIBES[0];
+  const r = seeded(seed * 131 + node * 977 + 3);
+  const pick = (ids: string[]) => ids[Math.floor(r() * ids.length)];
+  const scale = (id: string, role: 'common' | 'elite' | 'boss') => ({ ...TRIBE_ENEMIES[id], _role: role }) as EnemyDef & { _role: string };
+  if (type === 'jefe') return [scale(pick(tribe.bosses), 'boss')];
+  if (type === 'elite') return [0, 1].map(() => scale(pick(tribe.elites), 'elite'));
+  // Combate o Recompensa: 2 a 4 comunes, uno más si la tribu va en masa.
+  const nth = MAP[plane].slice(0, index).filter((t) => t === 'combate').length;
+  const count = (type === 'recompensa' ? 2 : 3 + Math.min(1, nth)) + (tribe.mass ? 1 : 0);
+  return Array.from({ length: count }, () => scale(pick(tribe.commons), 'common'));
+}
+
 /** Enemigos de cada nodo: [plano][nodo]. */
 const ENCOUNTERS: string[][][] = [
   [
@@ -217,9 +334,27 @@ export function nodeInfo(node: number): {
   };
 }
 
-export function encounterFor(node: number, madness = false): EnemyDef[] {
+/**
+ * Enemigos de un nodo, ya escalados. Con `tribe` usa las tribus (partidas reales); sin ella,
+ * los encuentros fijos de prueba.
+ */
+export function encounterFor(node: number, madness = false, tribe?: string, seed = 0): EnemyDef[] {
   const { plane, index } = nodeInfo(node);
   const k = PLANE_INFLATION[plane] * (madness ? MADNESS_MULT : 1);
+  if (tribe) {
+    return tribeEncounter(node, tribe, seed).map((e) => {
+      const role = (e as EnemyDef & { _role: 'common' | 'elite' | 'boss' })._role;
+      const sc = TRIBE_SCALE[role];
+      const { _role, ...def } = e as EnemyDef & { _role: string };
+      void _role;
+      return {
+        ...def,
+        tribe,
+        hp: Math.round(def.hp * k * ENEMY_HP_TUNING[plane] * sc.hp[plane]),
+        atk: Math.round(def.atk * k * ENEMY_ATK_TUNING[plane] * sc.atk[plane] * 10) / 10,
+      };
+    });
+  }
   return ENCOUNTERS[plane][index].map((id) => {
     const e = ENEMIES[id];
     return {

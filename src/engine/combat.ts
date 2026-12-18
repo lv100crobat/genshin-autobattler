@@ -122,9 +122,39 @@ export interface Ally extends AllyStats {
   flags: Record<string, number | string | boolean | null>;
 }
 
+/** Escudo elemental de un enemigo: se rompe con reacciones. */
+export interface EnemyShield {
+  el: Element;
+  hp: number;
+  max: number;
+  /** Absorbe todo el daño mientras dura (si no, el enemigo recibe daño reducido por `dr`). */
+  absorb: boolean;
+  /** Reducción de daño mientras dura el escudo. */
+  dr: number;
+  /** Escudo de cargas: cada reacción quita una (Raskolnikov). */
+  charges?: number;
+  /** Al romperse: segundos de aturdimiento y daño extra recibido. */
+  stun: number;
+  bonus: number;
+}
+
 export interface Enemy {
   /** Marca de Nahida (Semilla de Skandha): comparte las reacciones Dendro. */
   nahidaMarkUntil?: number;
+  /** Estado de la habilidad del enemigo. */
+  st?: Record<string, number | string | string[] | boolean>;
+  eshield?: EnemyShield | null;
+  stunUntil?: number;
+  /** Daño extra recibido hasta `takenUntil`. */
+  takenBonus?: number;
+  takenUntil?: number;
+  /** Probabilidad de evadir golpes. */
+  evade?: number;
+  /** No recibe daño de este elemento (Slime Iridiscente). */
+  immuneEl?: Element | null;
+  noFreeze?: boolean;
+  /** Elemento de sus ataques. */
+  atkEl?: Element | null;
   key: string;
   def: EnemyDef;
   name: string;
@@ -151,6 +181,13 @@ export interface Enemy {
   alive: boolean;
   elite: boolean;
 }
+
+/** Marca de los Acechadores: % de vida máxima por segundo y duración. */
+const MARKS: Record<string, { pct: number; dur: number }> = {
+  criaAcechador: { pct: 0.01, dur: 4 },
+  acechador: { pct: 0.03, dur: 4 },
+  rey: { pct: 0.01, dur: 5 },
+};
 
 interface Ticker {
   owner: Ally;
@@ -259,7 +296,7 @@ export interface CombatFrame {
     skill: number;
     burst: number;
   }[];
-  enemies: { key: string; hp: number; maxHp: number; aura: Element | null }[];
+  enemies: { key: string; hp: number; maxHp: number; aura: Element | null; shield?: number; shieldEl?: Element; stunned?: boolean }[];
 }
 
 /** Eventos con tiempo exacto para animar el combate. No afectan las reglas. */
@@ -699,6 +736,10 @@ export function simulateCombat(
     } = { el: null, kind: 'reaction' },
   ) => {
     if (!target.alive) return;
+    // Habilidades de los enemigos: evasión, inmunidad, escudos y reducciones.
+    const inc = enemyIncoming(attacker, target, amount, meta);
+    if (inc === null) return;
+    amount = inc;
     const defMult = (t < target.defDownUntil ? 0.8 : 1) * (t < target.ruptureUntil ? 0.7 : 1);
     const omen = t < team.omenUntil ? 0.2 : 0;
     const dmg = meta.trueDmg ? amount : amount * (100 / (100 + target.def.def * defMult)) * (1 + mods.enemyDmgTaken + omen);
@@ -714,6 +755,7 @@ export function simulateCombat(
     });
     target.hp -= dmg;
     damageByAlly[attacker.key] += dealt;
+    if (target.hp > 0) enemyAfterDamage(target);
     if (target.def.phaseElement && !target.phased && target.hp < target.maxHp / 2 && target.hp > 0) {
       target.phased = true;
       target.element = target.def.phaseElement;
@@ -858,6 +900,8 @@ export function simulateCombat(
       const name = el === 'Dendro' ? 'Propagación' : 'Intensificación';
       const rb = el === 'Electro' && run.cortoCircuito ? 1.25 : 1;
       target.quickenUntil = 0;
+      lastReact = { e: target, t };
+      reactOnShield(target);
       emit({ type: 'react', src: attacker.key, tgt: target.key, name, el });
       emit({ type: 'statusEnd', tgt: target.key, status: 'quicken' });
       return 1.25 * rb * (1 + amplifyingBonus(emOf(attacker)));
@@ -879,6 +923,8 @@ export function simulateCombat(
     }
     const r = reactionOf(el, aura);
     if (!r) return 1;
+    lastReact = { e: target, t };
+    reactOnShield(target);
     const partner = target.auraBy && target.auraBy !== attacker ? target.auraBy : attacker;
     reactionCounts[r] = (reactionCounts[r] ?? 0) + 1;
     for (const fn of team.reactionHooks) fn([el, aura]);
@@ -950,6 +996,7 @@ export function simulateCombat(
         team.crystals = Math.min(6, team.crystals + 1);
         return 1;
       case 'freeze':
+        if (target.noFreeze) return 1;
         target.frozenUntil = t + (target.elite ? 1 : 2);
         target.frozenSince = t;
         emit({
@@ -1102,6 +1149,8 @@ export function simulateCombat(
   };
 
   const heal = (target: Ally, amount: number) => {
+    // Cualquier curación quita la marca de los Acechadores.
+    if (Number(target.flags.markUntil ?? 0) > t) target.flags.markUntil = 0;
     const real = Math.min(amount, target.maxHp - target.hp);
     if (real >= 1) emit({ type: 'heal', tgt: target.key, amount: Math.round(real) });
     target.hp = Math.min(target.maxHp, target.hp + amount);
@@ -1217,6 +1266,8 @@ export function simulateCombat(
       return;
     }
     const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1);
+    // Cría de Geovishap: muy débil contra escudos.
+    if (attacker.def.ability === 'cria' && target.shield > 0) raw *= 0.5;
     let dmg = raw * (100 / (100 + def));
     target.lastAttacker = attacker;
     if (target.shield > 0) {
@@ -1287,6 +1338,8 @@ export function simulateCombat(
         hp: Math.round(e.hp),
         maxHp: e.maxHp,
         aura: e.aura,
+        ...(e.eshield ? { shield: e.eshield.charges !== undefined ? e.eshield.charges / 3 : e.eshield.hp / e.eshield.max, shieldEl: e.eshield.el } : {}),
+        ...(t < (e.stunUntil ?? 0) ? { stunned: true } : {}),
       })),
     });
   };
@@ -1364,9 +1417,330 @@ export function simulateCombat(
   // Bendición de Morax: escudo Geo del 10% de la vida máxima a los On-Field.
   if (run.morax) for (const a of onField()) a.shield = Math.max(a.shield, a.maxHp * 0.1);
   // Efectos al iniciar el combate (solo si el personaje está en su zona).
+  // ---------- Habilidades de los enemigos ----------
+  let lastReact: { e: Enemy; t: number } | null = null;
+  const ELS4: Element[] = ['Pyro', 'Cryo', 'Electro', 'Hydro'];
+  const pickEl = (els: Element[]) => els[Math.floor(rng.next() * els.length)];
+  const say = (e: Enemy, name: string, el?: Element | null) => emit({ type: 'react', src: e.key, tgt: e.key, name, el: el ?? e.atkEl ?? 'Geo' });
+  const setElement = (e: Enemy, el: Element | null) => {
+    e.element = el ?? undefined;
+    e.atkEl = el;
+    if (el && el !== 'Anemo' && el !== 'Geo') {
+      e.aura = el;
+      e.auraUntil = Infinity;
+    }
+  };
+  const giveShield = (e: Enemy, sh: Omit<EnemyShield, 'max'>) => {
+    e.eshield = { ...sh, max: sh.hp };
+    setElement(e, sh.el);
+    say(e, `Escudo ${sh.el}`, sh.el);
+  };
+  const stun = (e: Enemy, secs: number, bonus = 0, bonusSecs = secs) => {
+    e.stunUntil = Math.max(e.stunUntil ?? 0, t + secs);
+    if (bonus) {
+      e.takenBonus = bonus;
+      e.takenUntil = t + bonusSecs;
+    }
+    say(e, '¡Aturdido!');
+    emit({ type: 'status', tgt: e.key, status: 'freeze', dur: secs });
+  };
+  const breakShield = (e: Enemy) => {
+    const sh = e.eshield!;
+    e.eshield = null;
+    say(e, '¡Escudo roto!', sh.el);
+    log(`${e.name}: escudo ${sh.el} roto`);
+    if (sh.stun || sh.bonus) stun(e, sh.stun, sh.bonus);
+    onShieldBroken(e);
+  };
+  /** Una reacción contra un escudo de cargas le quita una (máximo una por segundo). */
+  const reactOnShield = (e: Enemy) => {
+    const sh = e.eshield;
+    if (!sh || sh.charges === undefined) return;
+    if (t < Number(e.st?.chargeCd ?? 0)) return;
+    e.st = { ...e.st, chargeCd: t + 1 };
+    sh.charges--;
+    if (sh.charges <= 0) breakShield(e);
+  };
+  const enemyIncoming = (attacker: Ally, e: Enemy, amount: number, meta: { el: Element | null; kind: string; trueDmg?: boolean }): number | null => {
+    const direct = meta.kind === 'normal' || meta.kind === 'charged' || meta.kind === 'skill' || meta.kind === 'burst';
+    if (direct && e.evade && rng.next() < e.evade) {
+      say(e, 'Evade', e.atkEl);
+      return null;
+    }
+    if (e.immuneEl && meta.el === e.immuneEl) {
+      say(e, 'Inmune', meta.el);
+      return null;
+    }
+    let mult = 1;
+    if (t < (e.takenUntil ?? 0)) mult *= 1 + (e.takenBonus ?? 0);
+    // Mitachurl: −20% de daño hasta recibir su cuota.
+    const pool = Number(e.st?.pool ?? 0);
+    if (pool > 0) {
+      mult *= 0.8;
+      e.st!.pool = pool - amount;
+      if (Number(e.st!.pool) <= 0) say(e, '¡Escudo roto!', null);
+    }
+    const sh = e.eshield;
+    if (sh && !meta.trueDmg) {
+      if (sh.charges !== undefined) return amount * mult * (1 - sh.dr);
+      const reacted = (lastReact?.e === e && lastReact.t === t) || ((sh.el === 'Anemo' || sh.el === 'Geo') && !!meta.el && meta.el !== sh.el);
+      const toShield = amount * (reacted ? 1 : 0.1) * (100 / (100 + e.def.def));
+      sh.hp -= toShield;
+      if (sh.hp <= 0) breakShield(e);
+      if (sh.absorb) {
+        emit({ type: 'dmg', src: attacker.key, tgt: e.key, amount: Math.round(toShield), el: meta.el, crit: false, kind: meta.kind as HitKind });
+        return null;
+      }
+      mult *= 1 - sh.dr;
+    }
+    return amount * mult;
+  };
+  const enemyAfterDamage = (e: Enemy) => {
+    const frac = e.hp / e.maxHp;
+    const st = (e.st ??= {});
+    switch (e.def.ability) {
+      case 'lector':
+        if (!st.shielded && frac <= 0.2) {
+          st.shielded = true;
+          giveShield(e, { el: e.atkEl ?? 'Hydro', hp: e.maxHp * 0.8, absorb: true, dr: 0, stun: 8, bonus: 0.2 });
+        }
+        break;
+      case 'geovishap':
+        if (!st.absorbed && frac <= 0.7) {
+          st.absorbed = true;
+          setElement(e, pickEl(ELS4));
+          say(e, `Absorbe ${e.atkEl}`);
+        }
+        break;
+      case 'oceanida': {
+        const lost = Math.floor((1 - frac) / 0.2);
+        while (Number(st.summons ?? 0) < Math.min(4, lost)) {
+          st.summons = Number(st.summons ?? 0) + 1;
+          say(e, 'Invocación de agua', 'Hydro');
+          const oce = e;
+          const dummy = allies[0];
+          tickers.push({
+            owner: dummy,
+            interval: 2,
+            timer: 1,
+            until: Infinity,
+            fn: () => {
+              if (!oce.alive) return;
+              const front = onField();
+              if (front.length) damageAlly(front[Math.floor(rng.next() * front.length)], oce.def.atk * 0.5, oce);
+            },
+          });
+        }
+        break;
+      }
+      case 'rey':
+        if (!st.half && frac <= 0.5) {
+          st.half = true;
+          e.evade = 1;
+          st.evadeEnd = t + 10;
+          say(e, 'Evasión total', 'Geo');
+        }
+        break;
+    }
+  };
+  const onShieldBroken = (e: Enemy) => {
+    const st = (e.st ??= {});
+    if (e.def.ability === 'bautista') {
+      st.broken = Number(st.broken ?? 0) + 1;
+      if (Number(st.broken) >= 3) {
+        st.broken = 0;
+        stun(e, 10, 0.3);
+        st.idx = 0;
+        st.next = t + 10;
+      } else {
+        st.idx = (Number(st.idx) + 1) % 3;
+        st.next = t + 5;
+      }
+      st.active = false;
+    }
+    if (e.def.ability === 'raskolnikov') {
+      st.channel = false;
+      st.channelAt = t + 25;
+      setElement(e, 'Pyro');
+    }
+  };
+  const initEnemy = (e: Enemy) => {
+    const st: Record<string, number | string | string[] | boolean> = {};
+    e.st = st;
+    e.atkEl = e.def.element ?? null;
+    switch (e.def.ability) {
+      case 'mago': {
+        const el = pickEl(ELS4);
+        giveShield(e, { el, hp: e.maxHp * 0.6, absorb: true, dr: 0, stun: 0, bonus: 0 });
+        break;
+      }
+      case 'lector':
+        setElement(e, pickEl(['Hydro', 'Electro', 'Pyro']));
+        break;
+      case 'mitachurl':
+        st.pool = e.maxHp;
+        break;
+      case 'bautista': {
+        const els = [...ELS4];
+        st.els = [0, 1, 2].map(() => els.splice(Math.floor(rng.next() * els.length), 1)[0]);
+        st.idx = 0;
+        st.next = 3;
+        st.active = false;
+        break;
+      }
+      case 'primigenio':
+        setElement(e, pickEl(ELS4));
+        st.slam = 15;
+        break;
+      case 'azdaha':
+        e.def = { ...e.def, phaseElement: pickEl(ELS4) };
+        break;
+      case 'slime':
+        setElement(e, pickEl(['Anemo', 'Geo', 'Pyro', 'Hydro', 'Electro', 'Cryo', 'Dendro']));
+        e.name = `Slime ${e.atkEl}`;
+        break;
+      case 'fantasmal':
+        e.noFreeze = true;
+        st.boostAt = 10;
+        break;
+      case 'oceanida':
+        e.noFreeze = true;
+        break;
+      case 'iridiscente':
+        st.rotate = 0;
+        break;
+      case 'criaAcechador':
+      case 'acechador':
+        setElement(e, pickEl(['Electro', 'Geo']));
+        if (e.def.ability === 'acechador') e.evade = 0.2;
+        break;
+      case 'rey':
+        e.evade = 0.2;
+        break;
+      case 'fatuiElite':
+        st.shieldAt = 10;
+        break;
+      case 'raskolnikov':
+        st.channelAt = 15;
+        break;
+    }
+  };
+  const enemyTick = (e: Enemy) => {
+    const st = (e.st ??= {});
+    switch (e.def.ability) {
+      case 'bautista':
+        if (!st.active && t >= Number(st.next) && t >= (e.stunUntil ?? 0)) {
+          const el = (st.els as Element[])[Number(st.idx)];
+          st.active = true;
+          st.deadline = t + 15;
+          giveShield(e, { el, hp: e.maxHp * 0.08, absorb: true, dr: 0, stun: 5, bonus: 0 });
+        } else if (st.active && t >= Number(st.deadline)) {
+          // No rompieron el escudo a tiempo: golpe en área y reinicia el ciclo.
+          const el = e.eshield?.el ?? e.atkEl;
+          say(e, 'Golpe elemental', el);
+          for (const a of onField()) damageAlly(a, e.def.atk * 2.5, e);
+          e.eshield = null;
+          st.active = false;
+          st.idx = 0;
+          st.broken = 0;
+          st.next = t + 3;
+        }
+        break;
+      case 'primigenio':
+        if (t >= Number(st.slam) && t >= (e.stunUntil ?? 0)) {
+          st.slam = t + 15;
+          const front = onField();
+          if (front.some((a) => a.shield > 0)) {
+            say(e, 'Golpe interrumpido', 'Geo');
+            const hurt = Math.min(e.hp - 1, e.maxHp * 0.05);
+            e.hp -= hurt;
+            emit({ type: 'dmg', src: allies[0].key, tgt: e.key, amount: Math.round(hurt), el: 'Geo', crit: false, kind: 'reaction' });
+          } else {
+            say(e, 'Golpe de tierra', 'Geo');
+            for (const a of front) damageAlly(a, e.def.atk * 2, e);
+          }
+        }
+        break;
+      case 'fantasmal':
+        if (t >= Number(st.boostAt)) {
+          st.boostAt = t + 10;
+          st.boostUntil = t + 5;
+          say(e, '+20% de daño', 'Hydro');
+        }
+        break;
+      case 'iridiscente':
+        if (t >= Number(st.rotate)) {
+          st.rotate = t + 7.5;
+          const options = (['Anemo', 'Geo', 'Pyro', 'Hydro', 'Electro', 'Cryo', 'Dendro'] as Element[]).filter((x) => x !== e.immuneEl);
+          const el = pickEl(options);
+          e.immuneEl = el;
+          setElement(e, el);
+          say(e, `Rota a ${el}`, el);
+          const hitAllies = allies.filter((a) => a.element === el && a.hp > 0);
+          for (const a of hitAllies) {
+            if (a.kit.skillCd) a.skillTimer = a.kit.skillCd * a.skillCdMult;
+            if (a.kit.burstCd && a.burstTimer !== Infinity) a.burstTimer = a.kit.burstCd * a.burstCdMult;
+            if (a.zone === 'on') damageAlly(a, e.def.atk * 1.1, e);
+          }
+        }
+        break;
+      case 'rey':
+        if (st.evadeEnd && t >= Number(st.evadeEnd)) {
+          st.evadeEnd = 0;
+          e.evade = 0.2;
+          stun(e, 15, 0.2);
+        }
+        break;
+      case 'fatuiElite':
+        if (st.shieldAt && t >= Number(st.shieldAt)) {
+          st.shieldAt = 0;
+          giveShield(e, { el: e.def.element ?? 'Electro', hp: e.maxHp * 0.25, absorb: false, dr: 0.3, stun: 10, bonus: 0.1 });
+        }
+        break;
+      case 'raskolnikov':
+        if (!st.channel && t >= Number(st.channelAt) && t >= (e.stunUntil ?? 0)) {
+          st.channel = true;
+          st.channelEnd = t + 30;
+          st.zap = t + 2;
+          e.eshield = { el: 'Electro', hp: 3, max: 3, absorb: false, dr: 0, charges: 3, stun: 10, bonus: 0 };
+          setElement(e, 'Electro');
+          say(e, 'Canaliza un escudo Electro', 'Electro');
+        } else if (st.channel) {
+          if (t >= Number(st.zap)) {
+            st.zap = t + 2;
+            const front = onField();
+            if (front.length) damageAlly(front[Math.floor(rng.next() * front.length)], e.def.atk * 0.8, e);
+          }
+          if (t >= Number(st.channelEnd)) {
+            st.channel = false;
+            st.channelAt = t + 15;
+            e.eshield = null;
+            setElement(e, 'Pyro');
+          }
+        }
+        break;
+    }
+  };
+  /** Marcas de los Acechadores: daño por segundo hasta que expiren o te curen. */
+  const tickMarks = () => {
+    for (const a of allies) {
+      if (a.hp <= 0 || Number(a.flags.markUntil ?? 0) <= t) continue;
+      if (t >= Number(a.flags.markNext)) {
+        a.flags.markNext = t + 1;
+        const by = enemies.find((x) => x.key === a.flags.markBy) ?? enemies[0];
+        const dmg = a.maxHp * Number(a.flags.markPct);
+        a.hp -= dmg;
+        emit({ type: 'hurt', src: by.key, tgt: a.key, amount: Math.round(dmg) });
+        if (a.hp <= 0) revive(a);
+      }
+    }
+  };
+  for (const e of enemies) initEnemy(e);
+
   for (const a of allies) if (a.active) a.kit.onStart?.(ctx, a);
 
   snapshot();
+
   let nextFrame = FRAME_EVERY;
   let firstAttackDone = false;
 
@@ -1501,8 +1875,11 @@ export function simulateCombat(
     for (const tn of taunts) if (!tn.ended && t >= tn.until) endTaunt(tn);
 
     const slow = t < slowUntil ? 1 - BOND_VALUES.boreas.slow : 1;
+    tickMarks();
     for (const e of enemies) {
-      if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil) continue;
+      if (!e.alive) continue;
+      enemyTick(e);
+      if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil || t < (e.stunUntil ?? 0) || e.st?.channel) continue;
       e.attackTimer -= DT * slow;
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;
@@ -1521,7 +1898,18 @@ export function simulateCombat(
       const front = onField();
       if (!front.length) continue;
       const targets = e.def.aoe ? front : [front[0]];
-      for (const a of targets) damageAlly(a, e.def.atk, e);
+      const boost = t < Number(e.st?.boostUntil ?? 0) ? 1.2 : 1;
+      for (const a of targets) {
+        damageAlly(a, e.def.atk * boost, e);
+        // Acechadores: marcan al personaje atacado.
+        const mark = MARKS[e.def.ability ?? ''];
+        if (mark && a.hp > 0) {
+          a.flags.markUntil = t + mark.dur;
+          a.flags.markPct = mark.pct;
+          a.flags.markNext = t + 1;
+          a.flags.markBy = e.key;
+        }
+      }
       // Pyronado: daña al enemigo que ataque al personaje que rodea.
       if (team.pyronadoOwner && t < team.pyronadoUntil && team.pyronadoTarget && targets.includes(team.pyronadoTarget)) {
         hit(team.pyronadoOwner, e, 1.25, 'Pyro', { kind: 'burst' });
@@ -1560,7 +1948,7 @@ export function simulateCombat(
     enemyInfo: enemies.map((e) => ({
       key: e.key,
       name: e.name,
-      element: e.def.element,
+      element: e.def.element ?? e.atkEl ?? undefined,
       boss: !!e.def.boss,
       elite: !!e.def.elite,
     })),

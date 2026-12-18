@@ -104,6 +104,8 @@ export interface GameState {
   commission: { options: string[]; premium: boolean } | null;
   /** Comisiones de copia del Gremio en el inventario: se usan sobre un personaje propio. */
   commissions: ('normal' | 'premium')[];
+  /** Tribu enemiga de cada Plano (se ve desde el inicio). */
+  tribes: string[];
   /** Sumeru: puntos de Calificación y grado (0..10). */
   sumeru: { points: number; grade: number };
   /** Diplomas de Egreso (suben a Tier 3 a un personaje de Sumeru). */
