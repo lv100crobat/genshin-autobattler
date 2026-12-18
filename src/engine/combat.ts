@@ -476,7 +476,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
 
     return {
       maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
-      atk: base.atk * role.atk * tm * (1 + atkBonus),
+      atk: (c.baseAtk ?? base.atk * role.atk) * tm * (1 + atkBonus),
       def: base.def * (1 + defBonus),
       critRate: BASE_CRIT_RATE + (err.critRate ?? 0) + (a.permCritRate ?? 0),
       critDmg: BASE_CRIT_DMG + (err.critDmg ?? 0) + (a.permCritDmg ?? 0),
@@ -753,6 +753,7 @@ export function simulateCombat(
 
   // ---------- Reacciones lunares ----------
   let lunarCores = 0;
+  const neferLunar = allies.some((a) => a.charId === 'nefer');
   const lunarHit = (src: Ally, target: Enemy, amount: number, el: Element, name: string) => {
     if (!target.alive) return;
     const crit = rng.next() < src.critRate;
@@ -882,8 +883,9 @@ export function simulateCombat(
     reactionCounts[r] = (reactionCounts[r] ?? 0) + 1;
     for (const fn of team.reactionHooks) fn([el, aura]);
     // Reacciones lunares: con 2+ de Nod Krai, las reacciones con Hydro cambian.
+    // Nefer en el equipo convierte por sí sola el Florecimiento en Florecimiento-Lunar.
     const hydro = el === 'Hydro' || aura === 'Hydro';
-    if (mods.lunar && hydro && (r === 'electrocharged' || r === 'bloom' || r === 'crystallize')) {
+    if (hydro && ((mods.lunar && (r === 'electrocharged' || r === 'bloom' || r === 'crystallize')) || (neferLunar && r === 'bloom'))) {
       target.aura = null;
       target.auraLockUntil = t + 1;
       target.auraUntil = t + 3;

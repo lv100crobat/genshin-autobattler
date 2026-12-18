@@ -824,6 +824,7 @@ function fieldInputs(s: GameState): CombatAllyInput[] {
   const hexOn = bondLevel(currentBonds(s), 'hexerei') >= 0 ? hexereiChosen(s) : [];
   const ids = fieldCharIds(s);
   const samurai = hasLey(s, 'samurai') && ids.includes('kazuha') && ids.includes('ayaka');
+  const guildBonus = guildStatBonus(s);
   s.field.forEach((f, i) => {
     const u = s.units[f.uid];
     // Deserción: el primero pierde sus lazos y gana +100% de ataque y defensa.
@@ -850,6 +851,12 @@ function fieldInputs(s: GameState): CombatAllyInput[] {
       add('permAtk', ub);
       add('permDef', ub);
       add('permHp', ub);
+    }
+    // Gremio: cada misión completada da una parte igual del bono máximo del escalón activo,
+    // solo a los miembros del lazo.
+    if (guildBonus && [...unitBonds(s, f.uid), ...unitExtraBonds(s, f.uid)].includes('gremio')) {
+      add('permAtk', guildBonus.atk);
+      add('permDef', guildBonus.def);
     }
     // Canción Lunar: +50% ataque y defensa y +200 de Maestría.
     if (hasBlessing(s, 'cancion')) {
@@ -1841,6 +1848,9 @@ export function chooseLey(state: GameState, index: number): Result {
     case 'medalla_fontaine':
       medal('fontaine', 'navia');
       break;
+    case 'medalla_sumeru':
+      medal('sumeru', 'cyno');
+      break;
     case 'medalla_gremio':
       medal('gremio', 'fischl');
       break;
@@ -2035,6 +2045,16 @@ export function useHammer(state: GameState, uid: number): Result {
 // ---------- Misiones del Gremio ----------
 
 export const guildLevel = (s: GameState) => bondLevel(currentBonds(s), 'gremio');
+
+/** Bono de ataque y defensa del Gremio según las misiones completadas del escalón activo. */
+export function guildStatBonus(s: GameState): { atk: number; def: number } | null {
+  const lvl = guildLevel(s);
+  if (lvl < 0) return null;
+  const done = GUILD_MISSIONS.filter((m) => m.tier <= lvl && s.guild.done.includes(m.id)).length;
+  if (!done) return null;
+  const frac = Math.min(1, done / (lvl + 1));
+  return { atk: BOND_VALUES.gremio.atk[lvl] * frac, def: BOND_VALUES.gremio.def[lvl] * frac };
+}
 
 /** Escalón (0..3) de cada misión elegida: solo se elige una por escalón. */
 const pickedTiers = (s: GameState) => new Set(Object.keys(s.guild.missions).map((id) => GUILD_BY_ID[id].tier));

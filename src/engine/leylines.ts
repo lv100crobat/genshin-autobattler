@@ -209,6 +209,7 @@ export const LEY_LINES: LeyDef[] = [
     rarity: 'raro',
     desc: 'Obtén una Medalla de Favonius y a Amber.',
   },
+  { id: 'medalla_sumeru', name: 'Medalla de Sumeru', rarity: 'raro', desc: 'Obtén una Medalla de Sumeru y a Cyno.' },
   {
     id: 'medalla_inazuma',
     name: 'Medalla de Inazuma',
@@ -525,6 +526,7 @@ export const MEDAL_NAME: Record<string, string> = {
   gremio: 'Medalla del Gremio',
   favonius: 'Medalla de Favonius',
   inazuma: 'Medalla de Inazuma',
+  sumeru: 'Medalla de Sumeru',
   natlan: 'Medalla de Natlan',
   nodkrai: 'Medalla de Nod Krai',
 };

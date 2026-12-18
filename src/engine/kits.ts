@@ -246,7 +246,7 @@ export const KITS: Record<string, Kit> = {
   },
 
   lynette: {
-    skillCd: 15,
+    skillCd: 8,
     burstCd: 20,
     skill(c, a) {
       c.hit(a, c.front(), 0.75, 'Anemo', { kind: 'skill' });
@@ -255,7 +255,7 @@ export const KITS: Record<string, Kit> = {
     burst(c, a) {
       c.log('Lynette lanza su sombrero sorpresa');
       c.taunt('Sombrero', Infinity, 8);
-      c.every(a, 2, 8, () => c.hit(a, c.random(), 1.25, 'Anemo', { kind: 'burst' }));
+      c.every(a, 1, 8, () => c.hit(a, c.random(), 1.25, 'Anemo', { kind: 'burst' }));
     },
   },
 
@@ -277,7 +277,7 @@ export const KITS: Record<string, Kit> = {
   },
 
   ganyu: {
-    skillCd: 20,
+    skillCd: 8,
     skill(c, a) {
       c.aoe(a, 1.2, 'Cryo', { kind: 'skill' });
     },
@@ -303,7 +303,7 @@ export const KITS: Record<string, Kit> = {
       const count = Math.min(4, c.allies.filter((x) => x.element === 'Cryo' || x.element === 'Hydro').length);
       const shred = [0, 0.1, 0.2, 0.3, 0.6][count];
       c.token(a, 'Artilugio de cocina', 999);
-      c.every(a, 4, 999, () => {
+      c.every(a, 2, 999, () => {
         const target = c.random();
         if (!target) return;
         c.hit(a, target, 1.1, 'Cryo', { kind: 'skill' });
@@ -589,7 +589,7 @@ export const KITS: Record<string, Kit> = {
   },
 
   collei: {
-    skillCd: 15,
+    skillCd: 8,
     burstCd: 20,
     skill(c, a) {
       c.aoe(a, 0.6, 'Dendro', { kind: 'skill' });
@@ -699,8 +699,8 @@ export const KITS: Record<string, Kit> = {
       c.aoe(a, 0.7, 'Cryo', { kind: 'skill' });
       // También da el escudo de su Nightsoul a los aliados On-Field.
       for (const x of c.allies) if (x.zone === 'on') x.shield = Math.max(x.shield, c.em(a) * 1.5);
-      c.token(a, 'Itzpapa', 10);
-      c.every(a, 2, 10, () => c.hit(a, c.random(), 0.4, 'Cryo', { kind: 'skill' }));
+      c.token(a, 'Itzpapa', 20);
+      c.every(a, 1, 20, () => c.hit(a, c.random(), 0.4, 'Cryo', { kind: 'skill' }));
     },
     burst(c, a) {
       c.aoe(a, 1.5, 'Cryo', { kind: 'burst' });

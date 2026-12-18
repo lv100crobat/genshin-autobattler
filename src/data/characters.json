@@ -160,8 +160,8 @@
    "mellizos"
   ],
   "kit": {
-   "skill": "(15 s): 75% de daño Anemo a un enemigo; sus ataques pasan a ser Anemo durante 10 s.",
-   "burst": "(20 s): un sombrero sorpresa, señuelo inmune durante 8 s, hace 125% de daño Anemo a un enemigo al azar cada 2 s.",
+   "skill": "(8 s): 75% de daño Anemo a un enemigo; sus ataques pasan a ser Anemo durante 10 s.",
+   "burst": "(20 s): un sombrero sorpresa, señuelo inmune durante 8 s, hace 125% de daño Anemo a un enemigo al azar cada segundo.",
    "skillName": "Enigmatic Feint",
    "burstName": "Magic Trick: Astonishing Shift"
   }
@@ -201,7 +201,7 @@
    "adeptus"
   ],
   "kit": {
-   "skill": "(20 s): 120% de daño Cryo a todos los enemigos. Con Adeptus elegido: más daño y menos enfriamiento.",
+   "skill": "(8 s): 120% de daño Cryo a todos los enemigos. Con Adeptus elegido: más daño y menos enfriamiento.",
    "skillName": "Lluvia Celestial"
   }
  },
@@ -239,7 +239,7 @@
    "fontaine"
   ],
   "kit": {
-   "skill": "(al iniciar): un artilugio de cocina que dura todo el combate hace 110% de daño Cryo a un enemigo al azar cada 4 s. Si el equipo tiene 1/2/3/4 personajes Cryo o Hydro, sus golpes bajan la resistencia Hydro y Cryo de los enemigos un 10/20/30/60%.",
+   "skill": "(al iniciar): un artilugio de cocina que dura todo el combate hace 110% de daño Cryo a un enemigo al azar cada 2 s. Si el equipo tiene 1/2/3/4 personajes Cryo o Hydro, sus golpes bajan la resistencia Hydro y Cryo de los enemigos un 10/20/30/60%.",
    "skillName": "Low-Temperature Cooking"
   }
  },
@@ -635,7 +635,7 @@
   "kit": {
    "skillName": "Floral Brush",
    "burstName": "Trump-Card Kitty",
-   "skill": "(15 s): un bumerán hace 60% de daño Dendro en área a la ida y otra vez a la vuelta.",
+   "skill": "(8 s): un bumerán hace 60% de daño Dendro en área a la ida y otra vez a la vuelta.",
    "burst": "(20 s): Cuilein-Anbar hace 30% de daño Dendro en área cada segundo durante 6 s."
   }
  },
@@ -680,7 +680,7 @@
    "burstName": "Sacred Vow: True Eye's Phantasm",
    "skill": "(12 s): 100% de daño Dendro; durante 8 s sus ataques normales son Dendro con +30% de daño.",
    "burst": "(20 s): dos golpes de 120% de daño Dendro en área.",
-   "passive": "Se une al lazo Sumeru o Nod Krai, el que tenga más miembros en el campo. Lunar-Bloom: próximamente."
+   "passive": "Se une al lazo Sumeru o Nod Krai, el que tenga más miembros en el campo. Florecimiento-Lunar: con Nefer en el equipo, el Florecimiento (Dendro + Hydro) pasa a ser Florecimiento-Lunar aunque no esté activo Nod Krai 2."
   }
  },
  {
@@ -831,7 +831,7 @@
   "kit": {
    "skillName": "Dawnfrost Darkstar",
    "burstName": "Edict of Entwined Splendor",
-   "skill": "(45 s): 70% de daño Cryo en área y escudo a los aliados On-Field igual al 150% de su Maestría Elemental; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada 2 s durante 10 s.",
+   "skill": "(45 s): 70% de daño Cryo en área y escudo a los aliados On-Field igual al 150% de su Maestría Elemental; Itzpapa hace 40% de daño Cryo a un enemigo al azar cada segundo durante 20 s.",
    "burst": "(20 s): 150% de daño Cryo en área y 2 calaveras de 80% de daño Cryo.",
    "passive": "Nightsoul (25 s al iniciar): escudo Cryo a los aliados On-Field igual al 150% de su Maestría Elemental. Maestría Elemental base: 200."
   },
@@ -1101,7 +1101,8 @@
    "passive": "Errante: ejecuta a los enemigos bajo 5% de vida en el siguiente ataque (no élites ni jefes).",
    "skillName": "Unforeseen Strike",
    "burstName": "Manifest Judgement"
-  }
+  },
+  "baseAtk": 100
  },
  {
   "id": "nicole",

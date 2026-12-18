@@ -217,3 +217,36 @@ describe('bugs', () => {
     expect(r.allyInfo[0].stars).toBe(3);
   });
 });
+
+describe('ajustes finales', () => {
+  it('Gremio: el bono llega al completar misiones y solo a sus miembros', () => {
+    const s = G.newGame(8);
+    s.field = [];
+    s.bench = [];
+    const fi = addUnit(s, 'fischl', 'on');
+    const am = addUnit(s, 'amber', 'on');
+    expect(G.guildStatBonus(s)).toBeNull();
+    s.guild.done = ['g_racha'];
+    expect(G.guildStatBonus(s)!.atk).toBeCloseTo(0.1);
+    const f = G.unitStatsView(s, fi)!;
+    const a = G.unitStatsView(s, am)!;
+    const fBase = { ...s, guild: { ...s.guild, done: [] } };
+    expect(f.now.atk).toBeGreaterThan(G.unitStatsView(fBase, fi)!.now.atk);
+    expect(a.now.atk).toBe(G.unitStatsView(fBase, am)!.now.atk);
+  });
+  it('Nefer convierte el Florecimiento en Florecimiento-Lunar', () => {
+    let lunar = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const enc = encounterFor(10).map((e) => ({ ...e, hp: e.hp * 10 }));
+      const r = simulateCombat([{ charId: 'nefer', tier: 1, zone: 'on' }, { charId: 'yelan', tier: 1, zone: 'off' }] as never, enc, 20, seed);
+      lunar += r.fx.filter((e) => e.type === 'react' && e.name === 'Florecimiento-Lunar').length;
+    }
+    expect(lunar).toBeGreaterThan(0);
+  });
+  it('Lohen tiene 100 de ataque base y hay Medalla de Sumeru', () => {
+    expect(getChar('lohen').baseAtk).toBe(100);
+    const s = pick('medalla_sumeru');
+    expect(s.medals).toContain('sumeru');
+    expect(owns(s, 'cyno')).toBe(true);
+  });
+});

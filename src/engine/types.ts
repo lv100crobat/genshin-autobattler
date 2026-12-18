@@ -26,6 +26,8 @@ export interface CharacterDef {
   obtain?: 'shop' | 'bond';
   /** Maestría Elemental base propia (si no, la común). */
   baseEm?: number;
+  /** Ataque base propio (reemplaza el de su rareza y rol). */
+  baseAtk?: number;
 }
 
 /** Una copia (o fusión de copias) de un personaje que posee el jugador. */
