@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   adeptusBonusText,
   BOND_BY_ID,
@@ -32,7 +32,9 @@ import { Card } from "./Card";
 import { CombatView } from "./CombatView";
 import { DetailModal, KitInfo, Shell, StatsTable } from "./common";
 import { Encyclopedia, StartMenu } from "./Menu";
+import { MedalIcon } from "./Medal";
 import { recordProgress } from "./progress";
+import { playScreenTransition } from "./transition";
 
 const SAVE_KEY = "genshin-autobattler-save-v1";
 const NODE_LABEL: Record<NodeType, string> = {
@@ -72,6 +74,12 @@ export function App() {
   const [screen, setScreen] = useState<"menu" | "game" | "enciclopedia">(
     "menu",
   );
+
+  // Transición Constelación: la pantalla nueva aparece desenfocada y destellan estrellas.
+  const viewKey = `${screen}:${state?.phase ?? ""}:${combat ? "combate" : ""}`;
+  useLayoutEffect(() => {
+    playScreenTransition();
+  }, [viewKey]);
 
   useEffect(() => {
     save(state);
@@ -262,7 +270,8 @@ export function App() {
     <>
       {state.equipment[uid] && (
         <div className="medal-badge">
-          🎖 {BOND_BY_ID[state.equipment[uid]]?.name}
+          <MedalIcon id={state.equipment[uid]} size={14} />{" "}
+          {BOND_BY_ID[state.equipment[uid]]?.name}
         </div>
       )}
       {state.potionUsed?.[uid] && (
@@ -732,7 +741,7 @@ export function App() {
                         act(G.equipMedal(state, sel, state.medals.indexOf(m)))
                       }
                     >
-                      🎖 Equipar {MEDAL_NAME[m]}
+                      <MedalIcon id={m} size={18} /> Equipar {MEDAL_NAME[m]}
                     </button>
                   ))
                 )}
@@ -1023,7 +1032,8 @@ export function App() {
               <h2>Inventario</h2>
               {state.medals.map((m, k) => (
                 <div key={k} className="small">
-                  🎖 {MEDAL_NAME[m]}: selecciona un personaje para equiparla.
+                  <MedalIcon id={m} size={18} /> {MEDAL_NAME[m]}: selecciona un
+                  personaje para equiparla.
                 </div>
               ))}
               {state.hammers > 0 && (

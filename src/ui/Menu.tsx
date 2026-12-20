@@ -12,6 +12,7 @@ import {
   type LeyRarity,
 } from "../engine/leylines";
 import { Card } from "./Card";
+import { MedalIcon } from "./Medal";
 import { DetailModal, Shell } from "./common";
 import { loadProgress } from "./progress";
 
@@ -213,8 +214,9 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
           <h1>Enciclopedia</h1>
         </div>
         <p className="small">
-          Personajes, lazos y enemigos están siempre a la vista. Las medallas y las Líneas
-          Ley se desbloquean al conseguirlas o elegirlas en tus partidas.
+          Personajes, lazos y enemigos están siempre a la vista. Las medallas y
+          las Líneas Ley se desbloquean al conseguirlas o elegirlas en tus
+          partidas.
         </p>
         <div className="enc-tabs">
           {TABS.map((t) => (
@@ -330,7 +332,10 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                   key={bond}
                   className={`enc-entry${known ? "" : " locked"}`}
                 >
-                  <strong>{known ? `🎖 ${name}` : "???"}</strong>
+                  <div className="medal-entry">
+                    <MedalIcon id={bond} size={52} locked={!known} glow />
+                    <strong>{known ? name : "???"}</strong>
+                  </div>
                   <div className="small">
                     {known
                       ? `Da el lazo ${bondName} al personaje que la equipa. Se obtiene con la Línea Ley "${MEDAL_SOURCE[bond] ?? name}".`
@@ -410,8 +415,8 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
         )}
         {tab === "enemigos" && (
           <p className="small">
-            Cada partida sortea una tribu distinta para cada Plano. La vida y
-            el ataque que se muestran son los de base: suben según el Plano, la
+            Cada partida sortea una tribu distinta para cada Plano. La vida y el
+            ataque que se muestran son los de base: suben según el Plano, la
             Locura y las Líneas Ley.
           </p>
         )}
