@@ -25,7 +25,7 @@ export const BOND_VALUES = {
   adeptus: {
     yanfei: { atk: [0.1, 0.2, 0.3, 0.4] },
     ganyu: { skillDmg: [0.2, 0.3, 0.4, 0.6], skillCd: [2, 4, 6, 8] },
-    xiao: { moveSpeed: [0.1, 0.2, 0.3, 0.4] },
+    xiao: { evade: [0.1, 0.2, 0.3, 0.4] },
     zhongli: { def: [0.1, 0.15, 0.2, 0.3] },
   } as Record<string, Record<string, number[]>>,
   mellizos: { enemyDmgTaken: [0.2] },

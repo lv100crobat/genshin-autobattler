@@ -405,7 +405,7 @@
   ],
   "kit": {
    "skill": "(10 s, 2 cargas): 125% de daño Anemo a un enemigo.",
-   "burst": "(una vez por combate): 15 s con ataques Anemo y velocidad de ataque extra; consume 5% de su vida máxima por segundo.",
+   "burst": "(20 s): 15 s con ataques Anemo y velocidad de ataque extra; consume 5% de su vida máxima por segundo.",
    "skillName": "Ciclón de viento lemniscático",
    "burstName": "Azote de todos los males"
   }

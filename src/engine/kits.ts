@@ -440,7 +440,7 @@ export const KITS: Record<string, Kit> = {
   xiao: {
     skillCd: 10,
     skillCharges: 2,
-    burstOnce: true,
+    burstCd: 20,
     skill(c, a) {
       c.hit(a, c.front(), 1.25, 'Anemo', { kind: 'skill' });
     },
@@ -449,7 +449,7 @@ export const KITS: Record<string, Kit> = {
       imbue(c, a, 'Anemo', 15);
       a.buffs.push({
         stat: 'atkSpeed',
-        value: 0.3 * (1 + a.moveSpeed),
+        value: 0.3,
         until: c.t + 15,
       });
       if (!a.adeptusChosen) c.every(a, 1, 15, () => c.selfDamage(a, a.maxHp * 0.05));

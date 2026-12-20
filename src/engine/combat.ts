@@ -72,7 +72,7 @@ export interface AllyStats {
   normalDmg: number;
   skillDmg: number;
   em: number;
-  moveSpeed: number;
+  evade: number;
   adeptusChosen: boolean;
 }
 
@@ -524,7 +524,7 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
       em: ((c.baseEm ?? BASE_EM) + (err.em ?? 0) + emBonus) * (1 + emMult),
-      moveSpeed: isChosen ? adeptusVal('moveSpeed') : 0,
+      evade: isChosen ? adeptusVal('evade') : 0,
       adeptusChosen: isChosen,
     };
   });
@@ -1263,6 +1263,11 @@ export function simulateCombat(
         el: 'Hydro',
       });
       applyElement(target, attacker, 'Hydro');
+      return;
+    }
+    // Adeptus de Xiao: probabilidad de evadir el golpe.
+    if (target.evade > 0 && rng.next() < target.evade) {
+      emit({ type: 'react', src: target.key, tgt: attacker.key, name: 'Evasión', el: 'Anemo' });
       return;
     }
     const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1);
