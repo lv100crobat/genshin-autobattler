@@ -37,7 +37,7 @@
   "kit": {
    "skill": "(12 s): 95% de daño Pyro y un escudo igual al 100% de su ataque.",
    "burst": "(20 s): durante 10 s sus ataques cargados no consumen stamina.",
-   "passive": "Hace ataques cargados (150% Pyro) cuando tiene stamina.",
+   "passive": "Hace ataques cargados (150% Pyro) cuando tiene stamina. Adeptus elegido: +10/20/30/40% de ataque.",
    "skillName": "Signed Edict",
    "burstName": "Done Deal"
   }
@@ -201,7 +201,8 @@
    "adeptus"
   ],
   "kit": {
-   "skill": "(8 s): 120% de daño Cryo a todos los enemigos. Con Adeptus elegido: más daño y menos enfriamiento.",
+   "skill": "(8 s): 120% de daño Cryo a todos los enemigos.",
+   "passive": "Adeptus elegido: +20/30/40/60% de daño de habilidad y −2/4/6/8 s de enfriamiento de habilidad.",
    "skillName": "Lluvia Celestial"
   }
  },
@@ -406,6 +407,7 @@
   "kit": {
    "skill": "(10 s, 2 cargas): 125% de daño Anemo a un enemigo.",
    "burst": "(20 s): 15 s con ataques Anemo y velocidad de ataque extra; consume 5% de su vida máxima por segundo.",
+   "passive": "Adeptus elegido: 10/20/30/40% de evasión (esquiva el golpe por completo) y su definitiva no le consume vida.",
    "skillName": "Ciclón de viento lemniscático",
    "burstName": "Azote de todos los males"
   }
