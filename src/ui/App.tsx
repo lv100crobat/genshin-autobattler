@@ -358,6 +358,9 @@ export function App() {
               </div>
             ))}
           </div>
+          <p className="small">
+            Los nodos de Recompensa siempre tienen 2 Hilichurls débiles.
+          </p>
         </div>
       )}
       {error && <div className="toast">{error}</div>}

@@ -11,7 +11,14 @@ const team = [
   ['kazuha', 'on'],
 ].map(([charId, zone]) => ({ charId, tier: 2 as const, zone: zone as 'on' | 'off' }));
 const reacts = (tribe: string, node: number, seed = 1) =>
-  simulateCombat(team, encounterFor(node, false, tribe, seed).map((e) => ({ ...e, hp: e.hp * 4 })), 60, seed).fx.filter((e) => e.type === 'react' && e.src.startsWith('e')).map((e) => (e as { name: string }).name);
+  simulateCombat(
+    team,
+    encounterFor(node, false, tribe, seed).map((e) => ({ ...e, hp: e.hp * 4 })),
+    60,
+    seed,
+  )
+    .fx.filter((e) => e.type === 'react' && e.src.startsWith('e'))
+    .map((e) => (e as { name: string }).name);
 
 describe('Tribus enemigas', () => {
   it('cada partida tiene 3 tribus distintas, guardadas desde el inicio', () => {
@@ -49,5 +56,19 @@ describe('Tribus enemigas', () => {
     expect(r.enemyInfo.length).toBeGreaterThan(0);
     const names = new Set(tribe.commons.map((id) => id));
     void names;
+  });
+});
+
+describe('Nodos de Recompensa', () => {
+  it('siempre tienen 2 Hilichurls, sea cual sea la tribu', async () => {
+    const { encounterFor, TRIBES } = await import('../src/engine/enemies');
+    const { nodeInfo } = await import('../src/engine/enemies');
+    for (let node = 1; node < 18; node++) {
+      if (nodeInfo(node).type !== 'recompensa') continue;
+      for (const t of TRIBES) {
+        const enc = encounterFor(node, false, t.id, 5);
+        expect(enc.map((e) => e.name)).toEqual(['Hilichurl', 'Hilichurl']);
+      }
+    }
   });
 });

@@ -417,7 +417,8 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
           <p className="small">
             Cada partida sortea una tribu distinta para cada Plano. La vida y el
             ataque que se muestran son los de base: suben según el Plano, la
-            Locura y las Líneas Ley.
+            Locura y las Líneas Ley. Los nodos de Recompensa siempre tienen 2
+            Hilichurls débiles, sea cual sea la tribu del Plano.
           </p>
         )}
         {tab === "enemigos" &&
