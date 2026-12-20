@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { BOND_BY_ID, BOND_VALUES, bondMembers } from "../engine/bonds";
+import {
+  adeptusBonusText,
+  BOND_BY_ID,
+  BOND_VALUES,
+  bondMembers,
+} from "../engine/bonds";
 import type { CombatResult } from "../engine/combat";
 import {
   BASE_STATS,
@@ -592,9 +597,7 @@ export function App() {
             <section className="panel selection">
               <strong>
                 {getChar(state.units[sel].charId).name} (
-                {state.units[sel].stars
-                  ? `${state.units[sel].stars}★, `
-                  : ""}
+                {state.units[sel].stars ? `${state.units[sel].stars}★, ` : ""}
                 Tier {state.units[sel].tier})
               </strong>
               <StatsTable view={G.unitStatsView(state, sel)} />
@@ -976,7 +979,8 @@ export function App() {
                   >
                     {adeptusOnField.map((id) => (
                       <option key={id} value={id}>
-                        Elegido: {getChar(id).name}
+                        Elegido: {getChar(id).name} (
+                        {adeptusBonusText(id, b.level)})
                       </option>
                     ))}
                   </select>
@@ -1214,10 +1218,7 @@ function MapStrip({
     <div className="map">
       {MAP.map((plane, p) => (
         <div key={p} className="plane">
-          <span
-            className="plane-label"
-            title={TRIBE_BY_ID[tribes[p]]?.desc}
-          >
+          <span className="plane-label" title={TRIBE_BY_ID[tribes[p]]?.desc}>
             Plano {p + 1}
             {tribes[p] && (
               <small className="plane-tribe">

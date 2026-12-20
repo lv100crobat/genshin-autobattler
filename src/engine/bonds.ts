@@ -85,6 +85,27 @@ export const BOND_VALUES = {
   pociones: { perCombat: [1, 2], specialChance: 0.2, alquimiaMult: 2 },
 };
 
+/** Bono Adeptus de un personaje en un nivel del lazo (0-3). */
+export function adeptusBonusText(id: string, level: number): string {
+  const v = BOND_VALUES.adeptus[id];
+  if (!v) return '';
+  const pct = (k: string) => `${Math.round(v[k][level] * 100)}%`;
+  const parts: string[] = [];
+  if (v.atk) parts.push(`+${pct('atk')} de ataque`);
+  if (v.def) parts.push(`+${pct('def')} de defensa`);
+  if (v.skillDmg) parts.push(`+${pct('skillDmg')} de daño de habilidad`);
+  if (v.skillCd) parts.push(`−${v.skillCd[level]} s de enfriamiento de habilidad`);
+  if (v.evade) parts.push(`${pct('evade')} de evasión`);
+  return parts.join(' y ');
+}
+
+const ADEPTUS_NAMES: Record<string, string> = { yanfei: 'Yanfei', ganyu: 'Ganyu', xiao: 'Xiao', zhongli: 'Zhongli' };
+function adeptusTierText(level: number): string {
+  return Object.keys(BOND_VALUES.adeptus)
+    .map((id) => `${ADEPTUS_NAMES[id] ?? id} ${adeptusBonusText(id, level)}`)
+    .join(' · ');
+}
+
 export const BONDS: BondDef[] = [
   {
     id: 'mondstadt',
@@ -128,8 +149,9 @@ export const BONDS: BondDef[] = [
     id: 'adeptus',
     name: 'Adeptus',
     thresholds: [1, 2, 3, 4],
-    tiers: ['Bono 1 al elegido', 'Bono 2 al elegido', 'Bono 3 al elegido', 'Bono 4 al elegido'],
+    tiers: [0, 1, 2, 3].map((l) => `Al elegido: ${adeptusTierText(l)}`),
     implemented: true,
+    note: 'Eliges un Adeptus del campo; solo él recibe su bono.',
   },
   {
     id: 'mellizos',
