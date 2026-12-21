@@ -3,7 +3,23 @@ import { adeptusTierText, BOND_BY_ID } from '../engine/bonds';
 import { CHAR_BY_ID } from '../engine/data';
 import { setEngineLang } from '../engine/lang';
 import { lang } from './i18n';
-import { EN_BONDS, EN_CHARS } from './i18n-data';
+import { BLESSING_BY_ID } from '../engine/blessings';
+import { POTION_NAME, SUBJECTS, SUMERU_GRADES, TRAININGS } from '../engine/game';
+import { GUILD_MISSIONS, GUILD_REWARD_TEXT, LEY_BY_ID, LEY_RARITY_LABEL, MEDAL_NAME } from '../engine/leylines';
+import {
+  EN_BLESSINGS,
+  EN_BONDS,
+  EN_CHARS,
+  EN_GUILD_REWARDS,
+  EN_LEY,
+  EN_LEY_RARITY,
+  EN_MEDAL_NAME,
+  EN_MISSIONS,
+  EN_POTIONS,
+  EN_SUBJECTS,
+  EN_SUMERU_GRADES,
+  EN_TRAININGS,
+} from './i18n-data';
 
 export function applyLanguage() {
   if (lang !== 'en') return;
@@ -26,4 +42,16 @@ export function applyLanguage() {
   // Adepti: los niveles se generan a partir de los valores del juego.
   const ad = BOND_BY_ID.adeptus;
   if (ad) ad.tiers = [0, 1, 2, 3].map((l) => `To the chosen one: ${adeptusTierText(l)}`);
+
+  // Líneas Ley, bendiciones, medallas, pociones, misiones y recompensas.
+  for (const [id, tx] of Object.entries(EN_LEY)) if (LEY_BY_ID[id]) Object.assign(LEY_BY_ID[id], tx);
+  for (const [id, tx] of Object.entries(EN_BLESSINGS)) if (BLESSING_BY_ID[id]) Object.assign(BLESSING_BY_ID[id], tx);
+  Object.assign(LEY_RARITY_LABEL, EN_LEY_RARITY);
+  Object.assign(MEDAL_NAME, EN_MEDAL_NAME);
+  Object.assign(GUILD_REWARD_TEXT, EN_GUILD_REWARDS);
+  Object.assign(POTION_NAME, EN_POTIONS);
+  Object.assign(TRAININGS, EN_TRAININGS);
+  Object.assign(SUBJECTS, EN_SUBJECTS);
+  for (const m of GUILD_MISSIONS) if (EN_MISSIONS[m.id]) m.text = EN_MISSIONS[m.id];
+  SUMERU_GRADES.splice(0, SUMERU_GRADES.length, ...EN_SUMERU_GRADES);
 }

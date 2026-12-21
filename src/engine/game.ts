@@ -1288,7 +1288,7 @@ export function refreshLey(state: GameState): Result {
 
 // ---------- Lazos con progreso (Sumeru, Yokai, Rescate a Kusanali) ----------
 
-const SUMERU_GRADES = [
+export const SUMERU_GRADES = [
   '2 Mora',
   '2 refrescadas gratis',
   '4 Mora',

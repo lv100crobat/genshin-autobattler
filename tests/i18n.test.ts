@@ -48,3 +48,27 @@ describe('Traducción de personajes y lazos', () => {
     }
   });
 });
+
+describe('Traducción de Líneas Ley, bendiciones y objetos', () => {
+  it('todo tiene su texto en inglés', async () => {
+    const LL = await import('../src/engine/leylines');
+    const { BLESSINGS } = await import('../src/engine/blessings');
+    const G = await import('../src/engine/game');
+    const D = await import('../src/ui/i18n-data');
+    const missing: string[] = [];
+    for (const l of LL.LEY_LINES) if (!D.EN_LEY[l.id]) missing.push(`ley ${l.id}`);
+    for (const b of BLESSINGS) if (!D.EN_BLESSINGS[b.id]) missing.push(`bendición ${b.id}`);
+    for (const m of LL.GUILD_MISSIONS) if (!D.EN_MISSIONS[m.id]) missing.push(`misión ${m.id}`);
+    const same = (name: string, a: Record<string, string>, b: Record<string, string>) => {
+      for (const k of Object.keys(a)) if (!b[k]) missing.push(`${name} ${k}`);
+    };
+    same('rareza', LL.LEY_RARITY_LABEL, D.EN_LEY_RARITY);
+    same('medalla', LL.MEDAL_NAME, D.EN_MEDAL_NAME);
+    same('recompensa', LL.GUILD_REWARD_TEXT, D.EN_GUILD_REWARDS);
+    same('poción', G.POTION_NAME, D.EN_POTIONS);
+    same('entrenamiento', G.TRAININGS, D.EN_TRAININGS);
+    same('asignatura', G.SUBJECTS, D.EN_SUBJECTS);
+    expect(D.EN_SUMERU_GRADES.length).toBe(G.SUMERU_GRADES.length);
+    expect(missing).toEqual([]);
+  });
+});

@@ -204,12 +204,8 @@ function FilterBar<T extends string | number>({
 }
 
 /** Línea Ley que da cada medalla. */
-const MEDAL_SOURCE: Record<string, string> = Object.fromEntries(
-  LEY_LINES.filter((l) => l.id.startsWith("medalla_")).map((l) => [
-    l.id.replace("medalla_", ""),
-    l.name,
-  ]),
-);
+const medalSource = (bond: string) =>
+  LEY_LINES.find((l) => l.id === `medalla_${bond}`)?.name;
 
 export function Encyclopedia({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<Tab>("personajes");
@@ -373,7 +369,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                       ? tr(
                           'Da el lazo {0} al personaje que la equipa. Se obtiene con la Línea Ley "{1}".',
                           bondName,
-                          MEDAL_SOURCE[bond] ?? name,
+                          medalSource(bond) ?? name,
                         )
                       : tr("Consíguela en una partida para descubrirla.")}
                   </div>

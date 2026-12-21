@@ -1,3 +1,4 @@
+import { L } from './lang';
 /**
  * Disturbación de Líneas Ley y misiones del Gremio.
  * Solo datos y textos: los efectos se aplican en game.ts (fuera de combate) y combat.ts (en combate).
@@ -17,7 +18,9 @@ export interface LeyDef {
 /** Texto de los Planos en los que aparece una Línea Ley ('' = en todos). */
 export function leyPlanesLabel(l: LeyDef): string {
   if (!l.planes || l.planes.length >= 3) return '';
-  return l.planes.length === 1 ? `Solo Plano ${l.planes[0]}` : `Planos ${l.planes.join(' y ')}`;
+  return l.planes.length === 1
+    ? L(`Solo Plano ${l.planes[0]}`, `Plane ${l.planes[0]} only`)
+    : L(`Planos ${l.planes.join(' y ')}`, `Planes ${l.planes.join(' and ')}`);
 }
 
 /** Nodos donde aparece la elección (índices 0..17): 1-3, 2-2 y 3-2. */

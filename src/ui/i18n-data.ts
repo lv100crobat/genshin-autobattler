@@ -446,3 +446,449 @@ export const EN_BONDS: Record<string, BondText> = {
     tiers: ['Neuvillette gains +1% HP per defeated enemy (permanent, max 40%)'],
   },
 };
+
+// ---------- Parte 3: Líneas Ley, bendiciones, medallas, pociones y misiones ----------
+export const EN_LEY: Record<string, { name: string; desc: string }> = {
+  riqueza: {
+    name: 'Ley Line Blossom of Wealth',
+    desc: "If you don't spend Mora during the next 5 nodes, obtain 20 Mora.",
+  },
+  sabiduria: {
+    name: 'Ley Line Blossom of Revelation',
+    desc: 'Obtain 16 EXP.',
+  },
+  carisma: {
+    name: 'Charisma',
+    desc: 'The first party member On-Field gains 20% ATK.',
+  },
+  chuychu: {
+    name: 'Chuychu',
+    desc: 'Chuychu is placed Off-Field (takes no slot). At the end of each fight it restores 2 HP.',
+  },
+  largoplazo: {
+    name: 'Long-Term Investment',
+    desc: 'When you reach level 5, obtain 30 Mora.',
+  },
+  reinicio: {
+    name: 'Ley Line Blossom of Renewal',
+    desc: 'Obtain 8 free refreshes.',
+  },
+  morax: {
+    name: 'Blessing of Morax',
+    desc: 'At the start of the fight, On-Field characters gain a Geo shield equal to 10% of their Max HP.',
+  },
+  barbatos: {
+    name: 'Blessing of Barbatos',
+    desc: 'At the start of the fight, On-Field characters gain 15% ATK SPD.',
+  },
+  reclutamiento: {
+    name: 'Recruitment',
+    desc: 'Obtain 4 random 2★ characters.',
+  },
+  revitalizacion: {
+    name: 'Revitalization',
+    desc: 'Increases Max HP by 20 and restores 20 HP.',
+  },
+  inversioneco: {
+    name: 'Economic Investment',
+    desc: 'If your party only has 1★ and/or 2★ characters, increases ATK by 10%, DEF by 10% and Elemental Mastery by 25.',
+  },
+  modofacil: {
+    name: 'Easy Mode',
+    desc: 'When you reach Plane 2, one of the remaining Madness nodes is removed at random.',
+  },
+  sakoku: {
+    name: 'Sakoku Decree',
+    desc: 'If your party only has Inazuma characters, increases ATK by 10%. Obtain 4 Mora.',
+  },
+  doblehogar: {
+    name: 'Two Homes',
+    desc: 'Obtain Bennett. Bennett also belongs to Mondstadt!',
+  },
+  xavier: {
+    name: 'Xavier',
+    desc: 'Every 4 nodes, obtain a random Fontaine character of 2★ or less.',
+  },
+  vision: {
+    name: 'Vision',
+    desc: "In 5 nodes, you choose between 3 Rare Ley Lines (they don't raise difficulty).",
+  },
+  tablaalquimia: {
+    name: 'Alchemy Table',
+    desc: 'Obtain all the common Knights of Favonius potions (Speed, Attack, Defense and Life) and 8 Mora.',
+  },
+  aranyaka: {
+    name: 'Aranyaka',
+    desc: 'Now and at the start of each Plane, the shop fills with Sumeru characters, with the rarities of your level.',
+  },
+  estatua: {
+    name: 'Statue of The Seven',
+    desc: "The first character who revives in each fight doesn't cost time.",
+  },
+  apuestas: {
+    name: 'Game of Chance',
+    desc: 'Lose 30 HP and obtain two Hydro dice. Now and at the start of each node they are rolled: if both show the same number, this item is removed and you obtain Yelan.',
+  },
+  medalla_mondstadt: {
+    name: 'Mondstadt Medal',
+    desc: 'Obtain a Mondstadt Medal and Jean.',
+  },
+  medalla_liyue: {
+    name: 'Liyue Medal',
+    desc: 'Obtain a Liyue Medal and Xiangling.',
+  },
+  medalla_errante: {
+    name: 'Voyager Medal',
+    desc: 'Obtain a Voyager Medal and Clorinde.',
+  },
+  medalla_fontaine: {
+    name: 'Fontaine Medal',
+    desc: 'Obtain a Fontaine Medal and Navia.',
+  },
+  medalla_gremio: {
+    name: 'Guild Medal',
+    desc: "Obtain an Adventurers' Guild Medal and Fischl.",
+  },
+  medalla_favonius: {
+    name: 'Favonius Medal',
+    desc: 'Obtain a Favonius Medal and Amber.',
+  },
+  medalla_sumeru: {
+    name: 'Sumeru Medal',
+    desc: 'Obtain a Sumeru Medal and Cyno.',
+  },
+  medalla_inazuma: {
+    name: 'Inazuma Medal',
+    desc: 'Obtain an Inazuma Medal and Yoimiya.',
+  },
+  medalla_natlan: {
+    name: 'Natlan Medal',
+    desc: 'Obtain a Natlan Medal and Xilonen.',
+  },
+  medalla_nodkrai: {
+    name: 'Nod-Krai Medal',
+    desc: 'Obtain a Nod-Krai Medal and Aino.',
+  },
+  mercenarios: {
+    name: 'Mercenaries',
+    desc: 'While there are exactly 2 Voyagers in the party, their bonuses are multiplied by an additional 50%.',
+  },
+  refuerzos: {
+    name: 'Powerful Reinforcements',
+    desc: 'The next 4★ character you buy arrives at Tier 2. Obtain 5 free refreshes.',
+  },
+  talento: {
+    name: 'Talent Expansion',
+    desc: 'While you have 8 or more characters on the bench, +2 EXP at the start of each node.',
+  },
+  wayob: {
+    name: 'Tribal Wayob',
+    desc: "While the Natlan bond is active, Nightsoul's Blessing lasts twice as long.",
+  },
+  estudio: {
+    name: 'Study Plan',
+    desc: 'While the Sumeru bond is active, you gain 2 more Grade points per fight.',
+  },
+  vision2: {
+    name: 'Vision+',
+    desc: "In 5 nodes, you choose between 3 Legendary Ley Lines (they don't raise difficulty).",
+  },
+  cuaderno: {
+    name: "Adventurer's Notebook",
+    desc: 'Obtain 2 Guild Copy Commissions and 7 Mora.',
+  },
+  seirai: {
+    name: 'Seirai Climatology',
+    desc: "Inazuma's lightning strikes 1 s more often. Obtain 6 Mora.",
+  },
+  veterania: {
+    name: 'Veterancy',
+    desc: 'For every 4 Mora you have (max 32), you lose 4 Mora and obtain a random 4★ character. Obtain a Premium Copy Commission.',
+  },
+  desercion: {
+    name: 'Desertion',
+    desc: 'The first character on the field loses their bonds, but gains +100% ATK and DEF. It changes if you change the order.',
+  },
+  narciso: {
+    name: 'Narzissenkreuz Ordo',
+    desc: 'When the sell value of your field and bench reaches 50 Mora, obtain Sandrone.',
+  },
+  reclutamiento2: {
+    name: 'Recruitment+',
+    desc: 'Obtain one 3★, one 2★ and one 1★ character.',
+  },
+  ingresos: {
+    name: 'Income',
+    desc: 'Obtain 4 Mora. When entering a new node, obtain 2 Mora.',
+  },
+  erudicion: {
+    name: 'Erudition',
+    desc: 'Now and at the start of each Plane, obtain 8 EXP.',
+  },
+  cortocircuito: {
+    name: 'Short Circuit',
+    desc: 'Electro reactions deal 25% more DMG.',
+  },
+  llamas: {
+    name: 'Blazing Flames',
+    desc: 'Pyro reactions deal 25% more DMG.',
+  },
+  ruptura: {
+    name: 'Rupture',
+    desc: "CRIT hits have a 20% chance to reduce the target's DEF by 30% (6 s).",
+  },
+  waltz: {
+    name: 'Mitternachts Waltz',
+    desc: "Obtain Fischl. Fischl can go On-Field and Oz moves Off-Field (takes no slot): each of Fischl's Normal Attacks makes Oz attack in sync with Electro DMG. Fischl gains 20% ATK and 15% ATK SPD.",
+  },
+  reclutamiento3: {
+    name: 'Recruitment++',
+    desc: 'Obtain a random 4★ character and 3 free refreshes.',
+  },
+  pacto: {
+    name: 'Blood Pact',
+    desc: 'Buying EXP costs 8 HP instead of Mora. After the boss fight, restore 40 HP.',
+  },
+  banco: {
+    name: 'Deal with the Northland Bank',
+    desc: 'You no longer earn interest. At the start of each node, gain 4 extra EXP. Obtain 15 Mora.',
+  },
+  ganancias: {
+    name: 'Infinite Profits',
+    desc: 'Maximum interest rises by 9 Mora (from 3 to 12). Obtain 30 Mora.',
+  },
+  alquimia: {
+    name: 'Alchemy++',
+    desc: "The effects of Sucrose's basic potions are doubled. After 5 nodes, obtain Albedo.",
+  },
+  contratos: {
+    name: 'Land of Contracts',
+    desc: 'While the Liyue bond is active, its effects are doubled. Obtain Hu Tao.',
+  },
+  draconicas: {
+    name: 'Draconic Essences',
+    desc: "Fontaine's bonuses also grant the same percentage of ATK. Obtain Escoffier.",
+  },
+  espirituales: {
+    name: 'Spiritual Arts',
+    desc: 'Obtain Shenhe. Shenhe takes no slot in the party. Enemies take 25% more Cryo DMG while Shenhe is in the party.',
+  },
+  promocion: {
+    name: 'Promotion',
+    desc: 'Obtain a random 1★ character at Tier 3.',
+  },
+  ultimatum: {
+    name: 'Elemental Ultimatum',
+    desc: 'If your party has characters of a single element (minimum 2), increases ATK and DEF by 40%.',
+  },
+  forense: {
+    name: 'Forensic Studies',
+    desc: 'Obtain Emilie. While Emilie is in the party, her Elemental Mastery increases by 100, Burning deals 50% more DMG and has a 50% chance to spread to the other enemies.',
+  },
+  krumkake: {
+    name: 'Cling-Clang Krumkake Workshop',
+    desc: 'Obtain Aino. In 8 nodes she builds Ineffa, who arrives on the bench. Each victory removes 1 more node from the count.',
+  },
+  trueque: {
+    name: 'Basic Barter',
+    desc: 'You can have 4 characters on the field without leveling up, but for the rest of the run region and faction bonds are disabled (only unique bonds work).',
+  },
+  kitsune: {
+    name: 'Kitsune Mask',
+    desc: 'The Youkai bonus per fight rises by 2% more and its cap becomes 50%. Obtain Kujou Sara.',
+  },
+  estrellas: {
+    name: 'Entity of the Stars',
+    desc: "Obtain Skirk. The Mentor's student needs 1 fewer fight to complete the training.",
+  },
+  algoritmo: {
+    name: 'Algorithm of Existence',
+    desc: 'Obtain Sandrone. After 2 nodes, obtain Columbina, restore 40 HP and receive 20 Mora.',
+  },
+  samurai: {
+    name: 'Samurai Art',
+    desc: 'Obtain Kaedehara Kazuha and Kamisato Ayaka. While both are on the field, both gain +25% CRIT Rate and CRIT DMG.',
+  },
+  lockin: {
+    name: '"Lock-In"',
+    desc: 'Obtain a Premium Copy Commission and 5 free refreshes. After refreshing 7 times in a node, the shop offers 5★ characters (once per node).',
+  },
+  patriotidad: {
+    name: 'Patriotism',
+    desc: 'Every 2 refreshes, the shop offers a character from the bond of the first character on the field.',
+  },
+  oda: {
+    name: 'Incandescent Ode of Resurrection',
+    desc: 'Obtain Mavuika. When she reaches 5★, obtain a Premium Copy Commission and 10 Mora.',
+  },
+  cocina: {
+    name: 'High-and-Low Pressure Cooking',
+    desc: 'Obtain Xiangling and Escoffier. Neither of them takes a slot on the field.',
+  },
+  carassius: {
+    name: 'Carassius Auratus',
+    desc: 'Obtain Yoimiya. Her Normal Attacks are 50% faster. Her HP, ATK and DEF rise by 35% when you obtain this Ley Line and another 35% at the start of each Plane.',
+  },
+  tour: {
+    name: 'Nod-Krai Tour',
+    desc: 'Linnea offers you a tour of Nod-Krai! Obtain Linnea; at the next node, Aino; at the start of Plane 2, Flins and Lauma; at the start of Plane 3, Ineffa and Nefer; before the Plane 3 boss, Columbina.',
+  },
+  segunda: {
+    name: 'Second Chance',
+    desc: 'If your HP reaches 0, you recover 40 HP and gain 40 EXP (once).',
+  },
+  irminsul: {
+    name: 'Irminsul',
+    desc: 'The offered Ley Lines can be refreshed up to 3 times and are always one Common, one Rare and one Legendary. When you obtain it, you choose another Ley Line.',
+  },
+};
+export const EN_BLESSINGS: Record<string, { name: string; desc: string }> = {
+  asamblea: {
+    name: 'Assembly Against Rerir',
+    desc: 'Obtain Jahoda, Aino, Lauma, Flins, Nefer and Ineffa.',
+  },
+  vergel: {
+    name: 'Rest in the Orchard',
+    desc: 'Restore 2 HP.',
+  },
+  devocion: {
+    name: 'Devotion',
+    desc: 'Obtain Lauma at Tier 2.',
+  },
+  kuuhenki: {
+    name: "Kuuhenki's Gifts",
+    desc: 'Obtain 1 Mora.',
+  },
+  animal: {
+    name: 'Animal Communication',
+    desc: 'In the next fight, the first ally whose HP drops to 20% is restored to 100% (once per fight).',
+  },
+  kuutar: {
+    name: "Kuutar's Offerings",
+    desc: 'If you win the next fight, the characters who took part permanently gain +5% ATK, DEF and HP.',
+  },
+  kuuvaki: {
+    name: "Kuuvaki's Focus",
+    desc: 'Refresh the shop with 3★ characters.',
+  },
+  carmesi: {
+    name: 'Crimson Moon',
+    desc: "The next time you lose a fight, you don't lose it.",
+  },
+  hexerei: {
+    name: 'Hexerei Alliance',
+    desc: 'Obtain Varka, Nicole and Albedo.',
+  },
+  fae: {
+    name: 'Fae Recognition',
+    desc: 'Obtain Flins at Tier 2.',
+  },
+  amistad: {
+    name: 'Friendship',
+    desc: 'Obtain the Traveler.',
+  },
+  lunaescarcha: {
+    name: 'Frostmoon Principles',
+    desc: 'At the end of each fight, restore 5 HP.',
+  },
+  nasha: {
+    name: 'Visit to Nasha Town',
+    desc: 'Obtain Aino, Jahoda and Linnea.',
+  },
+  herencia: {
+    name: 'Legacy of the Crimson Moon',
+    desc: 'Refresh the shop with 4★ characters at Tier 2.',
+  },
+  escarchada: {
+    name: 'Authority of the Frost Moon',
+    desc: 'Refresh the shop with 5★ characters.',
+  },
+  revelacion: {
+    name: 'Revelation of the Name',
+    desc: 'The Tri-Lunar Authority bonuses are granted to all party members.',
+  },
+  cancion: {
+    name: 'Lunar Song',
+    desc: 'All party members become Nod-Krai and gain +50% ATK and DEF and +200 Elemental Mastery.',
+  },
+  festival: {
+    name: 'Lunar Festival',
+    desc: 'Obtain all Nod-Krai characters at Tier 3 (except Columbina).',
+  },
+  ninkiggia: {
+    name: 'Message from Nin Kiggia',
+    desc: 'Obtain 80 Mora and restore 100 HP.',
+  },
+  resplandor: {
+    name: 'Ascending Radiance',
+    desc: 'The DMG of all Hydro, Dendro, Electro and Geo characters increases by 50%.',
+  },
+};
+export const EN_LEY_RARITY: Record<string, string> = {
+  comun: 'Common',
+  raro: 'Rare',
+  legendario: 'Legendary',
+};
+export const EN_MEDAL_NAME: Record<string, string> = {
+  mondstadt: 'Mondstadt Medal',
+  liyue: 'Liyue Medal',
+  errante: 'Voyager Medal',
+  fontaine: 'Fontaine Medal',
+  gremio: 'Guild Medal',
+  favonius: 'Favonius Medal',
+  inazuma: 'Inazuma Medal',
+  sumeru: 'Sumeru Medal',
+  natlan: 'Natlan Medal',
+  nodkrai: 'Nod-Krai Medal',
+};
+export const EN_MISSIONS: Record<string, string> = {
+  g_racha: 'Win 3 fights in a row',
+  g_norefresh: "Don't refresh the shop with Mora for 6 nodes",
+  g_xp12: 'Spend 12 Mora on EXP',
+  g_nivel4: 'Reach level 4',
+  g_tier3: 'Raise a character to Tier 3',
+  g_refresh20: 'Spend 20 Mora on refreshes',
+  g_dostier3: 'Have 2 characters at Tier 3',
+  g_nivel5: 'Reach level 5',
+  g_nivel6: 'Reach level 6',
+  g_nomora3: "Don't spend Mora for 3 nodes",
+  g_viajero: 'The Traveler takes part in 3 fights',
+};
+export const EN_GUILD_REWARDS: Record<string, string> = {
+  mora5: '5 Mora',
+  gremioUnit: '1 Guild character (1★/2★)',
+  commission: 'Copy Commission: choose a character of 3★ or less',
+  commissionPremium: 'Premium Copy Commission: choose a character of 5★ or less (max one free 5★ per Plane)',
+};
+export const EN_POTIONS: Record<string, string> = {
+  velocidad: 'Speed Potion (+20% ATK SPD)',
+  ataque: 'Attack Potion (+20% ATK)',
+  defensa: 'Defense Potion (+10% DEF)',
+  vida: 'Life Potion (at 50% HP, recovers 30%)',
+  duplicadora: 'Duplicating Potion (copy of a Knight of Favonius)',
+  prohibida: 'Forbidden Potion (Great Wind Spirit)',
+};
+export const EN_TRAININGS: Record<string, string> = {
+  dureza: 'Toughness (+5% DEF)',
+  fragilidad: 'Frailty (+5% CRIT Rate)',
+  destreza: 'Dexterity (+10% CRIT DMG)',
+  fuerza: 'Strength (+10% ATK)',
+};
+export const EN_SUBJECTS: Record<string, string> = {
+  te: 'Tea Time (2 HP)',
+  calculos: 'Calculations (2 Mora)',
+  procrastinacion: 'Procrastination (2 free refreshes)',
+  mejoramiento: 'Upgrade (+5% CRIT Rate and CRIT DMG for Sandrone)',
+};
+export const EN_SUMERU_GRADES: string[] = [
+  '2 Mora',
+  '2 free refreshes',
+  '4 Mora',
+  '3 characters of 2★ or less',
+  '6 Mora',
+  '5 free refreshes',
+  'Nilou',
+  '10 Mora',
+  '12 Mora and 6 free refreshes',
+  'Graduation Diploma',
+];
