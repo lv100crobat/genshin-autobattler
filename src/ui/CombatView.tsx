@@ -6,6 +6,7 @@ import type { Element } from '../engine/types';
 import { Card } from './Card';
 import { CanvasFx, type Pt } from './canvasFx';
 import { boltSVG, EL_COLOR, FxStage } from './effects';
+import { tr } from './i18n';
 
 /** ×1 = el combate corre 3 veces más rápido que en tiempo real. */
 const BASE_RATE = 3;
@@ -24,7 +25,7 @@ function Bar({ value, max, color, shield }: { value: number; max: number; color:
 /** Nombre corto de una habilidad, sacado del texto del kit ("Baron Bunny (10 s): ..."). */
 function abilityName(charId: string, ability: 'skill' | 'burst'): string {
   const kit = getChar(charId).kit;
-  return (ability === 'skill' ? kit.skillName : kit.burstName) ?? (ability === 'skill' ? 'Habilidad' : 'Definitiva');
+  return (ability === 'skill' ? kit.skillName : kit.burstName) ?? (ability === 'skill' ? tr('Habilidad') : tr('Definitiva'));
 }
 
 interface Span {
@@ -152,7 +153,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
     const killed = new Set<string>();
     if (bigFoe && titleRef.current) {
       const el = titleRef.current;
-      el.innerHTML = `<span>${bigFoe.boss ? 'Jefe' : 'Élite'}</span><small>${bigFoe.name}</small>`;
+      el.innerHTML = `<span>${bigFoe.boss ? tr('Jefe') : tr('Élite')}</span><small>${bigFoe.name}</small>`;
       el.style.color = bigFoe.boss ? '#c9a8ff' : '#9fe6ff';
       el.animate([{ opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
         duration: 1800,
@@ -194,7 +195,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             }
             playReaction(fx, cfx, e.tgt, e.name, e.el, from);
           }
-          fx.num(e.tgt, e.name, reactionColor(e.name, e.el), 'react');
+          fx.num(e.tgt, tr(e.name), reactionColor(e.name, e.el), 'react');
           break;
         case 'status':
           if (e.status === 'freeze') {
@@ -230,7 +231,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             // Cortinilla de definitiva: banda diagonal con el nombre; el combate se detiene un instante.
             const cut = cutRef.current;
             (cut.querySelector('.cut-name') as HTMLElement).textContent = abilityName(a.charId, 'burst');
-            (cut.querySelector('.cut-who') as HTMLElement).textContent = `${a.name} · Definitiva`;
+            (cut.querySelector('.cut-who') as HTMLElement).textContent = `${a.name} · ${tr('Definitiva')}`;
             (cut.querySelector('.cut-band') as HTMLElement).style.background = `linear-gradient(90deg,transparent,${color}cc 20%,${color}88 80%,transparent)`;
             const ms = 1100 / Math.max(1, speedRef.current * 0.75);
             cut.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
@@ -257,7 +258,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
         case 'revive':
           fx.ring(e.tgt, '#fff3b0', 160);
           fx.burst(e.tgt, { n: 18, color: '#fff3b0' });
-          fx.num(e.tgt, e.free ? '¡Revive! (Estatua de los Siete)' : `¡Revive! −${REVIVE_TIME_PENALTY} s`, '#fff3b0', 'react');
+          fx.num(e.tgt, e.free ? tr('¡Revive! (Estatua de los Siete)') : tr('¡Revive! −{0} s', REVIVE_TIME_PENALTY), '#fff3b0', 'react');
           if (!e.free) clockRef.current?.animate([{ color: '#e05656', transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 900 });
           break;
         case 'kill': {
@@ -370,26 +371,26 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
   return (
     <div className="combat">
       <div className="combat-head">
-        <h2>Combate {label}</h2>
+        <h2>{tr('Combate {0}', label)}</h2>
         <div className="row">
           <button className={paused ? 'on' : ''} onClick={() => setPaused((p) => !p)} disabled={done}>
-            {paused ? 'Seguir' : 'Pausa'}
+            {paused ? tr('Seguir') : tr('Pausa')}
           </button>
           {[1, 2, 4].map((s) => (
             <button key={s} className={speed === s ? 'on' : ''} onClick={() => setSpeed(s)}>
               ×{s}
             </button>
           ))}
-          {!done && <button onClick={() => (skipRef.current = true)}>Saltar</button>}
+          {!done && <button onClick={() => (skipRef.current = true)}>{tr('Saltar')}</button>}
         </div>
       </div>
       <div className="completion">
-        <span>Tiempo</span>
+        <span>{tr('Tiempo')}</span>
         <Bar value={left} max={result.frames[0].timeLimit} color="#6f7aa0" />
         <span ref={clockRef} className="clock">
           {left.toFixed(1)} s
         </span>
-        <span>Barra de completación</span>
+        <span>{tr('Barra de completación')}</span>
         <Bar value={progress} max={1} color="#e0b33c" />
         <span>{Math.round(progress * 100)}%</span>
       </div>
@@ -412,7 +413,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
       })()}
       <div className={`arena fx-stage${result.enemyInfo.some((e) => e.boss) ? ' boss-fight' : ''}`} ref={stageRef}>
         <div className="side">
-          <h3>Tu equipo</h3>
+          <h3>{tr('Tu equipo')}</h3>
           {result.allyInfo.map((a) => {
             const f = frame.allies.find((x) => x.key === a.key)!;
             return (
@@ -422,12 +423,12 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                 <div className="fighter-bars">
                   <span className="zone-tag">
                     {a.zone === 'on' ? 'On-Field' : 'Off-Field'}
-                    {!a.active && ' · sin habilidades en esta zona'}
+                    {!a.active && tr(' · sin habilidades en esta zona')}
                   </span>
                   {a.zone === 'on' && <Bar value={f.hp} max={f.maxHp} color="#5fae6b" shield={f.shield} />}
                   {a.active && (
                     <>
-                      <span className="zone-tag">Habilidad / definitiva</span>
+                      <span className="zone-tag">{tr('Habilidad / definitiva')}</span>
                       <div className="cd-row">
                         <Bar value={f.skill} max={1} color={EL_COLOR[a.element]} />
                         <Bar value={f.burst} max={1} color="#e0b33c" />
@@ -450,7 +451,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
           )}
         </div>
         <div className="side">
-          <h3>Enemigos</h3>
+          <h3>{tr('Enemigos')}</h3>
           {result.enemyInfo.map((e) => {
             const f = frame.enemies.find((x) => x.key === e.key);
             // Invocaciones que aún no aparecen en este momento del combate.
@@ -475,8 +476,8 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                 <div className="enemy-info">
                   <div className="enemy-name">
                     {e.name}
-                    {e.boss && <span className="badge boss">Jefe</span>}
-                    {e.elite && <span className="badge elite">Élite</span>}
+                    {e.boss && <span className="badge boss">{tr('Jefe')}</span>}
+                    {e.elite && <span className="badge elite">{tr('Élite')}</span>}
                     {f.aura && !dead && (
                       <span className="aura" style={{ background: EL_COLOR[f.aura] }}>
                         {f.aura}
@@ -489,8 +490,8 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                       <Bar value={f.shield} max={1} color={EL_COLOR[f.shieldEl!]} />
                     </div>
                   )}
-                  {f.stunned && !dead && <span className="badge stun">Aturdido</span>}
-                  {f.immune && !dead && <span className="badge stun">Inmune</span>}
+                  {f.stunned && !dead && <span className="badge stun">{tr('Aturdido')}</span>}
+                  {f.immune && !dead && <span className="badge stun">{tr('Inmune')}</span>}
                   <div className="small">
                     {f.hp} / {f.maxHp}
                   </div>
@@ -513,12 +514,17 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
         {done && (
           <div className="fx-summary">
             <div className="fx-summary-card">
-              <h2 className={result.won ? 'win' : 'loss'}>{result.won ? '¡Victoria!' : 'Tiempo agotado'}</h2>
+              <h2 className={result.won ? 'win' : 'loss'}>{result.won ? tr('¡Victoria!') : tr('Tiempo agotado')}</h2>
               <p className="small">
-                Duración: {result.duration} s de {result.timeLimit} s disponibles
-                {result.revives > 0 && ` · ${result.revives} ${result.revives === 1 ? 'revivida' : 'revividas'} (−${result.revives * REVIVE_TIME_PENALTY} s)`}
+                {tr(
+                  'Duración: {0} s de {1} s disponibles{2}',
+                  result.duration,
+                  result.timeLimit,
+                  result.revives > 0 &&
+                    tr(' · {0} {1} (−{2} s)', result.revives, result.revives === 1 ? tr('revivida') : tr('revividas'), result.revives * REVIVE_TIME_PENALTY),
+                )}
               </p>
-              <p className="small">Daño por personaje</p>
+              <p className="small">{tr('Daño por personaje')}</p>
               {result.allyInfo.map((a) => (
                 <div key={a.key} className="drow">
                   <span>{a.name}</span>
@@ -536,7 +542,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
               ))}
               <div className="row" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
                 <button className="primary" onClick={onDone}>
-                  Ver resultado
+                  {tr('Ver resultado')}
                 </button>
               </div>
             </div>

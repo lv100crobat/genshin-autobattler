@@ -317,3 +317,8 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
   .app.screen-in, .modal, .modal-bg, .medal-icon.big { animation: none; }
   .star-burst { display: none; }
 }
+
+/* Selector de idioma */
+.lang-switch { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.lang-switch button { min-width: 96px; }
+.lang-switch button.active { border-color: var(--gold); color: var(--gold); }

@@ -2,6 +2,7 @@ import { BOND_BY_ID } from '../engine/bonds';
 import { BASE_STATS, ROLE_MODS } from '../engine/config';
 import { getChar } from '../engine/data';
 import { Card } from './Card';
+import { tr } from './i18n';
 
 export function DetailModal({ charId, onClose }: { charId: string; onClose: () => void }) {
   const c = getChar(charId);
@@ -18,16 +19,16 @@ export function DetailModal({ charId, onClose }: { charId: string; onClose: () =
               {c.rarity}★ · {c.region} · {c.element}
             </p>
             <p className="small">
-              Tier 1: {Math.round(base.hp * role.hp)} de vida · {Math.round(base.atk * role.atk)} de ataque · {base.def} de defensa
+              {tr('Tier 1: {0} de vida · {1} de ataque · {2} de defensa', Math.round(base.hp * role.hp), Math.round(base.atk * role.atk), base.def)}
             </p>
             <p className="small">
-              <b>Lazos:</b> {c.bonds.map((b) => BOND_BY_ID[b]?.name ?? b).join(', ')}
+              <b>{tr('Lazos:')}</b> {c.bonds.map((b) => BOND_BY_ID[b]?.name ?? b).join(', ')}
             </p>
           </div>
         </div>
         <KitInfo charId={charId} />
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-          <button onClick={onClose}>Cerrar</button>
+          <button onClick={onClose}>{tr('Cerrar')}</button>
         </div>
       </div>
     </div>
@@ -39,21 +40,21 @@ export function KitInfo({ charId }: { charId: string }) {
   return (
     <ul className="kit">
       <li>
-        <b>Usa habilidades en:</b> {c.zones.length > 1 ? 'On-Field y Off-Field' : c.zones[0] === 'on' ? 'On-Field' : 'Off-Field'}
+        <b>{tr('Usa habilidades en:')}</b> {c.zones.length > 1 ? tr('On-Field y Off-Field') : c.zones[0] === 'on' ? 'On-Field' : 'Off-Field'}
       </li>
       {c.kit.skill && (
         <li>
-          <b>Habilidad{c.kit.skillName ? ` · ${c.kit.skillName}` : ''}</b> {c.kit.skill}
+          <b>{tr('Habilidad{0}', c.kit.skillName ? ` · ${c.kit.skillName}` : '')}</b> {c.kit.skill}
         </li>
       )}
       {c.kit.burst && (
         <li>
-          <b>Definitiva{c.kit.burstName ? ` · ${c.kit.burstName}` : ''}</b> {c.kit.burst}
+          <b>{tr('Definitiva{0}', c.kit.burstName ? ` · ${c.kit.burstName}` : '')}</b> {c.kit.burst}
         </li>
       )}
       {c.kit.passive && (
         <li>
-          <b>Pasiva:</b> {c.kit.passive}
+          <b>{tr('Pasiva:')}</b> {c.kit.passive}
         </li>
       )}
     </ul>
@@ -65,8 +66,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       {children}
       <footer>
-        Proyecto de fans no oficial y sin fines de lucro, inspirado en Genshin Impact. Genshin Impact, sus personajes y nombres son propiedad de HoYoverse
-        (COGNOSPHERE PTE. LTD.). Este proyecto no está afiliado ni respaldado por HoYoverse.
+        {tr(
+          'Proyecto de fans no oficial y sin fines de lucro, inspirado en Genshin Impact. Genshin Impact, sus personajes y nombres son propiedad de HoYoverse (COGNOSPHERE PTE. LTD.). Este proyecto no está afiliado ni respaldado por HoYoverse.',
+        )}
       </footer>
     </div>
   );
@@ -84,13 +86,13 @@ export function StatsTable({
   if (!view) return null;
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   const rows: [string, keyof typeof view.now, (v: number) => string][] = [
-    ['Vida', 'hp', (v) => v.toLocaleString('es')],
-    ['Ataque', 'atk', (v) => v.toLocaleString('es')],
-    ['Defensa', 'def', (v) => v.toLocaleString('es')],
-    ['Prob. crítico', 'critRate', pct],
-    ['Daño crítico', 'critDmg', pct],
-    ['Maestría Elemental', 'em', (v) => v.toLocaleString('es')],
-    ['Amplificación de daño', 'amp', (v) => `+${pct(v)}`],
+    [tr('Vida'), 'hp', (v) => v.toLocaleString('es')],
+    [tr('Ataque'), 'atk', (v) => v.toLocaleString('es')],
+    [tr('Defensa'), 'def', (v) => v.toLocaleString('es')],
+    [tr('Prob. crítico'), 'critRate', pct],
+    [tr('Daño crítico'), 'critDmg', pct],
+    [tr('Maestría Elemental'), 'em', (v) => v.toLocaleString('es')],
+    [tr('Amplificación de daño'), 'amp', (v) => `+${pct(v)}`],
   ];
   return (
     <div className="stats-table">

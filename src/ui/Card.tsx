@@ -3,6 +3,7 @@ import { BOND_BY_ID } from '../engine/bonds';
 import { COST } from '../engine/config';
 import { getChar } from '../engine/data';
 import type { Element, Tier } from '../engine/types';
+import { tr } from './i18n';
 
 export const ELEMENT_COLOR: Record<Element, string> = {
   Pyro: '#e8613c',
@@ -16,7 +17,7 @@ export const ELEMENT_COLOR: Record<Element, string> = {
 
 export const RARITY_COLOR = ['', '#8a8f98', '#5fae6b', '#4a8fd6', '#a465d8', '#e0a53c'];
 
-export const ZONE_LABEL = (zones: string[]) => (zones.length > 1 ? 'On y Off-Field' : zones[0] === 'on' ? 'On-Field' : 'Off-Field');
+export const ZONE_LABEL = (zones: string[]) => (zones.length > 1 ? tr('On y Off-Field') : zones[0] === 'on' ? 'On-Field' : 'Off-Field');
 
 /** Imagen del personaje: usa assets/personajes/<id>.png si existe, si no una tarjeta provisional. */
 function Portrait({ id, element }: { id: string; element: Element }) {
@@ -86,7 +87,7 @@ export function Card({
         <div className="card-meta">
           <span style={{ color: RARITY_COLOR[rarity] }}>{'★'.repeat(rarity)}</span>
           {tier && tier > 1 && <span className="tier">T{tier}</span>}
-          {showCost && <span className="cost">{cost ?? COST[c.rarity]} Mora</span>}
+          {showCost && <span className="cost">{tr('{0} Mora', cost ?? COST[c.rarity])}</span>}
         </div>
         {!compact && (
           <div className="card-meta small">
@@ -98,12 +99,12 @@ export function Card({
         )}
         {bonds && (
           <div className="card-bonds">
-            {bonds.length === 0 && <span className="bond-chip none">Sin lazo</span>}
+            {bonds.length === 0 && <span className="bond-chip none">{tr('Sin lazo')}</span>}
             {bonds.map((b) => (
               <span
                 key={b}
                 className={`bond-chip${activeBonds?.has(b) ? ' active' : ''}`}
-                title={activeBonds?.has(b) ? 'Ya tienes este lazo en el campo' : undefined}
+                title={activeBonds?.has(b) ? tr('Ya tienes este lazo en el campo') : undefined}
               >
                 {BOND_BY_ID[b]?.name ?? b}
               </span>

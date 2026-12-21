@@ -15,6 +15,7 @@ import { Card } from "./Card";
 import { MedalIcon } from "./Medal";
 import { DetailModal, Shell } from "./common";
 import { loadProgress } from "./progress";
+import { lang, setLang, tr } from "./i18n";
 
 // ---------- Menú de inicio ----------
 
@@ -33,66 +34,96 @@ export function StartMenu({
   return (
     <Shell>
       <div className="start-menu">
-        <h1>Genshin Autobattler</h1>
+        <h1>{tr("Genshin Autobattler")}</h1>
         <p className="small">
-          Arma tu equipo, activa lazos y supera los 3 Planos. El combate es
-          automático.
+          {tr(
+            "Arma tu equipo, activa lazos y supera los 3 Planos. El combate es automático.",
+          )}
         </p>
         <div className="menu-buttons">
           {hasSave && (
             <button className="primary" onClick={onContinue}>
-              Continuar partida
+              {tr("Continuar partida")}
             </button>
           )}
           {confirmNew ? (
             <div className="menu-confirm">
-              <span className="small">Se perderá la partida guardada.</span>
+              <span className="small">
+                {tr("Se perderá la partida guardada.")}
+              </span>
               <button className="danger" onClick={onNew}>
-                Empezar de nuevo
+                {tr("Empezar de nuevo")}
               </button>
-              <button onClick={() => setConfirmNew(false)}>Cancelar</button>
+              <button onClick={() => setConfirmNew(false)}>
+                {tr("Cancelar")}
+              </button>
             </div>
           ) : (
             <button
               className={hasSave ? "" : "primary"}
               onClick={() => (hasSave ? setConfirmNew(true) : onNew())}
             >
-              Nueva partida
+              {tr("Nueva partida")}
             </button>
           )}
-          <button onClick={onEncyclopedia}>Enciclopedia</button>
+          <button onClick={onEncyclopedia}>{tr("Enciclopedia")}</button>
+        </div>
+        <div
+          className="lang-switch"
+          role="group"
+          aria-label="Idioma / Language"
+        >
+          <button
+            className={lang === "es" ? "active" : ""}
+            onClick={() => lang !== "es" && setLang("es")}
+          >
+            Español
+          </button>
+          <button
+            className={lang === "en" ? "active" : ""}
+            onClick={() => lang !== "en" && setLang("en")}
+          >
+            English
+          </button>
         </div>
         <details className="how-to">
-          <summary>Cómo se juega</summary>
+          <summary>{tr("Cómo se juega")}</summary>
           <ul className="rules">
             <li>
-              Compra personajes con Mora. 3 copias iguales suben de Tier (9
-              copias para Tier 3).
+              {tr(
+                "Compra personajes con Mora. 3 copias iguales suben de Tier (9 copias para Tier 3).",
+              )}
             </li>
             <li>
-              On-Field: atacan y reciben golpes; si caen, reviven pero el
-              combate pierde {REVIVE_TIME_PENALTY} s. Off-Field: no atacan ni
-              reciben daño, solo usan habilidades.
+              {tr(
+                "On-Field: atacan y reciben golpes; si caen, reviven pero el combate pierde {0} s. Off-Field: no atacan ni reciben daño, solo usan habilidades.",
+                REVIVE_TIME_PENALTY,
+              )}
             </li>
             <li>
-              Cada personaje usa sus habilidades solo en su zona (toca una carta
-              o "Detalles" para ver su kit).
+              {tr(
+                'Cada personaje usa sus habilidades solo en su zona (toca una carta o "Detalles" para ver su kit).',
+              )}
             </li>
             <li>
-              En los Planos 2 y 3, algunos nodos marcados en morado tienen
-              Locura: enemigos con +75% de vida y ataque.
+              {tr(
+                "En los Planos 2 y 3, algunos nodos marcados en morado tienen Locura: enemigos con +75% de vida y ataque.",
+              )}
             </li>
             <li>
-              Al iniciar los nodos 1-3, 2-2 y 3-2 eliges una Línea Ley: las
-              raras y legendarias son más fuertes pero endurecen a los enemigos.
+              {tr(
+                "Al iniciar los nodos 1-3, 2-2 y 3-2 eliges una Línea Ley: las raras y legendarias son más fuertes pero endurecen a los enemigos.",
+              )}
             </li>
             <li>
-              Las medallas dan su lazo a quien las equipa. El Martillo de
-              Herrero las quita (los nodos de Recompensa dan 2).
+              {tr(
+                "Las medallas dan su lazo a quien las equipa. El Martillo de Herrero las quita (los nodos de Recompensa dan 2).",
+              )}
             </li>
             <li>
-              Si no completas un combate, pierdes vida. Llega al final con vida
-              para ganar.
+              {tr(
+                "Si no completas un combate, pierdes vida. Llega al final con vida para ganar.",
+              )}
             </li>
           </ul>
         </details>
@@ -165,7 +196,7 @@ function FilterBar<T extends string | number>({
           className={value === o.value ? "active" : ""}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>
@@ -210,13 +241,13 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
     <Shell>
       <div className="encyclopedia">
         <div className="enc-head">
-          <button onClick={onBack}>← Menú</button>
-          <h1>Enciclopedia</h1>
+          <button onClick={onBack}>{tr("← Menú")}</button>
+          <h1>{tr("Enciclopedia")}</h1>
         </div>
         <p className="small">
-          Personajes, lazos y enemigos están siempre a la vista. Las medallas y
-          las Líneas Ley se desbloquean al conseguirlas o elegirlas en tus
-          partidas.
+          {tr(
+            "Personajes, lazos y enemigos están siempre a la vista. Las medallas y las Líneas Ley se desbloquean al conseguirlas o elegirlas en tus partidas.",
+          )}
         </p>
         <div className="enc-tabs">
           {TABS.map((t) => (
@@ -225,7 +256,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
               className={tab === t.id ? "active" : ""}
               onClick={() => setTab(t.id)}
             >
-              {t.label}
+              {tr(t.label)}
               {counts[t.id] && (
                 <span className="enc-count">
                   {counts[t.id]![0]}/{counts[t.id]![1]}
@@ -294,8 +325,9 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                         {b.id === "errante" && (
                           <>
                             <div className="small">
-                              Cada Errante en el campo da su bono a todo el
-                              equipo; el nivel del lazo lo multiplica:
+                              {tr(
+                                "Cada Errante en el campo da su bono a todo el equipo; el nivel del lazo lo multiplica:",
+                              )}
                             </div>
                             <ul className="small">
                               {bondMembers("errante").map((id) => (
@@ -338,17 +370,22 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                   </div>
                   <div className="small">
                     {known
-                      ? `Da el lazo ${bondName} al personaje que la equipa. Se obtiene con la Línea Ley "${MEDAL_SOURCE[bond] ?? name}".`
-                      : "Consíguela en una partida para descubrirla."}
+                      ? tr(
+                          'Da el lazo {0} al personaje que la equipa. Se obtiene con la Línea Ley "{1}".',
+                          bondName,
+                          MEDAL_SOURCE[bond] ?? name,
+                        )
+                      : tr("Consíguela en una partida para descubrirla.")}
                   </div>
                 </div>
               );
             })}
             <div className="enc-entry">
-              <strong>🔨 Martillo de Herrero</strong>
+              <strong>{tr("🔨 Martillo de Herrero")}</strong>
               <div className="small">
-                Quita la medalla de un personaje y la devuelve al inventario.
-                Los nodos de Recompensa dan 2.
+                {tr(
+                  "Quita la medalla de un personaje y la devuelve al inventario. Los nodos de Recompensa dan 2.",
+                )}
               </div>
             </div>
           </div>
@@ -375,7 +412,10 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                 <h3>
                   {LEY_RARITY_LABEL[r]}
                   {LEY_DIFFICULTY[r]
-                    ? ` · enemigos +${Math.round(LEY_DIFFICULTY[r] * 100)}%`
+                    ? tr(
+                        " · enemigos +{0}%",
+                        Math.round(LEY_DIFFICULTY[r] * 100),
+                      )
                     : ""}
                 </h3>
                 <div className="enc-list">
@@ -390,7 +430,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                         <div className="small">
                           {known
                             ? l.desc
-                            : "Elígela en una partida para descubrirla."}
+                            : tr("Elígela en una partida para descubrirla.")}
                         </div>
                         {leyPlanesLabel(l) && (
                           <div className="small" style={{ opacity: 0.7 }}>
@@ -415,10 +455,9 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
         )}
         {tab === "enemigos" && (
           <p className="small">
-            Cada partida sortea una tribu distinta para cada Plano. La vida y el
-            ataque que se muestran son los de base: suben según el Plano, la
-            Locura y las Líneas Ley. Los nodos de Recompensa siempre tienen 2
-            Hilichurls débiles, sea cual sea la tribu del Plano.
+            {tr(
+              "Cada partida sortea una tribu distinta para cada Plano. La vida y el ataque que se muestran son los de base: suben según el Plano, la Locura y las Líneas Ley. Los nodos de Recompensa siempre tienen 2 Hilichurls débiles, sea cual sea la tribu del Plano.",
+            )}
           </p>
         )}
         {tab === "enemigos" &&
@@ -444,17 +483,20 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                           <span
                             className={`badge ${role === "Jefe" ? "boss" : role === "Élite" ? "elite" : ""}`}
                           >
-                            {role}
+                            {tr(role)}
                           </span>
                         </strong>
                         <div className="small">
-                          Vida{" "}
-                          {Math.round(
-                            e.hp * (role === "Jefe" ? 1 : (t.hpScale ?? 1)),
-                          ).toLocaleString("es")}{" "}
-                          · Ataque {e.atk} · Defensa {e.def}
-                          {e.element ? ` · ${e.element}` : ""}
-                          {e.aoe ? " · ataca en área" : ""}
+                          {tr(
+                            "Vida {0} · Ataque {1} · Defensa {2}{3}{4}",
+                            Math.round(
+                              e.hp * (role === "Jefe" ? 1 : (t.hpScale ?? 1)),
+                            ).toLocaleString("es"),
+                            e.atk,
+                            e.def,
+                            e.element ? ` · ${e.element}` : "",
+                            e.aoe ? tr(" · ataca en área") : "",
+                          )}
                         </div>
                         {e.desc && <div className="small">{e.desc}</div>}
                       </div>
