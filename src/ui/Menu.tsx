@@ -309,7 +309,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
               .filter((k) => bondFilter === "todos" || bondFilter === k)
               .map((k) => (
                 <div key={k}>
-                  <h3>{BOND_KIND_LABEL[k]}</h3>
+                  <h3>{tr(BOND_KIND_LABEL[k])}</h3>
                   <div className="enc-list">
                     {BONDS.filter((b) => bondKind(b.id) === k).map((b) => (
                       <div key={b.id} className="enc-entry">
@@ -340,7 +340,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                           </>
                         )}
                         <div className="small">
-                          Miembros:{" "}
+                          {tr("Miembros:")}{" "}
                           {bondMembers(b.id)
                             .filter((id) => id !== "mavuika5")
                             .map((id) => getChar(id).name)

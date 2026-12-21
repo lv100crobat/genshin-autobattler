@@ -23,3 +23,28 @@ describe('Traducción al inglés', () => {
     }
   });
 });
+
+describe('Traducción de personajes y lazos', () => {
+  it('cada personaje tiene sus textos en inglés', async () => {
+    const { CHARACTERS } = await import('../src/engine/data');
+    const { EN_CHARS } = await import('../src/ui/i18n-data');
+    const missing: string[] = [];
+    for (const c of CHARACTERS) {
+      const tx = EN_CHARS[c.id];
+      if (!tx) missing.push(c.id);
+      else for (const f of ['skill', 'burst', 'passive'] as const) if (c.kit[f] && !tx[f]) missing.push(`${c.id}.${f}`);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('cada lazo tiene nombre y niveles en inglés', async () => {
+    const { BONDS } = await import('../src/engine/bonds');
+    const { EN_BONDS } = await import('../src/ui/i18n-data');
+    for (const b of BONDS) {
+      const tx = EN_BONDS[b.id];
+      expect(tx, b.id).toBeDefined();
+      if (b.id !== 'adeptus') expect(tx.tiers?.length, b.id).toBe(b.tiers.length);
+      expect(!!tx.note, b.id).toBe(!!b.note);
+    }
+  });
+});

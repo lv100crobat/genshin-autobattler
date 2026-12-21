@@ -1,3 +1,4 @@
+import { L } from './lang';
 import { CHARACTERS, getChar } from './data';
 
 export interface BondDef {
@@ -91,16 +92,16 @@ export function adeptusBonusText(id: string, level: number): string {
   if (!v) return '';
   const pct = (k: string) => `${Math.round(v[k][level] * 100)}%`;
   const parts: string[] = [];
-  if (v.atk) parts.push(`+${pct('atk')} de ataque`);
-  if (v.def) parts.push(`+${pct('def')} de defensa`);
-  if (v.skillDmg) parts.push(`+${pct('skillDmg')} de daño de habilidad`);
-  if (v.skillCd) parts.push(`−${v.skillCd[level]} s de enfriamiento de habilidad`);
-  if (v.evade) parts.push(`${pct('evade')} de evasión`);
-  return parts.join(' y ');
+  if (v.atk) parts.push(L(`+${pct('atk')} de ataque`, `+${pct('atk')} ATK`));
+  if (v.def) parts.push(L(`+${pct('def')} de defensa`, `+${pct('def')} DEF`));
+  if (v.skillDmg) parts.push(L(`+${pct('skillDmg')} de daño de habilidad`, `+${pct('skillDmg')} Elemental Skill DMG`));
+  if (v.skillCd) parts.push(L(`−${v.skillCd[level]} s de enfriamiento de habilidad`, `−${v.skillCd[level]} s Elemental Skill CD`));
+  if (v.evade) parts.push(L(`${pct('evade')} de evasión`, `${pct('evade')} evasion`));
+  return parts.join(L(' y ', ' and '));
 }
 
 const ADEPTUS_NAMES: Record<string, string> = { yanfei: 'Yanfei', ganyu: 'Ganyu', xiao: 'Xiao', zhongli: 'Zhongli' };
-function adeptusTierText(level: number): string {
+export function adeptusTierText(level: number): string {
   return Object.keys(BOND_VALUES.adeptus)
     .map((id) => `${ADEPTUS_NAMES[id] ?? id} ${adeptusBonusText(id, level)}`)
     .join(' · ');
@@ -361,17 +362,18 @@ export function erranteBonusText(id: string): string {
   if (!b) return '';
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const label: Record<string, (v: number) => string> = {
-    overloadDmg: (v) => `+${pct(v)} de daño de Sobrecarga`,
-    normalDmg: (v) => `+${pct(v)} de daño de ataque normal`,
-    energyRecharge: (v) => `+${pct(v)} de recarga de energía (las habilidades se recargan más rápido)`,
-    swirlDmg: (v) => `+${pct(v)} de daño de Torbellino`,
-    em: (v) => `+${v} de Maestría Elemental`,
-    enemyDmgTaken: (v) => `los enemigos reciben +${pct(v)} de daño`,
-    critRate: (v) => `+${pct(v)} de probabilidad de crítico`,
-    critDmg: (v) => `+${pct(v)} de daño crítico`,
-    atkSpeed: (v) => `+${pct(v)} de velocidad de ataque`,
-    atk: (v) => `+${pct(v)} de ataque`,
-    execute: (v) => `ejecuta a los enemigos normales con menos del ${pct(v)} de vida`,
+    overloadDmg: (v) => L(`+${pct(v)} de daño de Sobrecarga`, `+${pct(v)} Overloaded DMG`),
+    normalDmg: (v) => L(`+${pct(v)} de daño de ataque normal`, `+${pct(v)} Normal Attack DMG`),
+    energyRecharge: (v) =>
+      L(`+${pct(v)} de recarga de energía (las habilidades se recargan más rápido)`, `+${pct(v)} Energy Recharge (abilities recharge faster)`),
+    swirlDmg: (v) => L(`+${pct(v)} de daño de Torbellino`, `+${pct(v)} Swirl DMG`),
+    em: (v) => L(`+${v} de Maestría Elemental`, `+${v} Elemental Mastery`),
+    enemyDmgTaken: (v) => L(`los enemigos reciben +${pct(v)} de daño`, `enemies take +${pct(v)} DMG`),
+    critRate: (v) => L(`+${pct(v)} de probabilidad de crítico`, `+${pct(v)} CRIT Rate`),
+    critDmg: (v) => L(`+${pct(v)} de daño crítico`, `+${pct(v)} CRIT DMG`),
+    atkSpeed: (v) => L(`+${pct(v)} de velocidad de ataque`, `+${pct(v)} ATK SPD`),
+    atk: (v) => L(`+${pct(v)} de ataque`, `+${pct(v)} ATK`),
+    execute: (v) => L(`ejecuta a los enemigos normales con menos del ${pct(v)} de vida`, `executes normal enemies below ${pct(v)} HP`),
   };
   return Object.entries(b)
     .map(([k, v]) => label[k]?.(v) ?? `${k} ${v}`)

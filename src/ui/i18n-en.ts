@@ -217,4 +217,5 @@ export const EN: Record<string, string> = {
   Combate: 'Fight',
   '🔒 Bloqueada': '🔒 Locked',
   '🔓 Bloquear': '🔓 Lock',
+  'Miembros:': 'Members:',
 };
