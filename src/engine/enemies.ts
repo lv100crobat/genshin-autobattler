@@ -25,6 +25,11 @@ export interface EnemyDef {
 }
 
 export type EnemyAbility =
+  | 'ruina'
+  | 'maquinaria'
+  | 'espectro'
+  | 'sucesor'
+  | 'senor'
   | 'mago'
   | 'lector'
   | 'mitachurl'
@@ -243,7 +248,7 @@ export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
     interval: 2,
     boss: true,
     ability: 'bautista',
-    desc: 'Representa 3 elementos al azar. A los 3 s asume el primero, ataca con él y crea un escudo débil; al romperlo queda aturdido 5 s y pasa al siguiente. Con los 3 escudos rotos queda aturdido 10 s y recibe +30% de daño. Si un escudo dura 15 s, hace un golpe en área (250%) y reinicia el ciclo.',
+    desc: 'Representa 3 elementos al azar. A los 3 s asume el primero, ataca con él y crea un escudo que absorbe 5 golpes; al romperlo queda aturdido 5 s y pasa al siguiente. Con los 3 escudos rotos queda aturdido 10 s y recibe +30% de daño. Si un escudo dura 15 s, hace un golpe en área (250%) y reinicia el ciclo.',
   },
   // Dragones de la Tierra
   t_cria: {
@@ -435,6 +440,94 @@ export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
     ability: 'raskolnikov',
     desc: 'Ataca con Pyro. A los 15 s deja de atacar y canaliza durante 30 s un escudo Electro de 3 cargas (cada reacción quita una); mientras canaliza lanza rayos Electro a personajes al azar. Si rompes el escudo queda aturdido 10 s.',
   },
+  // Maquinarias del Pasado
+  t_destructor: {
+    id: 't_destructor',
+    name: 'Destructor de las Ruinas',
+    hp: 3000,
+    atk: 40,
+    def: 10,
+    interval: 2.2,
+    ability: 'ruina',
+    desc: 'Cada golpe de un personaje tiene 5% de aturdirlo 5 s; aturdido recibe +20% de daño.',
+  },
+  t_defensor: {
+    id: 't_defensor',
+    name: 'Defensor de las Ruinas',
+    hp: 4000,
+    atk: 10,
+    def: 40,
+    interval: 2.2,
+    ability: 'ruina',
+    desc: 'Cada golpe de un personaje tiene 5% de aturdirlo 5 s; aturdido recibe +20% de daño.',
+  },
+  t_explorador: {
+    id: 't_explorador',
+    name: 'Explorador de las Ruinas',
+    hp: 3000,
+    atk: 25,
+    def: 25,
+    interval: 2,
+    ability: 'ruina',
+    desc: 'Cada golpe de un personaje tiene 5% de aturdirlo 5 s; aturdido recibe +20% de daño.',
+  },
+  t_guardian: {
+    id: 't_guardian',
+    name: 'Guardián de las Ruinas',
+    hp: 8000,
+    atk: 25,
+    def: 25,
+    interval: 2.4,
+    elite: true,
+    ability: 'ruina',
+    desc: 'Cada golpe de un personaje tiene 5% de aturdirlo 5 s; aturdido recibe +20% de daño.',
+  },
+  t_maquinaria: {
+    id: 't_maquinaria',
+    name: 'Maquinaria Eterna',
+    hp: 6000,
+    atk: 25,
+    def: 25,
+    interval: 2.4,
+    aoe: true,
+    boss: true,
+    ability: 'maquinaria',
+    desc: 'Fase 1 (6000 de vida): sus ataques golpean a todos los personajes. Fase 2 (8000 de vida): se vuelve inmune e invoca un Destructor, un Defensor y un Explorador de las Ruinas con la mitad de sus estadísticas; los personajes atacan primero a las invocaciones. Al derrotar a las tres pierde la inmunidad y queda aturdido 10 s, recibiendo +20% de daño.',
+  },
+  // Bestias Lunares
+  t_espectro: {
+    id: 't_espectro',
+    name: 'Espectro Elemental',
+    hp: 1200,
+    atk: 10,
+    def: 20,
+    interval: 2,
+    ability: 'espectro',
+    desc: 'Siempre en masa. Al empezar toma un elemento al azar (Electro, Hydro, Dendro, Cryo, Pyro, Geo o Anemo). Al ser derrotado explota y hace 120% de daño a todos los personajes On-Field.',
+  },
+  t_sucesor: {
+    id: 't_sucesor',
+    name: 'Sucesor Nocheescarcha',
+    hp: 4000,
+    atk: 40,
+    def: 30,
+    interval: 2.2,
+    elite: true,
+    ability: 'sucesor',
+    desc: 'Al empezar toma un elemento al azar y es inmune a él. Recibe 20% menos daño de los personajes. Las reacciones lunares ignoran su inmunidad y su reducción, y le hacen 20% más de daño.',
+  },
+  t_senor: {
+    id: 't_senor',
+    name: 'Señor Nocheescarcha',
+    hp: 11000,
+    atk: 30,
+    def: 30,
+    interval: 2.4,
+    aoe: true,
+    boss: true,
+    ability: 'senor',
+    desc: 'Ataca a todos los personajes. Cada 20 s crea un escudo de 8 cargas que reduce su daño recibido un 10%; solo las reacciones lunares le quitan cargas (sigue recibiendo daño en su vida). Al romperlo queda aturdido 10 s y recibe +30% de daño. Si el escudo sigue en pie a los 20 s, golpea a todos los personajes con 170% de daño y crea otro.',
+  },
 };
 
 export interface Tribe {
@@ -446,6 +539,8 @@ export interface Tribe {
   bosses: string[];
   /** Siempre aparecen en masa: un enemigo común más por combate. */
   mass?: boolean;
+  /** Ajuste de vida de los comunes y élites de la tribu para igualar su dificultad con las demás. */
+  hpScale?: number;
 }
 
 export const TRIBES: Tribe[] = [
@@ -468,10 +563,10 @@ export const TRIBES: Tribe[] = [
   {
     id: 'elemental',
     name: 'Orden Elemental',
-    desc: 'Masas de Slimes de todos los elementos y Fantasmales de Agua; jefe: Oceánida o Slime Iridiscente.',
+    desc: 'Masas de Slimes de todos los elementos y Fantasmales de Agua; jefe: Oceánida.',
     commons: ['t_slime'],
     elites: ['t_fantasmal'],
-    bosses: ['t_oceanida', 't_iridiscente'],
+    bosses: ['t_oceanida'],
     mass: true,
   },
   {
@@ -490,6 +585,25 @@ export const TRIBES: Tribe[] = [
     elites: ['t_martillero', 't_escopetero', 't_boxeador', 't_conjurador'],
     bosses: ['t_raskolnikov'],
     mass: true,
+  },
+  {
+    id: 'ruinas',
+    name: 'Maquinarias del Pasado',
+    desc: 'Máquinas de las Ruinas que pueden quedar aturdidas al golpearlas; jefe: Maquinaria Eterna, que se vuelve inmune e invoca a sus tres máquinas.',
+    commons: ['t_destructor', 't_defensor', 't_explorador'],
+    elites: ['t_guardian'],
+    bosses: ['t_maquinaria'],
+    hpScale: 0.3,
+  },
+  {
+    id: 'lunares',
+    name: 'Bestias Lunares',
+    desc: 'Masas de Espectros que explotan al morir y Sucesores inmunes a su elemento; jefe: Señor Nocheescarcha. Las reacciones lunares son la clave.',
+    commons: ['t_espectro'],
+    elites: ['t_sucesor'],
+    bosses: ['t_senor'],
+    mass: true,
+    hpScale: 0.3,
   },
 ];
 export const TRIBE_BY_ID: Record<string, Tribe> = Object.fromEntries(TRIBES.map((t) => [t.id, t]));
@@ -528,7 +642,9 @@ function tribeEncounter(node: number, tribeId: string, seed: number): EnemyDef[]
   const tribe = TRIBE_BY_ID[tribeId] ?? TRIBES[0];
   const r = seeded(seed * 131 + node * 977 + 3);
   const pick = (ids: string[]) => ids[Math.floor(r() * ids.length)];
-  const scale = (id: string, role: 'common' | 'elite' | 'boss') => ({ ...TRIBE_ENEMIES[id], _role: role }) as EnemyDef & { _role: string };
+  const hs = tribe.hpScale ?? 1;
+  const scale = (id: string, role: 'common' | 'elite' | 'boss') =>
+    ({ ...TRIBE_ENEMIES[id], hp: TRIBE_ENEMIES[id].hp * (id === 't_hilichurl' || role === 'boss' ? 1 : hs), _role: role }) as EnemyDef & { _role: string };
   if (type === 'jefe') return [scale(pick(tribe.bosses), 'boss')];
   if (type === 'elite') return [0, 1].map(() => scale(pick(tribe.elites), 'elite'));
   // Recompensa: siempre 2 Hilichurls débiles, sea cual sea la tribu del plano.

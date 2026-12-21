@@ -448,8 +448,11 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                           </span>
                         </strong>
                         <div className="small">
-                          Vida {e.hp.toLocaleString("es")} · Ataque {e.atk} ·
-                          Defensa {e.def}
+                          Vida{" "}
+                          {Math.round(
+                            e.hp * (role === "Jefe" ? 1 : (t.hpScale ?? 1)),
+                          ).toLocaleString("es")}{" "}
+                          · Ataque {e.atk} · Defensa {e.def}
                           {e.element ? ` · ${e.element}` : ""}
                           {e.aoe ? " · ataca en área" : ""}
                         </div>

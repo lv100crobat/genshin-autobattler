@@ -452,7 +452,9 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
         <div className="side">
           <h3>Enemigos</h3>
           {result.enemyInfo.map((e) => {
-            const f = frame.enemies.find((x) => x.key === e.key)!;
+            const f = frame.enemies.find((x) => x.key === e.key);
+            // Invocaciones que aún no aparecen en este momento del combate.
+            if (!f) return null;
             const dead = f.hp <= 0;
             return (
               <div key={e.key} className={`enemy${dead ? ' dead' : ''}`} data-fx={e.key}>
@@ -488,6 +490,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
                     </div>
                   )}
                   {f.stunned && !dead && <span className="badge stun">Aturdido</span>}
+                  {f.immune && !dead && <span className="badge stun">Inmune</span>}
                   <div className="small">
                     {f.hp} / {f.maxHp}
                   </div>

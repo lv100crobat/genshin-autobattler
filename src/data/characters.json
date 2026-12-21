@@ -261,8 +261,10 @@
    "skill": "(15 s): un perfumador aplica Dendro a todos los enemigos y da +120 de Maestría Elemental al equipo durante 15 s.",
    "burst": "(20 s): 70% de daño Dendro a un enemigo al azar cada 5 s durante 15 s (cada 2,5 s si el equipo es solo Pyro y Dendro) y +150% de daño de Quemadura.",
    "skillName": "Fragrance Extraction",
-   "burstName": "Aromatic Explication"
-  }
+   "burstName": "Aromatic Explication",
+   "passive": "Maestría Elemental base: 150."
+  },
+  "baseEm": 150
  },
  {
   "id": "klee",

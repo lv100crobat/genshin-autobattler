@@ -414,7 +414,7 @@ export const LEY_LINES: LeyDef[] = [
     id: 'forense',
     name: 'Estudios Forenses',
     rarity: 'legendario',
-    desc: 'Obtén a Emilie. Mientras Emilie esté en el equipo, su Maestría Elemental sube 100, la Quemadura hace 20% más de daño y tiene 15% de probabilidad de extenderse a los demás enemigos.',
+    desc: 'Obtén a Emilie. Mientras Emilie esté en el equipo, su Maestría Elemental sube 100, la Quemadura hace 50% más de daño y tiene 50% de probabilidad de extenderse a los demás enemigos.',
   },
   {
     id: 'krumkake',
@@ -449,7 +449,7 @@ export const LEY_LINES: LeyDef[] = [
     name: 'Algoritmo de Existencia',
     rarity: 'legendario',
     planes: [3],
-    desc: 'Obtén a Sandrone. Después de 2 nodos, obtén a Columbina.',
+    desc: 'Obtén a Sandrone. Después de 2 nodos, obtén a Columbina, recupera 40 de vida y recibe 20 Mora.',
   },
   {
     id: 'samurai',
@@ -490,7 +490,7 @@ export const LEY_LINES: LeyDef[] = [
     name: 'Carassius Auratus',
     rarity: 'legendario',
     planes: [1],
-    desc: 'Obtén a Yoimiya. Sus ataques normales son 50% más rápidos. Al inicio de cada Plano, su vida, ataque y defensa suben 35%.',
+    desc: 'Obtén a Yoimiya. Sus ataques normales son 50% más rápidos. Su vida, ataque y defensa suben 35% al obtener esta Línea Ley y otro 35% al inicio de cada Plano.',
   },
   {
     id: 'tour',

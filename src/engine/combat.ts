@@ -15,7 +15,7 @@ import {
 } from './config';
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { getChar } from './data';
-import type { EnemyDef } from './enemies';
+import { type EnemyDef, TRIBE_ENEMIES } from './enemies';
 import { KITS, type Kit } from './kits';
 import type { RunMods } from './leylines';
 import { Rng } from './rng';
@@ -133,6 +133,10 @@ export interface EnemyShield {
   dr: number;
   /** Escudo de cargas: cada reacción quita una (Raskolnikov). */
   charges?: number;
+  /** Qué quita una carga: una reacción (por defecto), cualquier golpe o solo las reacciones lunares. */
+  chargeOn?: 'reaction' | 'hit' | 'lunar';
+  /** Cargas máximas (para la barra). */
+  maxCharges?: number;
   /** Al romperse: segundos de aturdimiento y daño extra recibido. */
   stun: number;
   bonus: number;
@@ -296,7 +300,7 @@ export interface CombatFrame {
     skill: number;
     burst: number;
   }[];
-  enemies: { key: string; hp: number; maxHp: number; aura: Element | null; shield?: number; shieldEl?: Element; stunned?: boolean }[];
+  enemies: { key: string; hp: number; maxHp: number; aura: Element | null; shield?: number; shieldEl?: Element; stunned?: boolean; immune?: boolean }[];
 }
 
 /** Eventos con tiempo exacto para animar el combate. No afectan las reglas. */
@@ -733,6 +737,7 @@ export function simulateCombat(
       crit?: boolean;
       kind: HitKind | 'reaction' | 'dot';
       trueDmg?: boolean;
+      lunar?: boolean;
     } = { el: null, kind: 'reaction' },
   ) => {
     if (!target.alive) return;
@@ -763,10 +768,15 @@ export function simulateCombat(
       target.auraUntil = Infinity;
       log(`${target.name} cambia a ${target.element}`);
     }
+    if (target.hp <= 0 && target.def.ability === 'maquinaria' && !target.st?.phase2) {
+      enterMachinePhase2(target);
+      return;
+    }
     if (target.hp <= 0) {
       target.hp = 0;
       target.alive = false;
       attacker.kills++;
+      onEnemyDeath(target);
       log(`${attacker.name} derrota a ${target.name}`);
       emit({ type: 'kill', tgt: target.key });
       if (team.lyneyMark?.target === target) team.lyneyMark = null;
@@ -804,6 +814,7 @@ export function simulateCombat(
       el,
       crit,
       kind: 'reaction',
+      lunar: true,
     });
     if (name) emit({ type: 'react', src: src.key, tgt: target.key, name, el });
   };
@@ -1017,10 +1028,10 @@ export function simulateCombat(
         });
         return 1;
       case 'burning': {
-        const perSecond = transformative(attacker, 0.25) * rb * (emilieInTeam ? 1.2 : 1);
+        const perSecond = transformative(attacker, 0.25) * rb * (emilieInTeam ? 1.5 : 1);
         const burnTargets = [target];
-        // Estudios Forenses: 15% de que la Quemadura se extienda a los demás enemigos.
-        if (emilieInTeam && rng.next() < 0.15) burnTargets.push(...aliveEnemies().filter((e) => e !== target));
+        // Estudios Forenses: 50% de que la Quemadura se extienda a los demás enemigos.
+        if (emilieInTeam && rng.next() < 0.5) burnTargets.push(...aliveEnemies().filter((e) => e !== target));
         for (const bt of burnTargets) {
           emit({ type: 'status', tgt: bt.key, status: 'burn', dur: 6 });
           dots.push({
@@ -1179,9 +1190,10 @@ export function simulateCombat(
     rng,
     allies,
     enemies,
-    front: () => enemies.find((e) => e.alive),
+    front: () => enemies.find((e) => e.alive && !e.st?.immune) ?? enemies.find((e) => e.alive),
     random: () => {
-      const alive = aliveEnemies();
+      const all = aliveEnemies();
+      const alive = all.some((e) => !e.st?.immune) ? all.filter((e) => !e.st?.immune) : all;
       return alive.length ? alive[rng.int(alive.length)] : undefined;
     },
     hit,
@@ -1343,8 +1355,11 @@ export function simulateCombat(
         hp: Math.round(e.hp),
         maxHp: e.maxHp,
         aura: e.aura,
-        ...(e.eshield ? { shield: e.eshield.charges !== undefined ? e.eshield.charges / 3 : e.eshield.hp / e.eshield.max, shieldEl: e.eshield.el } : {}),
+        ...(e.eshield
+          ? { shield: e.eshield.charges !== undefined ? e.eshield.charges / (e.eshield.maxCharges ?? 3) : e.eshield.hp / e.eshield.max, shieldEl: e.eshield.el }
+          : {}),
         ...(t < (e.stunUntil ?? 0) ? { stunned: true } : {}),
+        ...(e.st?.immune ? { immune: true } : {}),
       })),
     });
   };
@@ -1460,23 +1475,41 @@ export function simulateCombat(
   /** Una reacción contra un escudo de cargas le quita una (máximo una por segundo). */
   const reactOnShield = (e: Enemy) => {
     const sh = e.eshield;
-    if (!sh || sh.charges === undefined) return;
+    if (!sh || sh.charges === undefined || (sh.chargeOn ?? 'reaction') !== 'reaction') return;
     if (t < Number(e.st?.chargeCd ?? 0)) return;
     e.st = { ...e.st, chargeCd: t + 1 };
     sh.charges--;
     if (sh.charges <= 0) breakShield(e);
   };
-  const enemyIncoming = (attacker: Ally, e: Enemy, amount: number, meta: { el: Element | null; kind: string; trueDmg?: boolean }): number | null => {
+  const enemyIncoming = (
+    attacker: Ally,
+    e: Enemy,
+    amount: number,
+    meta: { el: Element | null; kind: string; trueDmg?: boolean; lunar?: boolean },
+  ): number | null => {
     const direct = meta.kind === 'normal' || meta.kind === 'charged' || meta.kind === 'skill' || meta.kind === 'burst';
+    // Maquinaria Eterna en fase 2: no recibe daño mientras queden sus invocaciones.
+    if (e.st?.immune) {
+      if (t >= Number(e.st.immuneSay ?? 0)) {
+        e.st.immuneSay = t + 2;
+        say(e, 'Inmune', null);
+      }
+      return null;
+    }
     if (direct && e.evade && rng.next() < e.evade) {
       say(e, 'Evade', e.atkEl);
       return null;
     }
-    if (e.immuneEl && meta.el === e.immuneEl) {
+    // Sucesor Nocheescarcha: las reacciones lunares ignoran su inmunidad y su reducción.
+    const lunarPierce = e.def.ability === 'sucesor' && !!meta.lunar;
+    if (e.immuneEl && meta.el === e.immuneEl && !lunarPierce) {
       say(e, 'Inmune', meta.el);
       return null;
     }
     let mult = 1;
+    if (e.def.ability === 'sucesor') mult *= lunarPierce ? 1.2 : 0.8;
+    // Maquinarias de las Ruinas: 5% de quedar aturdidas con cada golpe.
+    if (e.def.ability === 'ruina' && direct && t >= (e.stunUntil ?? 0) && rng.next() < 0.05) stun(e, 5, 0.2);
     if (t < (e.takenUntil ?? 0)) mult *= 1 + (e.takenBonus ?? 0);
     // Mitachurl: −20% de daño hasta recibir su cuota.
     const pool = Number(e.st?.pool ?? 0);
@@ -1487,6 +1520,21 @@ export function simulateCombat(
     }
     const sh = e.eshield;
     if (sh && !meta.trueDmg) {
+      // Bautista: cada golpe quita una carga y el escudo absorbe todo el daño.
+      if (sh.chargeOn === 'hit') {
+        sh.charges = (sh.charges ?? 1) - 1;
+        emit({ type: 'dmg', src: attacker.key, tgt: e.key, amount: 0, el: meta.el, crit: false, kind: meta.kind as HitKind });
+        if (sh.charges <= 0) breakShield(e);
+        return null;
+      }
+      // Señor Nocheescarcha: solo las reacciones lunares quitan cargas.
+      if (sh.chargeOn === 'lunar') {
+        if (meta.lunar) {
+          sh.charges = (sh.charges ?? 1) - 1;
+          if (sh.charges <= 0) breakShield(e);
+        }
+        return amount * mult * (1 - sh.dr);
+      }
       if (sh.charges !== undefined) return amount * mult * (1 - sh.dr);
       const reacted = (lastReact?.e === e && lastReact.t === t) || ((sh.el === 'Anemo' || sh.el === 'Geo') && !!meta.el && meta.el !== sh.el);
       const toShield = amount * (reacted ? 1 : 0.1) * (100 / (100 + e.def.def));
@@ -1628,6 +1676,81 @@ export function simulateCombat(
       case 'raskolnikov':
         st.channelAt = 15;
         break;
+      case 'espectro':
+      case 'sucesor': {
+        const el = pickEl(['Electro', 'Hydro', 'Dendro', 'Cryo', 'Pyro', 'Geo', 'Anemo']);
+        setElement(e, el);
+        if (e.def.ability === 'sucesor') e.immuneEl = el;
+        e.name = `${e.def.name} (${el})`;
+        break;
+      }
+      case 'senor':
+        st.cycle = 20;
+        break;
+    }
+  };
+  /** Maquinaria Eterna: al vaciar la fase 1 se vuelve inmune e invoca a sus tres máquinas. */
+  const enterMachinePhase2 = (e: Enemy) => {
+    const st = (e.st ??= {});
+    st.phase2 = true;
+    st.immune = true;
+    const hpScale = e.maxHp / e.def.hp;
+    const atkScale = e.def.atk / 25;
+    e.maxHp = Math.round(e.maxHp * (8000 / 6000));
+    e.hp = e.maxHp;
+    say(e, 'Fase 2: inmune', null);
+    log(`${e.name} entra en la fase 2 e invoca a sus máquinas`);
+    for (const id of ['t_destructor', 't_defensor', 't_explorador']) {
+      const base = TRIBE_ENEMIES[id];
+      const d: EnemyDef = { ...base, hp: Math.round(base.hp * hpScale * 0.5), atk: Math.round(base.atk * atkScale * 0.5 * 10) / 10, def: base.def * 0.5 };
+      const m: Enemy = {
+        ...enemies[0],
+        key: `e${enemies.length}`,
+        def: d,
+        name: d.name,
+        hp: d.hp,
+        maxHp: d.hp,
+        attackTimer: 1 + rng.next(),
+        aura: null,
+        auraBy: null,
+        auraUntil: Infinity,
+        auraLockUntil: 0,
+        frozenUntil: 0,
+        frozenSince: 0,
+        defDownUntil: 0,
+        ruptureUntil: 0,
+        petrifiedUntil: 0,
+        resShred: 0,
+        resShredUntil: 0,
+        quickenUntil: 0,
+        element: undefined,
+        phased: false,
+        alive: true,
+        elite: false,
+        eshield: null,
+        stunUntil: 0,
+        takenBonus: 0,
+        takenUntil: 0,
+        evade: 0,
+        immuneEl: null,
+        atkEl: null,
+        st: { summonOf: e.key },
+      };
+      enemies.push(m);
+    }
+  };
+  const onEnemyDeath = (e: Enemy) => {
+    // Espectro Elemental: explota al morir.
+    if (e.def.ability === 'espectro') {
+      say(e, 'Explosión', e.atkEl);
+      for (const a of onField()) if (a.hp > 0) damageAlly(a, e.def.atk * 1.2, e);
+    }
+    // Invocaciones de la Maquinaria Eterna: con las tres derrotadas, el jefe pierde la inmunidad.
+    const boss = e.st?.summonOf ? enemies.find((x) => x.key === e.st!.summonOf) : undefined;
+    if (boss && boss.alive && !enemies.some((x) => x.alive && x.st?.summonOf === boss.key)) {
+      boss.st!.immune = false;
+      stun(boss, 10, 0.2);
+      log(`${boss.name} pierde la inmunidad`);
     }
   };
   const enemyTick = (e: Enemy) => {
@@ -1638,7 +1761,7 @@ export function simulateCombat(
           const el = (st.els as Element[])[Number(st.idx)];
           st.active = true;
           st.deadline = t + 15;
-          giveShield(e, { el, hp: e.maxHp * 0.08, absorb: true, dr: 0, stun: 5, bonus: 0 });
+          giveShield(e, { el, hp: 5, absorb: true, dr: 0, charges: 5, maxCharges: 5, chargeOn: 'hit', stun: 5, bonus: 0 });
         } else if (st.active && t >= Number(st.deadline)) {
           // No rompieron el escudo a tiempo: golpe en área y reinicia el ciclo.
           const el = e.eshield?.el ?? e.atkEl;
@@ -1702,12 +1825,23 @@ export function simulateCombat(
           giveShield(e, { el: e.def.element ?? 'Electro', hp: e.maxHp * 0.25, absorb: false, dr: 0.3, stun: 10, bonus: 0.1 });
         }
         break;
+      case 'senor':
+        if (t >= Number(st.cycle)) {
+          st.cycle = t + 20;
+          if (e.eshield) {
+            say(e, 'Golpe Nocheescarcha', e.atkEl);
+            for (const a of onField()) if (a.hp > 0) damageAlly(a, e.def.atk * 1.7, e);
+          }
+          e.eshield = { el: 'Cryo', hp: 8, max: 8, absorb: false, dr: 0.1, charges: 8, maxCharges: 8, chargeOn: 'lunar', stun: 10, bonus: 0.3 };
+          say(e, 'Escudo lunar', 'Cryo');
+        }
+        break;
       case 'raskolnikov':
         if (!st.channel && t >= Number(st.channelAt) && t >= (e.stunUntil ?? 0)) {
           st.channel = true;
           st.channelEnd = t + 30;
           st.zap = t + 2;
-          e.eshield = { el: 'Electro', hp: 3, max: 3, absorb: false, dr: 0, charges: 3, stun: 10, bonus: 0 };
+          e.eshield = { el: 'Electro', hp: 3, max: 3, absorb: false, dr: 0, charges: 3, maxCharges: 3, stun: 10, bonus: 0 };
           setElement(e, 'Electro');
           say(e, 'Canaliza un escudo Electro', 'Electro');
         } else if (st.channel) {
@@ -1842,7 +1976,7 @@ export function simulateCombat(
     for (const c of cores) {
       if (c.spent || t < c.at + (team.nilouBloom ? 2 : 6)) continue;
       c.spent = true;
-      const tgt = enemies.find((e) => e.alive);
+      const tgt = enemies.find((e) => e.alive && !e.st?.immune) ?? enemies.find((e) => e.alive);
       if (tgt) {
         emit({
           type: 'react',

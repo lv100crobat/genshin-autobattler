@@ -714,7 +714,8 @@ const PACTO_HP_COST = 8;
 export function moveToField(state: GameState, uid: number, zone: Zone = 'on'): Result {
   if (state.phase !== 'shop') return fail('Solo puedes mover personajes en la fase de tienda.');
   if (!state.bench.includes(uid)) return fail('Esa unidad no está en la banca.');
-  if (!entersFree(state, uid) && fieldUsed(state) >= fieldCapacity(state)) return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
+  if (!entersFree(state, uid) && fieldUsed(state) >= fieldCapacity(state))
+    return fail(`El campo está lleno (nivel ${state.level}: ${fieldCapacity(state)} personajes).`);
   const s = clone(state);
   s.bench = s.bench.filter((b) => b !== uid);
   s.field.push({ uid, zone });
@@ -1759,7 +1760,9 @@ function nodeLeyEffects(s: GameState) {
   }
   if ((s.run.algoritmoLeft ?? -1) > 0 && --s.run.algoritmoLeft! === 0) {
     s.run.algoritmoLeft = -1;
-    s.log.push(`Algoritmo de Existencia: ${grantUnit(s, 'columbina')}`);
+    s.hp = Math.min(s.maxHp, s.hp + 40);
+    s.mora += 20;
+    s.log.push(`Algoritmo de Existencia: ${grantUnit(s, 'columbina')} Recuperas 40 de vida y recibes 20 Mora.`);
   }
 }
 
@@ -1951,7 +1954,8 @@ export function chooseLey(state: GameState, index: number): Result {
       break;
     case 'carassius':
       give('yoimiya');
-      s.run.carassius = 0;
+      // El primer +35% se aplica al obtener la Línea Ley.
+      s.run.carassius = 1;
       break;
     case 'tour':
       give('linnea');
