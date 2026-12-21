@@ -2018,7 +2018,7 @@ export function simulateCombat(
     for (const e of enemies) {
       if (!e.alive) continue;
       enemyTick(e);
-      if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil || t < (e.stunUntil ?? 0) || e.st?.channel) continue;
+      if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil || t < (e.stunUntil ?? 0) || e.st?.channel || e.st?.immune) continue;
       e.attackTimer -= DT * slow;
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;

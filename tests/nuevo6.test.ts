@@ -43,6 +43,10 @@ describe('nuevo6: enemigos', () => {
     expect(reacts(r, 'Fase 2: inmune')).toBe(1);
     expect(r.enemyInfo.length).toBe(4);
     expect(r.events.some((e) => e.text.includes('pierde la inmunidad'))).toBe(true);
+    // No ataca mientras es inmune.
+    const start = r.fx.find((f) => f.type === 'react' && (f as { name?: string }).name === 'Fase 2: inmune')!.t;
+    const end = r.fx.find((f) => f.type === 'react' && (f as { name?: string }).name === '¡Aturdido!' && (f as { src?: string }).src === 'e0' && f.t > start)!.t;
+    expect(r.fx.some((f) => f.type === 'hurt' && (f as { src?: string }).src === 'e0' && f.t > start + 0.05 && f.t < end)).toBe(false);
   });
 
   it('los Espectros explotan al morir', () => {
