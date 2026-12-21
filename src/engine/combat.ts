@@ -1,3 +1,4 @@
+import { L, tx } from './lang';
 import {
   BASE_CRIT_DMG,
   BASE_CRIT_RATE,
@@ -766,7 +767,7 @@ export function simulateCombat(
       target.element = target.def.phaseElement;
       target.aura = target.element;
       target.auraUntil = Infinity;
-      log(`${target.name} cambia a ${target.element}`);
+      log(tx('{0} cambia a {1}', target.name, target.element));
     }
     if (target.hp <= 0 && target.def.ability === 'maquinaria' && !target.st?.phase2) {
       enterMachinePhase2(target);
@@ -777,7 +778,7 @@ export function simulateCombat(
       target.alive = false;
       attacker.kills++;
       onEnemyDeath(target);
-      log(`${attacker.name} derrota a ${target.name}`);
+      log(tx('{0} derrota a {1}', attacker.name, target.name));
       emit({ type: 'kill', tgt: target.key });
       if (team.lyneyMark?.target === target) team.lyneyMark = null;
       if (mods.iudex && attacker.charId === 'neuvillette') {
@@ -823,7 +824,7 @@ export function simulateCombat(
   const lunarReaction = (r: string, attacker: Ally, partner: Ally, target: Enemy, el: Element, aura: Element): number => {
     const base = lunarBase(attacker, partner);
     const lname = r === 'electrocharged' ? 'Cargado-Lunar' : r === 'bloom' ? 'Florecimiento-Lunar' : 'Cristalización-Lunar';
-    if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${lname}`);
+    if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${tx(lname)}`);
     if (r === 'electrocharged') {
       const src = attacker.element === 'Electro' ? attacker : partner;
       emit({
@@ -955,7 +956,7 @@ export function simulateCombat(
       name: REACTION_NAMES[r],
       el: r === 'swirl' || r === 'crystallize' ? aura : el,
     });
-    if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${REACTION_NAMES[r]}`);
+    if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${tx(REACTION_NAMES[r])}`);
     // La reacción consume el aura. Las auras propias de los enemigos vuelven a los 3 s.
     target.aura = null;
     target.auraLockUntil = t + 1;
@@ -1151,7 +1152,7 @@ export function simulateCombat(
 
   const executeEnemy = (a: Ally, target: Enemy, text: string) => {
     if (!target.alive) return;
-    log(`${text} sobre ${target.name}`);
+    log(tx('{0} sobre {1}', text, target.name));
     applyRaw(a, target, target.hp + 1, {
       el: null,
       kind: 'passive',
@@ -1174,13 +1175,13 @@ export function simulateCombat(
     if (freeRevive) {
       freeRevive = false;
       emit({ type: 'revive', tgt: a.key, free: true });
-      log(`${a.name} cae y la Estatua de los Siete lo revive con 70% de vida, sin perder tiempo`);
+      log(tx('{0} cae y la Estatua de los Siete lo revive con 70% de vida, sin perder tiempo', a.name));
       return;
     }
     timeLimit -= REVIVE_TIME_PENALTY;
     revives++;
     emit({ type: 'revive', tgt: a.key });
-    log(`${a.name} cae y revive con 70% de vida (−${REVIVE_TIME_PENALTY} s de combate)`);
+    log(tx('{0} cae y revive con 70% de vida (−{1} s de combate)', a.name, REVIVE_TIME_PENALTY));
   };
 
   const ctx: CombatCtx = {
@@ -1304,7 +1305,7 @@ export function simulateCombat(
       // Andrius se queda hasta el final del combate: ralentiza y ataca cada 3 s.
       boreasUsed = true;
       slowUntil = Infinity;
-      log('Varka invoca a Andrius hasta el final del combate');
+      log(tx('Varka invoca a Andrius hasta el final del combate'));
       ctx.token(target, 'Andrius', 999);
       const varka = target;
       tickers.push({
@@ -1322,7 +1323,7 @@ export function simulateCombat(
     if (run.animal && !animalUsed && target.hp > 0 && target.hp <= target.maxHp * 0.2) {
       animalUsed = true;
       target.hp = target.maxHp;
-      log(`Comunicación Animal: ${target.name} recupera toda su vida`);
+      log(tx('Comunicación Animal: {0} recupera toda su vida', target.name));
       emit({
         type: 'heal',
         tgt: target.key,
@@ -1333,7 +1334,7 @@ export function simulateCombat(
     if (target.flags.lifePotion && target.hp > 0 && target.hp < target.maxHp * 0.5) {
       target.flags.lifePotion = false;
       heal(target, target.maxHp * 0.3 * Number(target.flags.potionMult ?? 1));
-      log(`${target.name} bebe la poción de Vida`);
+      log(tx('{0} bebe la poción de Vida', target.name));
     }
     if (target.hp <= 0) revive(target);
   };
@@ -1468,7 +1469,7 @@ export function simulateCombat(
     const sh = e.eshield!;
     e.eshield = null;
     say(e, '¡Escudo roto!', sh.el);
-    log(`${e.name}: escudo ${sh.el} roto`);
+    log(tx('{0}: escudo {1} roto', e.name, sh.el));
     if (sh.stun || sh.bonus) stun(e, sh.stun, sh.bonus);
     onShieldBroken(e);
   };
@@ -1650,7 +1651,7 @@ export function simulateCombat(
         break;
       case 'slime':
         setElement(e, pickEl(['Anemo', 'Geo', 'Pyro', 'Hydro', 'Electro', 'Cryo', 'Dendro']));
-        e.name = `Slime ${e.atkEl}`;
+        e.name = L(`Slime ${e.atkEl}`, `${e.atkEl} Slime`);
         break;
       case 'fantasmal':
         e.noFreeze = true;
@@ -1699,7 +1700,7 @@ export function simulateCombat(
     e.maxHp = Math.round(e.maxHp * (8000 / 6000));
     e.hp = e.maxHp;
     say(e, 'Fase 2: inmune', null);
-    log(`${e.name} entra en la fase 2 e invoca a sus máquinas`);
+    log(tx('{0} entra en la fase 2 e invoca a sus máquinas', e.name));
     for (const id of ['t_destructor', 't_defensor', 't_explorador']) {
       const base = TRIBE_ENEMIES[id];
       const d: EnemyDef = { ...base, hp: Math.round(base.hp * hpScale * 0.5), atk: Math.round(base.atk * atkScale * 0.5 * 10) / 10, def: base.def * 0.5 };
@@ -1750,7 +1751,7 @@ export function simulateCombat(
     if (boss && boss.alive && !enemies.some((x) => x.alive && x.st?.summonOf === boss.key)) {
       boss.st!.immune = false;
       stun(boss, 10, 0.2);
-      log(`${boss.name} pierde la inmunidad`);
+      log(tx('{0} pierde la inmunidad', boss.name));
     }
   };
   const enemyTick = (e: Enemy) => {

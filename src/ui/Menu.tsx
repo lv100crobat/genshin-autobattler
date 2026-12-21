@@ -15,7 +15,7 @@ import { Card } from "./Card";
 import { MedalIcon } from "./Medal";
 import { DetailModal, Shell } from "./common";
 import { loadProgress } from "./progress";
-import { lang, setLang, tr } from "./i18n";
+import { lang, setLang, locale, tr } from "./i18n";
 
 // ---------- Menú de inicio ----------
 
@@ -487,7 +487,7 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                             "Vida {0} · Ataque {1} · Defensa {2}{3}{4}",
                             Math.round(
                               e.hp * (role === "Jefe" ? 1 : (t.hpScale ?? 1)),
-                            ).toLocaleString("es"),
+                            ).toLocaleString(locale),
                             e.atk,
                             e.def,
                             e.element ? ` · ${e.element}` : "",

@@ -72,3 +72,41 @@ describe('Traducción de Líneas Ley, bendiciones y objetos', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('Traducción del motor y del combate', () => {
+  it('cada texto del motor tiene su versión en inglés', async () => {
+    const { EN_ENGINE } = await import('../src/ui/i18n-data');
+    const files = import.meta.glob('../src/engine/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const missing: string[] = [];
+    for (const [f, src] of Object.entries(files))
+      for (const m of src.matchAll(/(?<![\w.])tx\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g)) {
+        const lit = m[1];
+        const key = lit[0] === '"' ? JSON.parse(lit) : lit.slice(1, -1).replace(/\\'/g, "'");
+        if (!(key in EN_ENGINE)) missing.push(`${f}: ${key}`);
+      }
+    expect(missing).toEqual([]);
+  });
+
+  it('los nombres flotantes del combate y las fichas tienen traducción', async () => {
+    const { EN_COMBAT } = await import('../src/ui/i18n-data');
+    const files = import.meta.glob(['../src/engine/combat.ts', '../src/engine/kits.ts'], { query: '?raw', import: 'default', eager: true }) as Record<
+      string,
+      string
+    >;
+    const missing: string[] = [];
+    for (const src of Object.values(files)) {
+      const pats = [/say\(\w+, '([^'$]+)'/g, /\.(?:token|taunt)\(\w+, '([^']+)'/g, /type: 'react',[^}]*?name: '([^']+)'/gs, /lunarHit\([^;]*?, '([^']+)'\)/g];
+      for (const p of pats) for (const m of src.matchAll(p)) if (!(m[1] in EN_COMBAT)) missing.push(m[1]);
+      const reactions = src.match(/REACTION_NAMES: Record<string, string> = \{([^}]*)\}/);
+      if (reactions) for (const m of reactions[1].matchAll(/: '([^']+)'/g)) if (!(m[1] in EN_COMBAT)) missing.push(m[1]);
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('enemigos y tribus tienen nombre y descripción en inglés', async () => {
+    const { EN_ENEMIES, EN_TRIBES } = await import('../src/ui/i18n-data');
+    const { TRIBE_ENEMIES, TRIBES } = await import('../src/engine/enemies');
+    expect(Object.keys(TRIBE_ENEMIES).filter((k) => !EN_ENEMIES[k])).toEqual([]);
+    expect(TRIBES.map((t) => t.id).filter((k) => !EN_TRIBES[k])).toEqual([]);
+  });
+});

@@ -2,7 +2,7 @@ import { BOND_BY_ID } from '../engine/bonds';
 import { BASE_STATS, ROLE_MODS } from '../engine/config';
 import { getChar } from '../engine/data';
 import { Card } from './Card';
-import { tr } from './i18n';
+import { locale, tr } from './i18n';
 
 export function DetailModal({ charId, onClose }: { charId: string; onClose: () => void }) {
   const c = getChar(charId);
@@ -86,12 +86,12 @@ export function StatsTable({
   if (!view) return null;
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   const rows: [string, keyof typeof view.now, (v: number) => string][] = [
-    [tr('Vida'), 'hp', (v) => v.toLocaleString('es')],
-    [tr('Ataque'), 'atk', (v) => v.toLocaleString('es')],
-    [tr('Defensa'), 'def', (v) => v.toLocaleString('es')],
+    [tr('Vida'), 'hp', (v) => v.toLocaleString(locale)],
+    [tr('Ataque'), 'atk', (v) => v.toLocaleString(locale)],
+    [tr('Defensa'), 'def', (v) => v.toLocaleString(locale)],
     [tr('Prob. crítico'), 'critRate', pct],
     [tr('Daño crítico'), 'critDmg', pct],
-    [tr('Maestría Elemental'), 'em', (v) => v.toLocaleString('es')],
+    [tr('Maestría Elemental'), 'em', (v) => v.toLocaleString(locale)],
     [tr('Amplificación de daño'), 'amp', (v) => `+${pct(v)}`],
   ];
   return (
@@ -108,7 +108,7 @@ export function StatsTable({
             {(up || down) && (
               <small>
                 ({up ? '+' : '−'}
-                {k === 'critRate' || k === 'critDmg' || k === 'amp' ? pct(Math.abs(n - b)) : Math.abs(n - b).toLocaleString('es')})
+                {k === 'critRate' || k === 'critDmg' || k === 'amp' ? pct(Math.abs(n - b)) : Math.abs(n - b).toLocaleString(locale)})
               </small>
             )}
           </div>

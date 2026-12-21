@@ -1,3 +1,4 @@
+import { tx } from './lang';
 import type { Ally, CombatCtx, Enemy } from './combat';
 import { STAMINA_MAX } from './config';
 import { charsOfRarity } from './data';
@@ -127,14 +128,14 @@ export const KITS: Record<string, Kit> = {
     skillCd: 10,
     burstCd: 15,
     skill(c, a) {
-      c.log('Amber invoca a Baron Bunny');
+      c.log(tx('Amber invoca a Baron Bunny'));
       c.taunt('Baron Bunny', a.maxHp * 0.3, 8, () => {
-        c.log('Baron Bunny explota');
+        c.log(tx('Baron Bunny explota'));
         c.aoe(a, 1.75, 'Pyro', { kind: 'skill' });
       });
     },
     burst(c, a) {
-      c.log('Amber: lluvia de flechas');
+      c.log(tx('Amber: lluvia de flechas'));
       c.aoe(a, 1.25, 'Pyro', { kind: 'burst' });
     },
   },
@@ -149,7 +150,7 @@ export const KITS: Record<string, Kit> = {
     },
     burst(c, a) {
       a.flags.freeChargedUntil = c.t + 10;
-      c.log('Yanfei: ataques cargados sin stamina');
+      c.log(tx('Yanfei: ataques cargados sin stamina'));
     },
   },
 
@@ -165,7 +166,7 @@ export const KITS: Record<string, Kit> = {
       c.team.pyronadoOwner = a;
       c.team.pyronadoTarget = first;
       c.team.pyronadoUntil = c.t + 10;
-      if (first) c.log(`Xiangling: el Pyronado rodea a ${first.name}`);
+      if (first) c.log(tx('Xiangling: el Pyronado rodea a {0}', first.name));
     },
   },
 
@@ -231,7 +232,7 @@ export const KITS: Record<string, Kit> = {
       c.hit(a, c.front(), 1, 'Anemo', { kind: 'skill' });
     },
     burst(c, a) {
-      c.log('Jean crea un campo de viento');
+      c.log(tx('Jean crea un campo de viento'));
       c.every(
         a,
         3.5,
@@ -253,7 +254,7 @@ export const KITS: Record<string, Kit> = {
       imbue(c, a, 'Anemo', 10);
     },
     burst(c, a) {
-      c.log('Lynette lanza su sombrero sorpresa');
+      c.log(tx('Lynette lanza su sombrero sorpresa'));
       c.taunt('Sombrero', Infinity, 8);
       c.every(a, 1, 8, () => c.hit(a, c.random(), 1.25, 'Anemo', { kind: 'burst' }));
     },
@@ -332,7 +333,7 @@ export const KITS: Record<string, Kit> = {
   klee: {
     onStart(c, a) {
       if (a.flags.hexerei) {
-        c.log('Klee (Hexerei): ¡Bomba Saltarina!');
+        c.log(tx('Klee (Hexerei): ¡Bomba Saltarina!'));
         c.aoe(a, 1.75, 'Pyro', { kind: 'skill' });
       }
       c.every(a, 2, 999, () => c.hit(a, c.front(), 0.2, 'Pyro', { kind: 'skill' }));
@@ -341,7 +342,7 @@ export const KITS: Record<string, Kit> = {
       if (a.flags.alice || a.hp > a.maxHp * 0.4) return;
       a.flags.alice = true;
       const target = a.lastAttacker?.alive ? a.lastAttacker : c.front();
-      c.log('¡Alice viene al rescate de Klee!');
+      c.log(tx('¡Alice viene al rescate de Klee!'));
       c.hit(a, target, 3, 'Pyro', { kind: 'passive', quarterVsElite: true });
     },
   },
@@ -355,7 +356,7 @@ export const KITS: Record<string, Kit> = {
       if (potion === 'Ataque') a.atk *= 1.2;
       if (potion === 'Defensa') a.def *= 1.1;
       if (potion === 'Vida') a.flags.lifePotion = true;
-      c.log(`Albedo toma una poción de ${potion}`);
+      c.log(tx('Albedo toma una poción de {0}', potion));
     },
     burst(c, a) {
       c.aoe(a, 1.25, 'Geo', { kind: 'burst' });
@@ -394,7 +395,7 @@ export const KITS: Record<string, Kit> = {
           const options = charsOfRarity(3).filter((ch) => ch.region === 'Liyue');
           c.rewards.units.push(options[c.rng.int(options.length)].id);
         }
-        c.log(`Yelan saca ${roll} en los dados`);
+        c.log(tx('Yelan saca {0} en los dados', roll));
       });
     },
   },
@@ -423,7 +424,7 @@ export const KITS: Record<string, Kit> = {
       const pick = ok(front[1]) ? front[1] : c.allies.find((x) => x.zone === 'off' && ok(x));
       if (pick) {
         a.flags.secondSword = pick.element;
-        c.log(`Varka imbuye su segunda espada con ${pick.element}`);
+        c.log(tx('Varka imbuye su segunda espada con {0}', pick.element));
       }
     },
     normalElement(_c, a) {
@@ -445,7 +446,7 @@ export const KITS: Record<string, Kit> = {
       c.hit(a, c.front(), 1.25, 'Anemo', { kind: 'skill' });
     },
     burst(c, a) {
-      c.log('Xiao activa el Azote de Todos los Males');
+      c.log(tx('Xiao activa el Azote de Todos los Males'));
       imbue(c, a, 'Anemo', 15);
       a.buffs.push({
         stat: 'atkSpeed',
@@ -525,11 +526,11 @@ export const KITS: Record<string, Kit> = {
     skillCd: 10,
     burstOnce: true,
     skill(c, a) {
-      c.log('Itto lanza a Ushi');
+      c.log(tx('Itto lanza a Ushi'));
       c.aoe(a, 1.5, 'Geo', { kind: 'skill' });
     },
     burst(c, a) {
-      c.log('Itto: ¡Contemplad a Itto el Malvado!');
+      c.log(tx('Itto: ¡Contemplad a Itto el Malvado!'));
       imbue(c, a, 'Geo', 11);
       a.buffs.push({ stat: 'atkSpeed', value: 0.4, until: c.t + 11 });
       dmgBuff(c, a, 0.5, 11);
@@ -607,7 +608,7 @@ export const KITS: Record<string, Kit> = {
     onStart(c) {
       if (onlyElements(c, ['Hydro', 'Dendro'])) {
         c.team.nilouBloom = true;
-        c.log('Nilou: Cáliz Dorado activo');
+        c.log(tx('Nilou: Cáliz Dorado activo'));
       }
     },
     skill(c, a) {
@@ -643,7 +644,7 @@ export const KITS: Record<string, Kit> = {
       c.every(a, 3, 10, () => c.aoe(a, 0.6, 'Dendro', { kind: 'skill' }));
     },
     burst(c, a) {
-      c.log('Nahida despliega el Santuario de Maya');
+      c.log(tx('Nahida despliega el Santuario de Maya'));
       c.team.emBuff = Math.max(c.team.emBuff, 100);
       c.team.emBuffUntil = c.t + 10;
     },
@@ -741,7 +742,7 @@ export const KITS: Record<string, Kit> = {
       c.every(a, 2, 8, () => c.aoe(a, 0.4, 'Dendro', { kind: 'skill' }));
     },
     burst(c, a) {
-      c.log('Lauma: +100 de Maestría Elemental al equipo');
+      c.log(tx('Lauma: +100 de Maestría Elemental al equipo'));
       c.team.emBuff = Math.max(c.team.emBuff, 100);
       c.team.emBuffUntil = c.t + 10;
     },
@@ -784,7 +785,7 @@ export const KITS: Record<string, Kit> = {
       c.aoe(a, 3, 'Hydro', { kind: 'burst' });
       // Las reacciones lunares hacen 25% más de daño durante 15 s.
       c.team.lunarBonusUntil = c.t + 15;
-      c.log('Columbina: +25% de daño a las reacciones lunares durante 15 s');
+      c.log(tx('Columbina: +25% de daño a las reacciones lunares durante 15 s'));
     },
   },
 
@@ -826,7 +827,7 @@ export const KITS: Record<string, Kit> = {
       c.every(a, 5, 5, () => {
         c.aoe(a, 2.5, 'Hydro', { kind: 'burst' });
         c.team.omenUntil = c.t + 5;
-        c.log('Mona: Presagio, los enemigos reciben +20% de daño');
+        c.log(tx('Mona: Presagio, los enemigos reciben +20% de daño'));
       });
     },
   },
@@ -904,7 +905,7 @@ export const KITS: Record<string, Kit> = {
     skill(c, a) {
       // Differential Analysis: no hace daño, recupera toda la stamina.
       a.stamina = STAMINA_MAX;
-      c.log('Sandrone: stamina recuperada');
+      c.log(tx('Sandrone: stamina recuperada'));
     },
     burst(c, a) {
       // Q.E.D.: 300% Cryo en área, +150% a los enemigos con los que hace Superconductor.
@@ -953,7 +954,7 @@ export const KITS: Record<string, Kit> = {
         // Adeptus elegido: la Petrificación puede ejecutar (no élites ni jefes).
         if (!e.elite && c.team.zhongliExecute && c.rng.next() < c.team.zhongliExecute) c.execute(a, e);
       }
-      c.log('Zhongli petrifica a los enemigos');
+      c.log(tx('Zhongli petrifica a los enemigos'));
     },
   },
 

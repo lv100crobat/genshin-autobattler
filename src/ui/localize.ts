@@ -1,7 +1,8 @@
 // Aplica el idioma elegido a los datos del juego al arrancar (la página se recarga al cambiarlo).
 import { adeptusTierText, BOND_BY_ID } from '../engine/bonds';
 import { CHAR_BY_ID } from '../engine/data';
-import { setEngineLang } from '../engine/lang';
+import { TRIBE_BY_ID, TRIBE_ENEMIES } from '../engine/enemies';
+import { setEngineDict, setEngineLang } from '../engine/lang';
 import { lang } from './i18n';
 import { BLESSING_BY_ID } from '../engine/blessings';
 import { POTION_NAME, SUBJECTS, SUMERU_GRADES, TRAININGS } from '../engine/game';
@@ -10,6 +11,10 @@ import {
   EN_BLESSINGS,
   EN_BONDS,
   EN_CHARS,
+  EN_COMBAT,
+  EN_ENEMIES,
+  EN_ENGINE,
+  EN_TRIBES,
   EN_GUILD_REWARDS,
   EN_LEY,
   EN_LEY_RARITY,
@@ -24,6 +29,9 @@ import {
 export function applyLanguage() {
   if (lang !== 'en') return;
   setEngineLang('en');
+  setEngineDict({ ...EN_COMBAT, ...EN_ENGINE });
+  for (const [id, tx] of Object.entries(EN_ENEMIES)) if (TRIBE_ENEMIES[id]) Object.assign(TRIBE_ENEMIES[id], tx);
+  for (const [id, tx] of Object.entries(EN_TRIBES)) if (TRIBE_BY_ID[id]) Object.assign(TRIBE_BY_ID[id], tx);
   const REGION: Record<string, string> = { Arconte: 'Archon', Errante: 'Voyager', 'Nod Krai': 'Nod-Krai', Viajero: 'Traveler' };
   for (const c of Object.values(CHAR_BY_ID)) c.region = REGION[c.region] ?? c.region;
   for (const [id, tx] of Object.entries(EN_CHARS)) {

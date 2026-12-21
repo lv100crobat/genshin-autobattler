@@ -6,7 +6,7 @@ import type { Element } from '../engine/types';
 import { Card } from './Card';
 import { CanvasFx, type Pt } from './canvasFx';
 import { boltSVG, EL_COLOR, FxStage } from './effects';
-import { tr } from './i18n';
+import { locale, tr, trCombat } from './i18n';
 
 /** ×1 = el combate corre 3 veces más rápido que en tiempo real. */
 const BASE_RATE = 3;
@@ -195,7 +195,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             }
             playReaction(fx, cfx, e.tgt, e.name, e.el, from);
           }
-          fx.num(e.tgt, tr(e.name), reactionColor(e.name, e.el), 'react');
+          fx.num(e.tgt, trCombat(e.name), reactionColor(e.name, e.el), 'react');
           break;
         case 'status':
           if (e.status === 'freeze') {
@@ -404,7 +404,7 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             <div className="boss-bar-head">
               <b>{boss.name}</b>
               <span>
-                {Math.max(0, Math.round(f.hp)).toLocaleString('es')} / {f.maxHp.toLocaleString('es')}
+                {Math.max(0, Math.round(f.hp)).toLocaleString(locale)} / {f.maxHp.toLocaleString(locale)}
               </span>
             </div>
             <Bar value={f.hp} max={f.maxHp} color="#b46bff" />
@@ -443,8 +443,8 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
             <div className="tokens">
               {tokens.map((tk) => (
                 <div key={tk.id} className={`token${tk.taunt ? ' taunt' : ''}`}>
-                  <b style={{ background: EL_COLOR[tk.el] }}>{tk.label[0]}</b>
-                  {tk.label}
+                  <b style={{ background: EL_COLOR[tk.el] }}>{trCombat(tk.label)[0]}</b>
+                  {trCombat(tk.label)}
                 </div>
               ))}
             </div>
