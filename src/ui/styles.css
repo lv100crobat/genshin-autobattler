@@ -322,3 +322,5 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .lang-switch { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
 .lang-switch button { min-width: 96px; }
 .lang-switch button.active { border-color: var(--gold); color: var(--gold); }
+
+.start-menu .based-on { margin: -4px 0 10px; font-family: var(--serif); font-size: 1.1rem; font-style: italic; color: var(--gold); letter-spacing: 0.02em; }

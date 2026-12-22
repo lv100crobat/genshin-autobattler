@@ -218,4 +218,5 @@ export const EN: Record<string, string> = {
   '🔒 Bloqueada': '🔒 Locked',
   '🔓 Bloquear': '🔓 Lock',
   'Miembros:': 'Members:',
+  'Basado en HSR: Guerra de Divisas': 'Based on HSR: Currency Wars',
 };

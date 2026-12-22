@@ -35,6 +35,7 @@ export function StartMenu({
     <Shell>
       <div className="start-menu">
         <h1>{tr("Genshin Autobattler")}</h1>
+        <p className="based-on">{tr("Basado en HSR: Guerra de Divisas")}</p>
         <p className="small">
           {tr(
             "Arma tu equipo, activa lazos y supera los 3 Planos. El combate es automático.",
