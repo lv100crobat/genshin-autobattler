@@ -312,7 +312,7 @@
  {
   "id": "shenhe",
   "name": "Shenhe",
-  "rarity": 4,
+  "rarity": 2,
   "region": "Liyue",
   "element": "Cryo",
   "role": "offfield",
@@ -975,7 +975,7 @@
  {
   "id": "kazuha",
   "name": "Kaedehara Kazuha",
-  "rarity": 1,
+  "rarity": 2,
   "region": "Errante",
   "element": "Anemo",
   "role": "soporte",
