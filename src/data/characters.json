@@ -585,7 +585,7 @@
  {
   "id": "tighnari",
   "name": "Tighnari",
-  "rarity": 2,
+  "rarity": 3,
   "region": "Sumeru",
   "element": "Dendro",
   "role": "dano",
@@ -626,7 +626,7 @@
  {
   "id": "collei",
   "name": "Collei",
-  "rarity": 3,
+  "rarity": 2,
   "region": "Sumeru",
   "element": "Dendro",
   "role": "offfield",
