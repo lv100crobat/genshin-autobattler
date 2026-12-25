@@ -931,7 +931,7 @@ export function App() {
                       <div key={u.uid} className="small">
                         {tr(
                           "Mavuika {0}★ · {1}/3 combates para la siguiente estrella",
-                          u.stars ?? 2,
+                          u.stars ?? 3,
                           u.growth ?? 0,
                         )}
                       </div>

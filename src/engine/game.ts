@@ -379,10 +379,10 @@ function rollRarity(s: GameState, rng: Rng): Rarity {
   return 1;
 }
 
-/** Peso en el sorteo de la tienda. Mavuika 2★ tiene una sola copia, pero sale tan seguido como un 2★ normal. */
+/** Peso en el sorteo de la tienda. Mavuika 3★ tiene una sola copia, pero sale tan seguido como un 3★ normal. */
 function shopWeight(s: GameState, id: string): number {
   const n = s.pool[id] ?? 0;
-  if (id === 'mavuika' && n > 0) return POOL_COPIES[2];
+  if (id === 'mavuika' && n > 0) return POOL_COPIES[3];
   return n;
 }
 
@@ -670,7 +670,7 @@ export function sell(state: GameState, uid: number): Result {
   s.field = s.field.filter((f) => f.uid !== uid);
   s.bench = s.bench.filter((b) => b !== uid);
   delete s.units[uid];
-  // Mavuika 2★: al vender la única copia, vuelve a la tienda (salvo que ya haya llegado a 5★).
+  // Mavuika 3★: al vender la única copia, vuelve a la tienda (salvo que ya haya llegado a 5★).
   if (unit.charId === 'mavuika' && !uniqueOwned(s, 'mavuika')) s.pool.mavuika = 1;
   if (unit.charId === 'mavuika5') s.pool.mavuika = 0;
   return ok(s);
@@ -1376,7 +1376,7 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
   for (const f of s.field) {
     const u = s.units[f.uid];
     if (u.charId !== 'mavuika') continue;
-    u.stars ??= 2;
+    u.stars ??= 3;
     u.growth = (u.growth ?? 0) + 1;
     if (u.growth >= BOND_VALUES.crecimiento.combatsPerStar) {
       u.growth = 0;
@@ -1686,10 +1686,10 @@ function randomOfRarity(s: GameState, rng: Rng, rarity: Rarity): string {
   return rng.pick(withCopies.length ? withCopies : allowed).id;
 }
 
-/** Mavuika 2★ es única: si ya la tienes (en cualquier forma), no se ofrece ni se vuelve a dar. */
+/** Mavuika 3★ es única: si ya la tienes (en cualquier forma), no se ofrece ni se vuelve a dar. */
 export function uniqueOwned(s: GameState, charId: string): boolean {
   if (charId !== 'mavuika') return false;
-  // Al llegar a 5★, Mavuika pasa a ser 5★ para siempre: la 2★ ya no vuelve.
+  // Al llegar a 5★, Mavuika pasa a ser 5★ para siempre: la 3★ ya no vuelve.
   if (s.unlocked?.includes('mavuika5')) return true;
   return Object.values(s.units).some((u) => u.charId === 'mavuika' || u.charId === 'mavuika5');
 }
