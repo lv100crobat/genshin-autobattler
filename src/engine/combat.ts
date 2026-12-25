@@ -17,6 +17,7 @@ import {
 import { BOND_VALUES, bondLevel, computeBonds } from './bonds';
 import { getChar } from './data';
 import { type EnemyDef, TRIBE_ENEMIES } from './enemies';
+import { itemStats } from './items';
 import { KITS, type Kit } from './kits';
 import type { RunMods } from './leylines';
 import { Rng } from './rng';
@@ -56,6 +57,9 @@ export interface CombatAllyInput {
   /** Bonos permanentes de probabilidad y daño crítico (Profesora, Mecánica). */
   permCritRate?: number;
   permCritDmg?: number;
+  /** Objetos equipados (items.ts) y Set de Artefactos (3 avanzados: +10% a todo). */
+  items?: string[];
+  setArtifacts?: boolean;
 }
 
 export interface AllyStats {
@@ -75,6 +79,9 @@ export interface AllyStats {
   em: number;
   evade: number;
   adeptusChosen: boolean;
+  /** Objetos equipados y amplificación de curación recibida. */
+  items: string[];
+  healBonus: number;
 }
 
 export interface TeamMods {
@@ -437,6 +444,11 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
   // La recarga de energía de los Errantes se convierte en menos enfriamiento (no hay energía en este combate).
   const erCdMult = 1 / (1 + (err.energyRecharge ?? 0));
 
+  // Objetos de equipo: Geomagma Cristalizada (+15% ataque y defensa) y Núcleo de Oceanida (+15% vida).
+  const teamItem = (id: string) => allies.filter((x) => x.items?.includes(id)).length;
+  const geomagma = teamItem('geomagma') * 0.15;
+  const oceanidaTeam = teamItem('oceanida') * 0.15;
+
   const stats = allies.map((a, idx) => {
     const c = charFor(a);
     const base = BASE_STATS[a.rarity ?? c.rarity];
@@ -516,21 +528,38 @@ export function buildTeam(allies: CombatAllyInput[], adeptusChoice: string | nul
       emMult += BOND_VALUES.hexerei.bonus[hex];
     }
 
+    // Objetos: estadísticas y bonos de equipo.
+    const its = a.items ?? [];
+    const ist = itemStats(its);
+    atkSpeed += ist.atkSpeed;
+    defBonus += ist.def + geomagma;
+    cdr += ist.cdr;
+    emMult += ist.em;
+    hpBonus += ist.hp + oceanidaTeam;
+    atkBonus += ist.atk + geomagma + (its.includes('phlogiston') ? 0.4 : 0);
+    const set = a.setArtifacts ? 1.1 : 1;
+    const def = base.def * (1 + defBonus) * set;
+    const element = a.element ?? c.element;
+    // Pilar de Piedra: si es Geo, gana ataque igual al 70% de su defensa.
+    const pilar = its.includes('pilar') && element === 'Geo' ? def * 0.7 : 0;
+
     return {
-      maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus)),
-      atk: (c.baseAtk ?? base.atk * role.atk) * tm * (1 + atkBonus),
-      def: base.def * (1 + defBonus),
-      critRate: BASE_CRIT_RATE + (err.critRate ?? 0) + (a.permCritRate ?? 0),
-      critDmg: BASE_CRIT_DMG + (err.critDmg ?? 0) + (a.permCritDmg ?? 0),
+      maxHp: Math.round(base.hp * role.hp * tm * (1 + hpBonus) * set),
+      atk: ((c.baseAtk ?? base.atk * role.atk) * tm * (1 + atkBonus) + pilar) * set,
+      def,
+      critRate: (BASE_CRIT_RATE + (err.critRate ?? 0) + (a.permCritRate ?? 0) + ist.crit) * set,
+      critDmg: (BASE_CRIT_DMG + (err.critDmg ?? 0) + (a.permCritDmg ?? 0) + ist.crit) * set,
       atkSpeed,
-      skillCdMult: (1 - cdr) * erCdMult,
+      skillCdMult: Math.max(0.2, 1 - cdr) * erCdMult,
       skillCdFlat: isChosen ? adeptusVal('skillCd') : 0,
       burstCdMult: erCdMult,
       normalDmg: err.normalDmg ?? 0,
       skillDmg: isChosen ? adeptusVal('skillDmg') : 0,
-      em: ((c.baseEm ?? BASE_EM) + (err.em ?? 0) + emBonus) * (1 + emMult),
-      evade: isChosen ? adeptusVal('evade') : 0,
+      em: ((c.baseEm ?? BASE_EM) + (err.em ?? 0) + emBonus) * (1 + emMult) * set,
+      evade: (isChosen ? adeptusVal('evade') : 0) + (its.includes('tempestad') ? 0.05 : 0),
       adeptusChosen: isChosen,
+      items: its,
+      healBonus: ist.heal,
     };
   });
 
@@ -725,9 +754,13 @@ export function simulateCombat(
   };
   const rewards: CombatRewards = { mora: 0, refreshes: 0, units: [] };
 
+  const hasItem = (a: Ally, id: string) => a.items.includes(id);
+  let lastReaction: string | null = null;
+  let kresnikita = false;
   const baseAtk = (a: Ally) => (a.charId === 'neuvillette' ? a.maxHp * NEUVILLETTE_HP_SCALING : a.atk);
   const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0) + (t < Number(a.flags.emBonusUntil ?? -1) ? Number(a.flags.emBonus ?? 0) : 0);
-  const atkSpeedOf = (a: Ally) => a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0);
+  const atkSpeedOf = (a: Ally) =>
+    a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0) + (hasItem(a, 'aire_caliente') ? 0.03 * Math.floor(t / 10) : 0);
 
   const applyRaw = (
     attacker: Ally,
@@ -822,7 +855,10 @@ export function simulateCombat(
   /** Daño base lunar: el ataque de los dos personajes de la reacción, menos el 50%. */
   const lunarBase = (a: Ally, b: Ally) => (baseAtk(a) + baseAtk(b)) * 0.5;
   const lunarReaction = (r: string, attacker: Ally, partner: Ally, target: Enemy, el: Element, aura: Element): number => {
-    const base = lunarBase(attacker, partner);
+    // Objetos: +30% a la reacción lunar correspondiente.
+    const lunarItem = r === 'electrocharged' ? 'cumulonimbo' : r === 'bloom' ? 'erinias' : 'aguamarina';
+    const base = lunarBase(attacker, partner) * (hasItem(attacker, lunarItem) ? 1.3 : 1);
+    itemOnReaction(attacker, target, r, el, aura);
     const lname = r === 'electrocharged' ? 'Cargado-Lunar' : r === 'bloom' ? 'Florecimiento-Lunar' : 'Cristalización-Lunar';
     if (reactionCounts[r] <= 3 || reactionCounts[r] % 10 === 0) log(`${attacker.name}: ${tx(lname)}`);
     if (r === 'electrocharged') {
@@ -910,7 +946,9 @@ export function simulateCombat(
     // Aceleración activa: un golpe Dendro provoca Propagación y uno Electro, Intensificación.
     if (t < target.quickenUntil && (el === 'Dendro' || el === 'Electro')) {
       const name = el === 'Dendro' ? 'Propagación' : 'Intensificación';
-      const rb = el === 'Electro' && run.cortoCircuito ? 1.25 : 1;
+      const rb =
+        (el === 'Electro' && run.cortoCircuito ? 1.25 : 1) *
+        (1 + (hasItem(attacker, 'presteza') ? 0.3 : 0) + (el === 'Dendro' && hasItem(attacker, 'suelo_mineral') ? 0.2 : 0));
       target.quickenUntil = 0;
       lastReact = { e: target, t };
       reactOnShield(target);
@@ -962,7 +1000,14 @@ export function simulateCombat(
     target.auraLockUntil = t + 1;
     target.auraUntil = t + 3;
     // Corto Circuito / Llamas Ardientes: +25% a las reacciones con Electro / Pyro.
-    const rb = 1 + (run.cortoCircuito && (el === 'Electro' || aura === 'Electro') ? 0.25 : 0) + (run.llamas && (el === 'Pyro' || aura === 'Pyro') ? 0.25 : 0);
+    const dendroReact = el === 'Dendro' || aura === 'Dendro';
+    const rb =
+      1 +
+      (run.cortoCircuito && (el === 'Electro' || aura === 'Electro') ? 0.25 : 0) +
+      (run.llamas && (el === 'Pyro' || aura === 'Pyro') ? 0.25 : 0) +
+      (dendroReact && hasItem(attacker, 'suelo_mineral') ? 0.2 : 0);
+    lastReaction = r;
+    itemOnReaction(attacker, target, r, el, aura);
     const amp = (1 + amplifyingBonus(emOf(attacker))) * rb;
     switch (r) {
       case 'vaporize':
@@ -984,6 +1029,9 @@ export function simulateCombat(
       }
       case 'bloom':
         cores.push({ owner: attacker, at: t, spent: false });
+        // Raíces de Erinias: 50% de crear otro núcleo.
+        if (hasItem(attacker, 'erinias') && (attacker.element === 'Dendro' || attacker.element === 'Hydro') && rng.next() < 0.5)
+          cores.push({ owner: attacker, at: t, spent: false });
         return 1;
       case 'superconduct':
         for (const e of aliveEnemies()) {
@@ -1033,13 +1081,14 @@ export function simulateCombat(
         const burnTargets = [target];
         // Estudios Forenses: 50% de que la Quemadura se extienda a los demás enemigos.
         if (emilieInTeam && rng.next() < 0.5) burnTargets.push(...aliveEnemies().filter((e) => e !== target));
+        const burnDur = hasItem(attacker, 'llamas_irminsul') ? 9 : 6;
         for (const bt of burnTargets) {
-          emit({ type: 'status', tgt: bt.key, status: 'burn', dur: 6 });
+          emit({ type: 'status', tgt: bt.key, status: 'burn', dur: burnDur });
           dots.push({
             owner: attacker,
             target: bt,
             perSecond,
-            until: t + 6,
+            until: t + burnDur,
             timer: 1,
             burning: true,
           });
@@ -1072,10 +1121,21 @@ export function simulateCombat(
     if (a.charId === 'lyney' && el === 'Pyro' && team.lyneyMark?.target.alive) bonus += 0.35 * team.lyneyMark.stacks;
     if ((el === 'Hydro' || el === 'Cryo') && t < target.resShredUntil) bonus += target.resShred;
     if (el === 'Cryo' && shenheInTeam) bonus += 0.25;
+    // Objetos que suben el daño del golpe.
+    if (hasItem(a, 'llamas_irminsul') && target.aura === 'Pyro' && t < target.auraUntil) bonus += 0.2;
+    if (hasItem(a, 'shivada') && (a.element === 'Cryo' || a.element === 'Hydro') && t < target.frozenUntil) bonus += 0.2;
     // Modo Nightsoul y lazo Natlan.
     let atkMult = 1;
     let critRate = a.critRate;
     let critDmg = a.critDmg;
+    if (t < Number(a.flags.granizoUntil ?? -1)) atkMult *= 1.2;
+    if (hasItem(a, 'aire_caliente')) atkMult *= 1 + 0.03 * Math.floor(t / 10);
+    if (kresnikita) atkMult *= 1.15;
+    if (hasItem(a, 'tsarina')) {
+      const steps = Math.floor((1 - a.hp / a.maxHp) / 0.2 + 1e-9);
+      critRate += 0.05 * steps;
+      critDmg += 0.05 * steps;
+    }
     if (nightsoul(a)) {
       if (a.charId === 'bennett') atkMult = 1.2;
       if (a.charId === 'kachina') el = 'Geo';
@@ -1096,6 +1156,9 @@ export function simulateCombat(
     if (crit) {
       dmg *= 1 + critDmg;
       if (run.ruptura && rng.next() < 0.2) target.ruptureUntil = t + 6;
+      // Tormenta de Hielo: ralentiza al enemigo. Granizo Eléctrico: +20% de ataque.
+      if (hasItem(a, 'tormenta_hielo')) (target.st ??= {}).slowUntil = t + 3;
+      if (hasItem(a, 'granizo')) a.flags.granizoUntil = t + 5;
     }
     // Fragmentación: un golpe Geo rompe a un enemigo congelado.
     if (el === 'Geo' && t < target.frozenUntil) {
@@ -1143,8 +1206,14 @@ export function simulateCombat(
         }
       }
     }
-    if (el && opts.apply !== false) dmg *= applyElement(a, target, el);
+    lastReaction = null;
+    const preReact = dmg;
+    const reactMult = el && opts.apply !== false ? applyElement(a, target, el) : 1;
+    dmg *= reactMult;
     applyRaw(a, target, dmg, { el, crit, kind: opts.kind });
+    // Botella Termal: el daño extra de Vaporizar se extiende como daño Hydro.
+    if (lastReaction === 'vaporize' && reactMult > 1 && hasItem(a, 'botella_termal'))
+      for (const e of aliveEnemies()) if (e !== target) applyRaw(a, e, preReact * (reactMult - 1), { el: 'Hydro', kind: 'reaction' });
     if (a.charId === 'lyney' && (opts.kind === 'charged' || opts.kind === 'skill')) markLyney(target);
     // Lohen (Errante): ejecuta a enemigos normales con poca vida.
     if (mods.execute && target.alive && !target.elite && target.hp < target.maxHp * mods.execute) executeEnemy(a, target, 'Lohen: ejecución');
@@ -1160,9 +1229,66 @@ export function simulateCombat(
     });
   };
 
+  // ---------- Habilidades de los objetos ----------
+  const emBuff = (a: Ally, amount: number, secs: number) => {
+    a.flags.emBonus = Math.max(t < Number(a.flags.emBonusUntil ?? -1) ? Number(a.flags.emBonus ?? 0) : 0, amount);
+    a.flags.emBonusUntil = t + secs;
+  };
+  const itemOnReaction = (a: Ally, target: Enemy, r: string, el: Element, aura: Element) => {
+    if (!a.items.length) return;
+    if (r === 'swirl' && hasItem(a, 'remolino') && t >= Number(a.flags.remolinoNext ?? 0)) {
+      a.flags.remolinoNext = t + 1;
+      for (const x of allies) heal(x, x.maxHp * 0.05);
+    }
+    if (r === 'crystallize' && hasItem(a, 'aguamarina') && !a.flags.aguamarinaUsed) {
+      a.flags.aguamarinaUsed = true;
+      for (const x of allies) {
+        const extra = Math.round(x.maxHp * 0.15);
+        x.maxHp += extra;
+        x.hp += extra;
+      }
+    }
+    if (r === 'electrocharged' && hasItem(a, 'cumulonimbo') && rng.next() < 0.1) stun(target, target.elite ? 1 : 2);
+    if (r === 'overload' && hasItem(a, 'bombas_klee') && (a.element === 'Electro' || a.element === 'Pyro'))
+      for (const e of aliveEnemies()) e.defDownUntil = Math.max(e.defDownUntil, t + 5);
+    if ((el === 'Dendro' || aura === 'Dendro') && hasItem(a, 'akasha')) emBuff(a, 200, 5);
+    if (r === 'melt' && hasItem(a, 'kresnikita') && !kresnikita) {
+      kresnikita = true;
+      log(tx('Kresnikita: el ataque del equipo sube 15%'));
+    }
+  };
+  const itemOnDamaged = (target: Ally, attacker: Enemy, dmg: number) => {
+    if (!target.items.length) return;
+    // Aura Rocosa: devuelve el 3% del daño recibido.
+    if (hasItem(target, 'aura_rocosa') && dmg > 0) applyRaw(target, attacker, dmg * 0.03, { el: null, kind: 'passive', trueDmg: true });
+    // Pararrayos: +1% de defensa por golpe (máx. 20%).
+    if (hasItem(target, 'pararrayos')) target.flags.pararrayosDef = Math.min(0.2, Number(target.flags.pararrayosDef ?? 0) + 0.01);
+    // Mandrágoras de Embla: 3 cargas; devuelven 200% de su Maestría Elemental (enfriamiento: 5 s).
+    if (hasItem(target, 'mandragoras') && Number(target.flags.mandragoras ?? 3) > 0 && t >= Number(target.flags.mandragorasNext ?? 0)) {
+      target.flags.mandragoras = Number(target.flags.mandragoras ?? 3) - 1;
+      target.flags.mandragorasNext = t + 5;
+      applyRaw(target, attacker, emOf(target) * 2, { el: 'Dendro', kind: 'passive' });
+    }
+    // Prisma: al bajar al 50% de vida, escudo del 30% de su vida máxima (una vez).
+    if (hasItem(target, 'prisma') && !target.flags.prismaUsed && target.hp > 0 && target.hp < target.maxHp / 2) {
+      target.flags.prismaUsed = true;
+      target.shield = Math.max(target.shield, target.maxHp * 0.3);
+    }
+  };
+  const itemOnSkill = (a: Ally) => {
+    if (!a.items.length) return;
+    if (hasItem(a, 'cultivo') && (a.element === 'Anemo' || a.element === 'Dendro')) emBuff(a, 100, 5);
+    // Conductor de Cerezo: cada 3 habilidades, la definitiva sin esperar su enfriamiento.
+    if (hasItem(a, 'conductor') && a.kit.burst) {
+      a.flags.conductor = Number(a.flags.conductor ?? 0) + 1;
+      if (Number(a.flags.conductor) % 3 === 0 && a.burstTimer !== Infinity) a.burstTimer = 0;
+    }
+  };
+
   const heal = (target: Ally, amount: number) => {
     // Cualquier curación quita la marca de los Acechadores.
     if (Number(target.flags.markUntil ?? 0) > t) target.flags.markUntil = 0;
+    amount *= 1 + target.healBonus;
     const real = Math.min(amount, target.maxHp - target.hp);
     if (real >= 1) emit({ type: 'heal', tgt: target.key, amount: Math.round(real) });
     target.hp = Math.min(target.maxHp, target.hp + amount);
@@ -1283,9 +1409,11 @@ export function simulateCombat(
       emit({ type: 'react', src: target.key, tgt: attacker.key, name: 'Evasión', el: 'Anemo' });
       return;
     }
-    const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1);
+    const def = target.def * (target.charId === 'kachina' && nightsoul(target) ? 1.1 : 1) * (1 + Number(target.flags.pararrayosDef ?? 0));
     // Cría de Geovishap: muy débil contra escudos.
     if (attacker.def.ability === 'cria' && target.shield > 0) raw *= 0.5;
+    // Promesa de la Tsarina: recibe 15% menos daño.
+    if (hasItem(target, 'tsarina')) raw *= 0.85;
     let dmg = raw * (100 / (100 + def));
     target.lastAttacker = attacker;
     if (target.shield > 0) {
@@ -1301,6 +1429,7 @@ export function simulateCombat(
       amount: Math.round(dmg),
     });
     target.kit.onDamaged?.(ctx, target);
+    itemOnDamaged(target, attacker, dmg);
     if (mods.boreas && !boreasUsed && target.charId === 'varka' && target.hp > 0 && target.hp < target.maxHp / 2) {
       // Andrius se queda hasta el final del combate: ralentiza y ataca cada 3 s.
       boreasUsed = true;
@@ -1762,7 +1891,7 @@ export function simulateCombat(
           const el = (st.els as Element[])[Number(st.idx)];
           st.active = true;
           st.deadline = t + 15;
-          giveShield(e, { el, hp: 5, absorb: true, dr: 0, charges: 5, maxCharges: 5, chargeOn: 'hit', stun: 5, bonus: 0 });
+          giveShield(e, { el, hp: 15, absorb: true, dr: 0, charges: 15, maxCharges: 15, chargeOn: 'hit', stun: 5, bonus: 0 });
         } else if (st.active && t >= Number(st.deadline)) {
           // No rompieron el escudo a tiempo: golpe en área y reinicia el ciclo.
           const el = e.eshield?.el ?? e.atkEl;
@@ -1917,6 +2046,7 @@ export function simulateCombat(
           kit.skill(ctx, a);
           a.skillCharges--;
           a.flags.nextSkillUse = t + 1;
+          itemOnSkill(a);
         }
       }
       if (a.active && kit.burst && (kit.burstCd || kit.burstOnce)) {
@@ -1940,6 +2070,12 @@ export function simulateCombat(
         for (const fn of team.firstAttackHooks) fn();
       }
       a.normalCount++;
+      // Corrientes Eléctricas: 5% de reiniciar la habilidad (enfriamiento: 30 s).
+      if (hasItem(a, 'corrientes') && a.active && kit.skill && t >= Number(a.flags.corrientesNext ?? 0) && rng.next() < 0.05) {
+        a.flags.corrientesNext = t + 30;
+        a.skillCharges = Math.max(a.skillCharges, 1);
+        a.flags.nextSkillUse = 0;
+      }
       if (a.active && kit.charged === 'stamina') {
         const free = t < Number(a.flags.freeChargedUntil ?? -1);
         if (free || a.stamina >= CHARGED_COST) {
@@ -2020,7 +2156,7 @@ export function simulateCombat(
       if (!e.alive) continue;
       enemyTick(e);
       if (!e.alive || t < e.frozenUntil || t < e.petrifiedUntil || t < (e.stunUntil ?? 0) || e.st?.channel || e.st?.immune) continue;
-      e.attackTimer -= DT * slow;
+      e.attackTimer -= DT * slow * (t < Number(e.st?.slowUntil ?? 0) ? 0.9 : 1);
       if (e.attackTimer > 0) continue;
       e.attackTimer = e.def.interval;
       const taunt = taunts.find((tn) => !tn.ended);
@@ -2037,7 +2173,9 @@ export function simulateCombat(
       }
       const front = onField();
       if (!front.length) continue;
-      const targets = e.def.aoe ? front : [front[0]];
+      // Pararrayos: atrae los ataques de todos los enemigos.
+      const rod = front.find((x) => hasItem(x, 'pararrayos'));
+      const targets = e.def.aoe ? front : [rod ?? front[0]];
       const boost = t < Number(e.st?.boostUntil ?? 0) ? 1.2 : 1;
       for (const a of targets) {
         damageAlly(a, e.def.atk * boost, e);

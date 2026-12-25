@@ -516,6 +516,18 @@ export const LEY_LINES: LeyDef[] = [
     planes: [1],
     desc: 'Las Líneas Ley ofrecidas se pueden refrescar hasta 3 veces y siempre son una común, una rara y una legendaria. Al obtenerla, eliges otra Línea Ley.',
   },
+  // Objetos (nuevo7)
+  { id: 'tratado', name: 'Tratado de Armas', rarity: 'comun', desc: 'Obtén 2 objetos básicos al azar.' },
+  { id: 'camara', name: 'Cámara de los Secretos', rarity: 'comun', planes: [1], desc: 'Obtén a Jahoda. Si Jahoda participa en 12 combates, obtén a Nefer.' },
+  {
+    id: 'dori',
+    name: 'Contrato con Dori',
+    rarity: 'comun',
+    planes: [1, 2],
+    desc: 'Pierde 30 de vida. Al inicio del Plano 3, obtén todos los objetos básicos.',
+  },
+  { id: 'set', name: 'Set de Artefactos', rarity: 'comun', desc: 'Si un personaje lleva 3 objetos avanzados, todas sus estadísticas suben 10%.' },
+  { id: 'carrera', name: 'Carrera Armamentista', rarity: 'raro', planes: [1, 2], desc: 'Obtén un objeto básico al azar. Cada 4 nodos, obtén otro.' },
 ];
 
 export const LEY_BY_ID: Record<string, LeyDef> = Object.fromEntries(LEY_LINES.map((l) => [l.id, l]));

@@ -381,7 +381,6 @@ export function CombatView({ result, label, onDone }: { result: CombatResult; la
               ×{s}
             </button>
           ))}
-          {!done && <button onClick={() => (skipRef.current = true)}>{tr('Saltar')}</button>}
         </div>
       </div>
       <div className="completion">

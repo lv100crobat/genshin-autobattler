@@ -219,4 +219,14 @@ export const EN: Record<string, string> = {
   '🔓 Bloquear': '🔓 Lock',
   'Miembros:': 'Members:',
   'Basado en HSR: Guerra de Divisas': 'Based on HSR: Currency Wars',
+  'Objetos ({0}/{1})': 'Items ({0}/{1})',
+  'Objetos: arrástralos a un personaje (o selecciónalo y elige el objeto). Toca dos objetos básicos para combinarlos.':
+    'Items: drag them onto a character (or select it and choose the item). Tap two basic items to combine them.',
+  'Combinar en {0}': 'Combine into {0}',
+  'Receta: {0} + {1}': 'Recipe: {0} + {1}',
+  'Cada personaje lleva hasta 3 objetos. Dos objetos básicos se combinan en uno avanzado, en el inventario o equipando un básico a quien ya lleva otro. El Martillo de Herrero los quita.':
+    "Each character holds up to 3 items. Two basic items combine into an advanced one, in the inventory or by equipping a basic item on someone who already holds one. The Blacksmith's Hammer removes them.",
+  'Objetos básicos': 'Basic items',
+  'Objetos avanzados': 'Advanced items',
+  Objetos: 'Items',
 };

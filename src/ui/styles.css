@@ -324,3 +324,16 @@ footer { margin-top: 24px; font-size: 0.72rem; color: var(--muted); text-align: 
 .lang-switch button.active { border-color: var(--gold); color: var(--gold); }
 
 .start-menu .based-on { margin: -4px 0 10px; font-family: var(--serif); font-size: 1.1rem; font-style: italic; color: var(--gold); letter-spacing: 0.02em; }
+
+/* Pociones (ilustradas) y objetos */
+.potion-icon { display: inline-flex; padding: 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: grab; }
+.potion-icon:hover { border-color: var(--gold); box-shadow: 0 0 12px #a9b8ff44; }
+button.icon-btn { padding: 2px 6px; min-height: 40px; }
+.item-chip { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 8px; font-size: 0.78rem; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: default; }
+button.item-chip { cursor: grab; min-height: 32px; }
+.item-chip.basic { border-color: #6f7bc0; }
+.item-chip.adv { border-color: var(--legend); color: var(--legend); box-shadow: 0 0 10px #ffd98a22; }
+.item-chip.selected { outline: 2px solid var(--gold); background: #2a3168; }
+.item-chip.small { padding: 1px 4px; font-size: 0.62rem; border-radius: 4px; }
+.item-dots { display: flex; gap: 2px; margin-top: 2px; flex-wrap: wrap; }
+.items-row { align-items: center; flex-wrap: wrap; gap: 6px; }

@@ -32,7 +32,10 @@ import { Card } from "./Card";
 import { CombatView } from "./CombatView";
 import { DetailModal, KitInfo, Shell, StatsTable } from "./common";
 import { Encyclopedia, StartMenu } from "./Menu";
+import { ItemChip, itemTooltip } from "./ItemChip";
 import { MedalIcon } from "./Medal";
+import { PotionIcon } from "./PotionIcon";
+import { combineItems, isBasicItem, ITEM_BY_ID } from "../engine/items";
 import { recordProgress } from "./progress";
 import { tr } from "./i18n";
 import { playScreenTransition } from "./transition";
@@ -71,6 +74,10 @@ export function App() {
   const [detail, setDetail] = useState<string | null>(null);
   // Unidad que se está arrastrando (para mostrar la casilla de venta).
   const [dragUid, setDragUid] = useState<number | null>(null);
+  // Objetos del inventario elegidos para combinar (índices).
+  const [pickItems, setPickItems] = useState<number[]>([]);
+  const itemCount = state?.items?.length ?? 0;
+  useEffect(() => setPickItems([]), [itemCount]);
   const [overSell, setOverSell] = useState(false);
   const [screen, setScreen] = useState<"menu" | "game" | "enciclopedia">(
     "menu",
@@ -285,8 +292,18 @@ export function App() {
         </div>
       )}
       {state.potionUsed?.[uid] && (
-        <div className="medal-badge">
-          🧪 {G.POTION_NAME[state.potionUsed[uid]].split(" (")[0]}
+        <div
+          className="medal-badge"
+          title={G.POTION_NAME[state.potionUsed[uid]]}
+        >
+          <PotionIcon id={state.potionUsed[uid]} size={16} />
+        </div>
+      )}
+      {(state.unitItems?.[uid]?.length ?? 0) > 0 && (
+        <div className="item-dots">
+          {state.unitItems[uid].map((it, k) => (
+            <ItemChip key={k} id={it} small />
+          ))}
         </div>
       )}
     </>
@@ -296,6 +313,7 @@ export function App() {
     onDragOver: (e: React.DragEvent) => {
       if (
         e.dataTransfer.types.includes("text/potion") ||
+        e.dataTransfer.types.includes("text/item") ||
         e.dataTransfer.types.includes("text/commission") ||
         e.dataTransfer.types.includes("text/unit")
       )
@@ -312,6 +330,11 @@ export function App() {
       const com = e.dataTransfer.getData("text/commission");
       if (com !== "") {
         act(G.useCommission(state, Number(com), uid));
+        return;
+      }
+      const item = e.dataTransfer.getData("text/item");
+      if (item !== "") {
+        act(G.equipItem(state, uid, Number(item)));
         return;
       }
       const idx = Number(e.dataTransfer.getData("text/potion"));
@@ -747,8 +770,36 @@ export function App() {
                         act(G.usePotion(state, state.potions.indexOf(p), sel))
                       }
                       title={G.POTION_NAME[p]}
+                      aria-label={G.POTION_NAME[p]}
+                      className="icon-btn"
                     >
-                      🧪 {G.POTION_NAME[p].split(" (")[0]}
+                      <PotionIcon id={p} size={30} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {((state.unitItems?.[sel]?.length ?? 0) > 0 ||
+                state.items.length > 0) && (
+                <div className="row equip items-row">
+                  <span className="small">
+                    {tr(
+                      "Objetos ({0}/{1})",
+                      state.unitItems?.[sel]?.length ?? 0,
+                      3,
+                    )}
+                  </span>
+                  {(state.unitItems?.[sel] ?? []).map((it, k) => (
+                    <ItemChip key={k} id={it} />
+                  ))}
+                  {[...new Set(state.items)].map((it) => (
+                    <button
+                      key={it}
+                      title={itemTooltip(it)}
+                      onClick={() =>
+                        act(G.equipItem(state, sel, state.items.indexOf(it)))
+                      }
+                    >
+                      {tr("Equipar {0}", ITEM_BY_ID[it].name)}
                     </button>
                   ))}
                 </div>
@@ -760,6 +811,17 @@ export function App() {
                   </button>
                 </div>
               )}
+              {!state.equipment[sel] &&
+                (state.unitItems?.[sel]?.length ?? 0) > 0 && (
+                  <div className="row equip">
+                    <button
+                      disabled={state.hammers <= 0}
+                      onClick={() => act(G.useHammer(state, sel))}
+                    >
+                      🔨 {tr("Quitar con Martillo ({0})", state.hammers)}
+                    </button>
+                  </div>
+                )}
               <div className="row equip">
                 {state.equipment[sel] ? (
                   <>
@@ -1123,6 +1185,7 @@ export function App() {
             state.hammers > 0 ||
             state.diplomas > 0 ||
             state.commissions.length > 0 ||
+            state.items.length > 0 ||
             state.potions.length > 0) && (
             <section className="panel">
               <h2>{tr("Inventario")}</h2>
@@ -1185,21 +1248,73 @@ export function App() {
                     {state.potions.map((p, k) => (
                       <span
                         key={k}
-                        className={`potion ${p}`}
+                        className="potion-icon"
                         draggable
                         onDragStart={(e) =>
                           e.dataTransfer.setData("text/potion", String(k))
                         }
                         title={G.POTION_NAME[p]}
+                        aria-label={G.POTION_NAME[p]}
                       >
-                        🧪{" "}
-                        {G.POTION_NAME[p]
-                          .split(" (")[0]
-                          .replace("Poción ", "")
-                          .replace("de ", "")}
+                        <PotionIcon id={p} size={44} />
                       </span>
                     ))}
                   </div>
+                </>
+              )}
+              {state.items.length > 0 && (
+                <>
+                  <div className="small">
+                    {tr(
+                      "Objetos: arrástralos a un personaje (o selecciónalo y elige el objeto). Toca dos objetos básicos para combinarlos.",
+                    )}
+                  </div>
+                  <div className="potions">
+                    {state.items.map((it, k) => (
+                      <ItemChip
+                        key={k}
+                        id={it}
+                        selected={pickItems.includes(k)}
+                        onClick={() =>
+                          setPickItems((p) =>
+                            p.includes(k)
+                              ? p.filter((x) => x !== k)
+                              : [...p, k].slice(-2),
+                          )
+                        }
+                        onDragStart={(e) =>
+                          e.dataTransfer.setData("text/item", String(k))
+                        }
+                      />
+                    ))}
+                  </div>
+                  {pickItems.length === 2 &&
+                    pickItems.every((k) =>
+                      isBasicItem(state.items[k] ?? ""),
+                    ) && (
+                      <button
+                        onClick={() => {
+                          act(
+                            G.combineInventoryItems(
+                              state,
+                              pickItems[0],
+                              pickItems[1],
+                            ),
+                          );
+                          setPickItems([]);
+                        }}
+                      >
+                        {tr(
+                          "Combinar en {0}",
+                          ITEM_BY_ID[
+                            combineItems(
+                              state.items[pickItems[0]],
+                              state.items[pickItems[1]],
+                            )!
+                          ].name,
+                        )}
+                      </button>
+                    )}
                 </>
               )}
             </section>

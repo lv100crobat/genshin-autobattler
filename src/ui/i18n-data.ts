@@ -741,6 +741,11 @@ export const EN_LEY: Record<string, { name: string; desc: string }> = {
     name: 'Irminsul',
     desc: 'The offered Ley Lines can be refreshed up to 3 times and are always one Common, one Rare and one Legendary. When you obtain it, you choose another Ley Line.',
   },
+  tratado: { name: 'Treatise on Weapons', desc: 'Obtain 2 random basic items.' },
+  camara: { name: 'Chamber of Secrets', desc: 'Obtain Jahoda. If Jahoda takes part in 12 fights, obtain Nefer.' },
+  dori: { name: 'Contract with Dori', desc: 'Lose 30 HP. At the start of Plane 3, obtain every basic item.' },
+  set: { name: 'Artifact Set', desc: 'If a character holds 3 advanced items, all their stats rise by 10%.' },
+  carrera: { name: 'Arms Race', desc: 'Obtain a random basic item. Every 4 nodes, obtain another one.' },
 };
 export const EN_BLESSINGS: Record<string, { name: string; desc: string }> = {
   asamblea: {
@@ -913,7 +918,7 @@ export const EN_ENEMIES: Record<string, { name: string; desc: string }> = {
   },
   t_bautista: {
     name: 'Iniquitous Baptist',
-    desc: 'Represents 3 random elements. After 3 s it takes on the first, attacks with it and creates a shield that absorbs 5 hits; when it breaks, it is stunned for 5 s and moves on to the next. With all 3 shields broken it is stunned for 10 s and takes +30% DMG. If a shield lasts 15 s, it performs an AoE strike (250%) and restarts the cycle.',
+    desc: 'Represents 3 random elements. After 3 s it takes on the first, attacks with it and creates a shield that absorbs 15 hits; when it breaks, it is stunned for 5 s and moves on to the next. With all 3 shields broken it is stunned for 10 s and takes +30% DMG. If a shield lasts 15 s, it performs an AoE strike (250%) and restarts the cycle.',
   },
   t_cria: {
     name: 'Geovishap Hatchling',
@@ -1240,6 +1245,21 @@ export const EN_ENGINE: Record<string, string> = {
   'Mona: Presagio, los enemigos reciben +20% de daño': 'Mona: Omen, enemies take +20% DMG',
   'Sandrone: stamina recuperada': 'Sandrone: Stamina restored',
   'Zhongli petrifica a los enemigos': 'Zhongli Petrifies the enemies',
+  'Objeto: {0}': 'Item: {0}',
+  'Recompensa de Élite: {0}': 'Elite reward: {0}',
+  'Martillo de Herrero: {0} devuelve su equipamiento al inventario.': "Blacksmith's Hammer: {0} returns their equipment to the inventory.",
+  '{0} combina sus objetos en {1}.': '{0} combines their items into {1}.',
+  '{0} ya lleva {1} objetos. Usa un Martillo de Herrero para quitarlos.': "{0} already holds {1} items. Use a Blacksmith's Hammer to remove them.",
+  '{0} equipa {1}.': '{0} equips {1}.',
+  'Solo se pueden combinar dos objetos básicos.': 'Only two basic items can be combined.',
+  'Combinas {0} y {1} en {2}.': 'You combine {0} and {1} into {2}.',
+  'Carrera Armamentista: {0}': 'Arms Race: {0}',
+  'Contrato con Dori: recibes todos los objetos básicos.': 'Contract with Dori: you receive every basic item.',
+  'Recibes {0} y {1}.': 'You receive {0} and {1}.',
+  'Recibes {0}.': 'You receive {0}.',
+  'Cámara de los Secretos: {0}': 'Chamber of Secrets: {0}',
+  'Cámara de los Secretos: Jahoda {0}/12 combates': 'Chamber of Secrets: Jahoda {0}/12 fights',
+  'Kresnikita: el ataque del equipo sube 15%': "Kresnikite: the party's ATK rises by 15%",
 };
 /** Nombres que aparecen flotando en el combate y fichas de invocaciones. */
 export const EN_COMBAT: Record<string, string> = {
@@ -1307,4 +1327,148 @@ export const EN_COMBAT: Record<string, string> = {
   'Turbo Twirly': 'Turbo Twirly',
   'Usher, Chevalmarin y Crabaletta': 'Usher, Chevalmarin and Crabaletta',
   'Gran Espíritu del Viento': 'Great Wind Spirit',
+};
+
+// ---------- Objetos (nuevo7) ----------
+export const EN_ITEMS: Record<string, { name: string; ability?: string; desc?: string }> = {
+  viento: {
+    name: 'Winds of Freedom',
+    desc: '+5% ATK SPD.',
+  },
+  geolito: {
+    name: 'Geolith',
+    desc: '+5% DEF.',
+  },
+  cerezo: {
+    name: 'Sakura Petals',
+    desc: '+5% Elemental Skill CD reduction.',
+  },
+  dendro: {
+    name: 'Dendrogranum',
+    desc: '+5% Elemental Mastery.',
+  },
+  lucine: {
+    name: 'Drops of Lucine',
+    desc: '+5% Max HP.',
+  },
+  sacrofuego: {
+    name: 'Sacred Flame',
+    desc: '+5% ATK.',
+  },
+  hielo: {
+    name: 'Supreme Ice',
+    desc: '+5% CRIT Rate and CRIT DMG.',
+  },
+  tempestad: {
+    name: 'Tempest',
+    ability: '5% chance to dodge attacks.',
+  },
+  aura_rocosa: {
+    name: 'Rocky Aura',
+    ability: 'Returns 3% of the DMG taken to the attacker.',
+  },
+  corrientes: {
+    name: 'Electric Currents',
+    ability: 'Normal Attacks have a 5% chance to reset the Elemental Skill (30 s cooldown).',
+  },
+  cultivo: {
+    name: 'Wind-Grown Crops',
+    ability: 'If Anemo or Dendro, using the Elemental Skill grants +100 Elemental Mastery for 5 s.',
+  },
+  remolino: {
+    name: 'Whirlwind',
+    ability: 'Triggering Swirl heals the party for 5% of their Max HP.',
+  },
+  aire_caliente: {
+    name: 'Hot Air',
+    ability: 'Every 10 s of combat grants +3% ATK SPD and ATK (stacks).',
+  },
+  tormenta_hielo: {
+    name: 'Ice Storm',
+    ability: 'CRIT hits slow the enemy by 10% for 3 s.',
+  },
+  pilar: {
+    name: 'Stone Pillar',
+    ability: 'If Geo, gains ATK equal to 70% of their DEF.',
+  },
+  pararrayos: {
+    name: 'Lightning Rod',
+    ability: "Draws every enemy's attacks. Each hit taken grants +1% DEF (max 20%).",
+  },
+  suelo_mineral: {
+    name: 'Mineral Soil',
+    ability: 'Their Dendro reactions deal 20% more DMG.',
+  },
+  aguamarina: {
+    name: 'Aquamarine',
+    ability: "Triggering Crystallize raises the party's Max HP by 15% (once per fight). Their Lunar-Crystallize deals 30% more DMG.",
+  },
+  geomagma: {
+    name: 'Crystallized Geomagma',
+    ability: 'Grants +15% DEF and ATK to the whole party.',
+  },
+  prisma: {
+    name: 'Prism',
+    ability: 'At 50% HP, gains a shield equal to 30% of Max HP (once per fight).',
+  },
+  conductor: {
+    name: 'Sakura Conductor',
+    ability: "Every 3 Elemental Skill uses, unleashes the Elemental Burst even if it's on cooldown.",
+  },
+  presteza: {
+    name: 'Swiftness',
+    ability: 'Their Aggravate and Spread (Quicken) deal 30% more DMG.',
+  },
+  cumulonimbo: {
+    name: 'Cumulonimbus',
+    ability: 'Their Electro-Charged has a 10% chance to stun the enemy for 2 s (half on elites and bosses). Their Lunar-Charged deals 30% more DMG.',
+  },
+  bombas_klee: {
+    name: "Klee's Bombs",
+    ability: 'If Electro or Pyro, their Overloaded lowers enemy DEF by 20% for 5 s.',
+  },
+  granizo: {
+    name: 'Electric Hail',
+    ability: 'CRIT hits grant +20% ATK for 5 s.',
+  },
+  akasha: {
+    name: 'Akasha Terminal',
+    ability: 'Triggering a Dendro reaction grants +200 Elemental Mastery for 5 s.',
+  },
+  erinias: {
+    name: 'Roots of Erinyes',
+    ability: 'If Dendro or Hydro, their Bloom has a 50% chance to create another core. Their Lunar-Bloom deals 30% more DMG.',
+  },
+  llamas_irminsul: {
+    name: 'Flames of Irminsul',
+    ability: 'Enemies affected by Pyro take 20% more DMG from them. Their Burning lasts 50% longer.',
+  },
+  mandragoras: {
+    name: "Embla's Mandrakes",
+    ability: 'Starts with 3 mandrakes. When hit, consumes one to deal DMG equal to 200% of their Elemental Mastery to the attacker (5 s cooldown).',
+  },
+  oceanida: {
+    name: 'Oceanid Core',
+    ability: "+15% Healing Bonus. The whole party's Max HP rises by 15%.",
+  },
+  botella_termal: {
+    name: 'Springvale Thermal Flask',
+    ability: 'If they trigger Vaporize, the extra DMG spreads to other enemies as Hydro DMG.',
+  },
+  shivada: {
+    name: 'Shivada Jade',
+    ability: 'If Cryo or Hydro, deals 20% more DMG to Frozen enemies.',
+  },
+  phlogiston: {
+    name: 'Phlogiston',
+    ability: 'Their ATK rises by an additional 40%.',
+  },
+  kresnikita: {
+    name: 'Kresnikite',
+    ability: "If they trigger Melt, the whole party's ATK rises by 15% (once per fight).",
+  },
+  tsarina: {
+    name: "The Tsaritsa's Promise",
+    ability: 'Takes 15% less DMG. For every 20% HP missing, +5% CRIT Rate and CRIT DMG.',
+  },
 };

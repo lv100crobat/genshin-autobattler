@@ -1,4 +1,5 @@
 import { tx } from './lang';
+import { BASIC_ITEMS, combineItems, isAdvancedItem, isBasicItem, ITEM_BY_ID, MAX_ITEMS_PER_UNIT } from './items';
 import {
   BENCH_SIZE,
   BOSS_LOSS_PENALTY,
@@ -246,6 +247,8 @@ export function normalize(s: GameState): GameState {
   };
   s.mecanica ??= 'calculos';
   s.potions ??= [];
+  s.items ??= [];
+  s.unitItems ??= {};
   s.potionUsed ??= {};
   s.arlecchinoGiven ??= false;
   return s;
@@ -346,6 +349,8 @@ export function newGame(seed: number = Date.now() % 2147483647): GameState {
     },
     mecanica: 'calculos',
     potions: [],
+    items: [],
+    unitItems: {},
     potionUsed: {},
     arlecchinoGiven: false,
   };
@@ -610,6 +615,13 @@ function mergeAll(s: GameState): string[] {
           else s.medals.push(m);
           delete s.equipment[u];
         }
+        // Sus objetos pasan a la unidad mejorada si caben; si no, vuelven al inventario.
+        for (const it of s.unitItems[u] ?? []) {
+          const kept = (s.unitItems[keep] ??= []);
+          if (kept.length < MAX_ITEMS_PER_UNIT) kept.push(it);
+          else s.items.push(it);
+        }
+        delete s.unitItems[u];
         s.field = s.field.filter((f) => f.uid !== u);
         s.bench = s.bench.filter((b) => b !== u);
         delete s.units[u];
@@ -667,6 +679,7 @@ export function sell(state: GameState, uid: number): Result {
     s.log.push(tx('{0} vuelve al inventario.', MEDAL_NAME[s.equipment[uid]]));
     delete s.equipment[uid];
   }
+  returnItems(s, uid);
   s.field = s.field.filter((f) => f.uid !== uid);
   s.bench = s.bench.filter((b) => b !== uid);
   delete s.units[uid];
@@ -893,6 +906,10 @@ function fieldInputs(s: GameState): CombatAllyInput[] {
     // Resplandor Ascendente: +50% de daño a Hydro, Dendro, Electro y Geo.
     if (hasBlessing(s, 'resplandor') && ['Hydro', 'Dendro', 'Electro', 'Geo'].includes(allies[i].element ?? getChar(u.charId).element))
       allies[i].dmgBonus = 0.5;
+    // Objetos equipados; Set de Artefactos: con 3 avanzados, +10% a todas sus estadísticas.
+    const its = s.unitItems?.[f.uid] ?? [];
+    if (its.length) allies[i].items = [...its];
+    if (hasLey(s, 'set') && its.length >= 3 && its.every((x) => isAdvancedItem(x))) allies[i].setArtifacts = true;
     if (s.triLunar && s.triLunar.node === s.node && (s.triLunar.uid === f.uid || hasBlessing(s, 'revelacion'))) {
       const b = BOND_VALUES.trilunar.bonus;
       allies[i].permAtk = (allies[i].permAtk ?? 0) + b;
@@ -1039,6 +1056,7 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
   if (info.type === 'recompensa') {
     s.hammers += HAMMERS_PER_REWARD_NODE;
     extra.push(tx('Obtienes {0} Martillos de Herrero', HAMMERS_PER_REWARD_NODE));
+    extra.push(tx('Objeto: {0}', ITEM_BY_ID[giveRandomItem(s)].name));
   }
 
   if (won) {
@@ -1063,8 +1081,10 @@ export function resolveNode(state: GameState, result: CombatResult): GameState {
 
   if (won && info.type === 'elite') {
     withRng(s, (rng) => {
-      const roll = rng.int(3);
-      if (roll === 0) {
+      const roll = rng.int(4);
+      if (roll === 3) {
+        extra.push(tx('Recompensa de Élite: {0}', ITEM_BY_ID[giveRandomItem(s)].name));
+      } else if (roll === 0) {
         breakdown.push({ label: tx('Recompensa de Élite'), amount: 10 });
       } else if (roll === 1) {
         s.freeRefreshes = Math.min(MAX_FREE_REFRESHES, s.freeRefreshes + 5);
@@ -1396,6 +1416,14 @@ function afterCombatBonds(s: GameState, won: boolean): string[] {
         }
       } else out.push(tx('Arconte en Crecimiento: Mavuika sube a {0}★', u.stars));
     }
+  }
+  // Cámara de los Secretos: 12 combates de Jahoda traen a Nefer.
+  if (hasLey(s, 'camara') && (s.run.camaraFights ?? -1) >= 0 && fieldCharIds(s).includes('jahoda')) {
+    s.run.camaraFights!++;
+    if (s.run.camaraFights! >= 12) {
+      s.run.camaraFights = -1;
+      out.push(tx('Cámara de los Secretos: {0}', grantUnit(s, 'nefer')));
+    } else out.push(tx('Cámara de los Secretos: Jahoda {0}/12 combates', s.run.camaraFights));
   }
   // Rescate a Kusanali: los tres juntos en 2 combates traen a Nahida.
   const ids = fieldCharIds(s);
@@ -1769,6 +1797,15 @@ function nodeLeyEffects(s: GameState) {
       ),
     );
   }
+  if ((s.run.carreraLeft ?? -1) > 0 && --s.run.carreraLeft! === 0) {
+    s.run.carreraLeft = 4;
+    s.log.push(tx('Carrera Armamentista: {0}', ITEM_BY_ID[giveRandomItem(s)].name));
+  }
+  if (hasLey(s, 'dori') && !s.run.doriDone && s.node >= 12) {
+    s.run.doriDone = true;
+    s.items.push(...BASIC_ITEMS.map((b) => b.id));
+    s.log.push(tx('Contrato con Dori: recibes todos los objetos básicos.'));
+  }
   if ((s.run.krumkakeLeft ?? -1) > 0) {
     s.run.krumkakeLeft!--;
     s.log.push(...tickKrumkake(s));
@@ -1982,6 +2019,23 @@ export function chooseLey(state: GameState, index: number): Result {
     case 'xavier':
       s.run.xavierLeft = 4;
       break;
+    case 'tratado': {
+      const a = giveRandomItem(s);
+      const b = giveRandomItem(s);
+      msgs.push(tx('Recibes {0} y {1}.', ITEM_BY_ID[a].name, ITEM_BY_ID[b].name));
+      break;
+    }
+    case 'camara':
+      give('jahoda');
+      s.run.camaraFights = 0;
+      break;
+    case 'dori':
+      s.hp = Math.max(1, s.hp - 30);
+      break;
+    case 'carrera':
+      msgs.push(tx('Recibes {0}.', ITEM_BY_ID[giveRandomItem(s)].name));
+      s.run.carreraLeft = 4;
+      break;
     case 'medalla_inazuma':
       medal('inazuma', 'yoimiya');
       break;
@@ -2061,12 +2115,65 @@ export function equipMedal(state: GameState, uid: number, medalIndex: number): R
 export function useHammer(state: GameState, uid: number): Result {
   if (state.phase !== 'shop') return fail(tx('Solo puedes usar el martillo en la fase de tienda.'));
   if (state.hammers <= 0) return fail(tx('No tienes Martillos de Herrero.'));
-  if (!state.equipment[uid]) return fail(tx('Esa unidad no tiene equipamiento.'));
+  if (!state.equipment[uid] && !state.unitItems?.[uid]?.length) return fail(tx('Esa unidad no tiene equipamiento.'));
   const s = clone(state);
-  s.medals.push(s.equipment[uid]);
+  if (s.equipment[uid]) s.medals.push(s.equipment[uid]);
   delete s.equipment[uid];
+  returnItems(s, uid);
   s.hammers--;
-  s.log.push(tx('Martillo de Herrero: {0} devuelve su medalla al inventario.', getChar(s.units[uid].charId).name));
+  s.log.push(tx('Martillo de Herrero: {0} devuelve su equipamiento al inventario.', getChar(s.units[uid].charId).name));
+  return ok(s);
+}
+
+// ---------- Objetos ----------
+
+/** Da un objeto básico al azar y devuelve su id. */
+function giveRandomItem(s: GameState): string {
+  const id = withRng(s, (rng) => rng.pick(BASIC_ITEMS).id);
+  s.items.push(id);
+  return id;
+}
+
+function returnItems(s: GameState, uid: number) {
+  const its = s.unitItems?.[uid];
+  if (its?.length) s.items.push(...its);
+  delete s.unitItems?.[uid];
+}
+
+/** Equipa un objeto del inventario. Un básico sobre un personaje que ya lleva un básico se combina con él. */
+export function equipItem(state: GameState, uid: number, itemIndex: number): Result {
+  if (state.phase !== 'shop') return fail(tx('Solo puedes equipar en la fase de tienda.'));
+  const unit = state.units[uid];
+  const id = state.items[itemIndex];
+  if (!unit || !id) return fail(tx('No se puede equipar.'));
+  const s = clone(state);
+  const its = (s.unitItems[uid] ??= []);
+  const name = getChar(unit.charId).name;
+  const basicIdx = isBasicItem(id) ? its.findIndex((x) => isBasicItem(x)) : -1;
+  if (basicIdx >= 0) {
+    const adv = combineItems(its[basicIdx], id)!;
+    its[basicIdx] = adv;
+    s.items.splice(itemIndex, 1);
+    s.log.push(tx('{0} combina sus objetos en {1}.', name, ITEM_BY_ID[adv].name));
+    return ok(s);
+  }
+  if (its.length >= MAX_ITEMS_PER_UNIT) return fail(tx('{0} ya lleva {1} objetos. Usa un Martillo de Herrero para quitarlos.', name, MAX_ITEMS_PER_UNIT));
+  its.push(id);
+  s.items.splice(itemIndex, 1);
+  s.log.push(tx('{0} equipa {1}.', name, ITEM_BY_ID[id].name));
+  return ok(s);
+}
+
+/** Combina dos objetos básicos del inventario en uno avanzado. */
+export function combineInventoryItems(state: GameState, i: number, j: number): Result {
+  const a = state.items[i];
+  const b = state.items[j];
+  if (i === j || !a || !b || !isBasicItem(a) || !isBasicItem(b)) return fail(tx('Solo se pueden combinar dos objetos básicos.'));
+  const s = clone(state);
+  const adv = combineItems(a, b)!;
+  s.items = s.items.filter((_, k) => k !== i && k !== j);
+  s.items.push(adv);
+  s.log.push(tx('Combinas {0} y {1} en {2}.', ITEM_BY_ID[a].name, ITEM_BY_ID[b].name, ITEM_BY_ID[adv].name));
   return ok(s);
 }
 

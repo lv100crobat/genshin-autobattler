@@ -3,6 +3,7 @@ import { adeptusTierText, BOND_BY_ID } from '../engine/bonds';
 import { CHAR_BY_ID } from '../engine/data';
 import { TRIBE_BY_ID, TRIBE_ENEMIES } from '../engine/enemies';
 import { setEngineDict, setEngineLang } from '../engine/lang';
+import { ITEM_BY_ID } from '../engine/items';
 import { lang } from './i18n';
 import { BLESSING_BY_ID } from '../engine/blessings';
 import { POTION_NAME, SUBJECTS, SUMERU_GRADES, TRAININGS } from '../engine/game';
@@ -14,6 +15,7 @@ import {
   EN_COMBAT,
   EN_ENEMIES,
   EN_ENGINE,
+  EN_ITEMS,
   EN_TRIBES,
   EN_GUILD_REWARDS,
   EN_LEY,
@@ -62,4 +64,27 @@ export function applyLanguage() {
   Object.assign(SUBJECTS, EN_SUBJECTS);
   for (const m of GUILD_MISSIONS) if (EN_MISSIONS[m.id]) m.text = EN_MISSIONS[m.id];
   SUMERU_GRADES.splice(0, SUMERU_GRADES.length, ...EN_SUMERU_GRADES);
+  // Objetos: nombre, y la descripción a partir de sus estadísticas y su habilidad.
+  const STAT_EN: Record<string, string> = {
+    atkSpeed: 'ATK SPD',
+    def: 'DEF',
+    cdr: 'Skill CD reduction',
+    em: 'Elemental Mastery',
+    hp: 'HP',
+    atk: 'ATK',
+    crit: 'CRIT Rate and CRIT DMG',
+    heal: 'Healing Bonus',
+  };
+  for (const [id, tx] of Object.entries(EN_ITEMS)) {
+    const it = ITEM_BY_ID[id];
+    if (!it) continue;
+    it.name = tx.name;
+    if (tx.desc) it.desc = tx.desc;
+    else {
+      const stats = Object.entries(it.stats)
+        .map(([k, v]) => `+${Math.round(v! * 100)}% ${STAT_EN[k]}`)
+        .join(', ');
+      it.desc = `${stats}. ${tx.ability ?? ''}`;
+    }
+  }
 }

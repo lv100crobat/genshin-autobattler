@@ -168,6 +168,10 @@ export interface GameState {
   potionUsed: Record<number, string>;
   /** Arlecchino ya llegó (Mellizos Mágicos). */
   arlecchinoGiven: boolean;
+  /** Objetos en el inventario (ids de items.ts). */
+  items: string[];
+  /** Objetos equipados por unidad (máx. 3). */
+  unitItems: Record<number, string[]>;
 }
 
 export interface RunCounters {
@@ -207,6 +211,12 @@ export interface RunCounters {
   tourNode?: number;
   segundaUsed?: boolean;
   narcisoDone?: boolean;
+  /** Cámara de los Secretos: combates de Jahoda (−1 = ya llegó Nefer). */
+  camaraFights?: number;
+  /** Carrera Armamentista: nodos para el siguiente objeto. */
+  carreraLeft?: number;
+  /** Contrato con Dori: los objetos del Plano 3 ya se dieron. */
+  doriDone?: boolean;
 }
 
 export interface GuildState {

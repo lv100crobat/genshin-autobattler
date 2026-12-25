@@ -248,7 +248,7 @@ export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
     interval: 2,
     boss: true,
     ability: 'bautista',
-    desc: 'Representa 3 elementos al azar. A los 3 s asume el primero, ataca con él y crea un escudo que absorbe 5 golpes; al romperlo queda aturdido 5 s y pasa al siguiente. Con los 3 escudos rotos queda aturdido 10 s y recibe +30% de daño. Si un escudo dura 15 s, hace un golpe en área (250%) y reinicia el ciclo.',
+    desc: 'Representa 3 elementos al azar. A los 3 s asume el primero, ataca con él y crea un escudo que absorbe 15 golpes; al romperlo queda aturdido 5 s y pasa al siguiente. Con los 3 escudos rotos queda aturdido 10 s y recibe +30% de daño. Si un escudo dura 15 s, hace un golpe en área (250%) y reinicia el ciclo.',
   },
   // Dragones de la Tierra
   t_cria: {

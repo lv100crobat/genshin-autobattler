@@ -12,7 +12,9 @@ import {
   type LeyRarity,
 } from "../engine/leylines";
 import { Card } from "./Card";
+import { ItemChip } from "./ItemChip";
 import { MedalIcon } from "./Medal";
+import { ADVANCED_ITEMS, BASIC_ITEMS, ITEM_BY_ID } from "../engine/items";
 import { DetailModal, Shell } from "./common";
 import { loadProgress } from "./progress";
 import { lang, setLang, locale, tr } from "./i18n";
@@ -135,11 +137,12 @@ export function StartMenu({
 
 // ---------- Enciclopedia ----------
 
-type Tab = "personajes" | "lazos" | "medallas" | "ley" | "enemigos";
+type Tab = "personajes" | "lazos" | "medallas" | "objetos" | "ley" | "enemigos";
 const TABS: { id: Tab; label: string }[] = [
   { id: "personajes", label: "Personajes" },
   { id: "lazos", label: "Lazos" },
   { id: "medallas", label: "Medallas" },
+  { id: "objetos", label: "Objetos" },
   { id: "ley", label: "Líneas Ley" },
   { id: "enemigos", label: "Enemigos" },
 ];
@@ -440,6 +443,37 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
             ))}
+        {tab === "objetos" && (
+          <>
+            <p className="small">
+              {tr(
+                "Cada personaje lleva hasta 3 objetos. Dos objetos básicos se combinan en uno avanzado, en el inventario o equipando un básico a quien ya lleva otro. El Martillo de Herrero los quita.",
+              )}
+            </p>
+            <h3>{tr("Objetos básicos")}</h3>
+            <div className="enc-list">
+              {BASIC_ITEMS.map((it) => (
+                <div key={it.id} className="enc-entry">
+                  <ItemChip id={it.id} />
+                  <div className="small">{it.desc}</div>
+                </div>
+              ))}
+            </div>
+            <h3>{tr("Objetos avanzados")}</h3>
+            <div className="enc-list">
+              {ADVANCED_ITEMS.map((it) => (
+                <div key={it.id} className="enc-entry">
+                  <ItemChip id={it.id} />
+                  <div className="small">
+                    {ITEM_BY_ID[it.recipe![0]].name} +{" "}
+                    {ITEM_BY_ID[it.recipe![1]].name}
+                  </div>
+                  <div className="small">{it.desc}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         {tab === "enemigos" && (
           <FilterBar
             value={tribeFilter}

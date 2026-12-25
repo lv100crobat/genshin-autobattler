@@ -110,3 +110,11 @@ describe('Traducción del motor y del combate', () => {
     expect(TRIBES.map((t) => t.id).filter((k) => !EN_TRIBES[k])).toEqual([]);
   });
 });
+
+describe('Traducción de objetos', () => {
+  it('cada objeto tiene nombre en inglés', async () => {
+    const { ITEMS } = await import('../src/engine/items');
+    const { EN_ITEMS } = await import('../src/ui/i18n-data');
+    expect(ITEMS.map((i) => i.id).filter((id) => !EN_ITEMS[id])).toEqual([]);
+  });
+});

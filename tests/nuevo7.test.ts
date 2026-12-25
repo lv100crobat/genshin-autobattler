@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import * as G from '../src/engine/game';
+import { ADVANCED_ITEMS, BASIC_ITEMS, combineItems } from '../src/engine/items';
+import { LEY_BY_ID } from '../src/engine/leylines';
+import { simulateCombat } from '../src/engine/combat';
+import { encounterFor } from '../src/engine/enemies';
+import type { GameState } from '../src/engine/types';
+
+const ok = (r: G.Result) => {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+};
+function withUnit(): { s: GameState; uid: number } {
+  const s = G.newGame(3);
+  const uid = Number(Object.keys(s.units)[0]);
+  return { s, uid };
+}
+
+describe('nuevo7: objetos', () => {
+  it('hay 7 básicos y 28 avanzados, uno por cada pareja', () => {
+    expect(BASIC_ITEMS.length).toBe(7);
+    expect(ADVANCED_ITEMS.length).toBe(28);
+    for (const a of BASIC_ITEMS) for (const b of BASIC_ITEMS) expect(combineItems(a.id, b.id)).toBeTruthy();
+    expect(combineItems('viento', 'geolito')).toBe('aura_rocosa');
+  });
+
+  it('un básico sobre otro básico equipado se combina; máximo 3 objetos', () => {
+    let { s, uid } = withUnit();
+    s.items = ['viento', 'viento', 'sacrofuego', 'hielo', 'geolito', 'lucine', 'dendro'];
+    s = ok(G.equipItem(s, uid, 0));
+    s = ok(G.equipItem(s, uid, 0));
+    expect(s.unitItems[uid]).toEqual(['tempestad']);
+    s = ok(G.equipItem(s, uid, s.items.indexOf('sacrofuego')));
+    s = ok(G.equipItem(s, uid, s.items.indexOf('hielo')));
+    expect(s.unitItems[uid]).toEqual(['tempestad', 'kresnikita']);
+    s = ok(G.equipItem(s, uid, s.items.indexOf('geolito')));
+    s = ok(G.equipItem(s, uid, s.items.indexOf('lucine')));
+    expect(s.unitItems[uid]).toEqual(['tempestad', 'kresnikita', 'aguamarina']);
+    expect(G.equipItem(s, uid, s.items.indexOf('dendro')).ok).toBe(false);
+  });
+
+  it('se combinan en el inventario y el martillo los devuelve', () => {
+    let { s, uid } = withUnit();
+    s.items = ['sacrofuego', 'sacrofuego'];
+    s = ok(G.combineInventoryItems(s, 0, 1));
+    expect(s.items).toEqual(['phlogiston']);
+    s = ok(G.equipItem(s, uid, 0));
+    s.hammers = 1;
+    s = ok(G.useHammer(s, uid));
+    expect(s.items).toEqual(['phlogiston']);
+    expect(s.unitItems[uid]).toBeUndefined();
+  });
+
+  it('Phlogiston hace pegar más fuerte y Pararrayos atrae los golpes', () => {
+    const enc = encounterFor(10).map((e) => ({ ...e, hp: e.hp * 50 }));
+    const dmg = (items?: string[]) =>
+      simulateCombat([{ charId: 'bennett', tier: 1, zone: 'on', items }] as never, enc, 20, 1).fx
+        .filter((f) => f.type === 'dmg')
+        .reduce((a, f) => a + (f as { amount: number }).amount, 0);
+    expect(dmg(['phlogiston'])).toBeGreaterThan(dmg() * 1.3);
+    const team = [
+      { charId: 'bennett', tier: 1, zone: 'on' },
+      { charId: 'xiangling', tier: 1, zone: 'on', items: ['pararrayos'] },
+    ] as never;
+    const r = simulateCombat(team, enc, 20, 1);
+    const hurts = r.fx.filter((f) => f.type === 'hurt' && (f as { tgt: string }).tgt !== 'taunt');
+    expect(hurts.length).toBeGreaterThan(0);
+    expect(hurts.every((f) => (f as { tgt: string }).tgt === 'a1' || (f as { src: string }).src === undefined)).toBe(true);
+  });
+
+  it('las Líneas Ley de objetos existen con su rareza', () => {
+    expect(LEY_BY_ID.tratado.rarity).toBe('comun');
+    expect(LEY_BY_ID.carrera.rarity).toBe('raro');
+    expect(LEY_BY_ID.camara.planes).toEqual([1]);
+  });
+});
