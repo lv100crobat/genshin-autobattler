@@ -21,13 +21,22 @@ const MOTIF: Record<string, Motif> = {
       </g>
     ),
   },
-  // Geolitos: geoda de cristal.
+  // Geolitos: montón de rocas.
   geolito: {
-    color: ['#fff0b8', '#c98a1b'],
+    color: ['#fff0b8', '#b07a22'],
     draw: (f) => (
       <g>
-        <path d="M50 18 L72 38 L66 76 L34 76 L28 38 Z" fill={f} />
-        <path d="M50 18 L50 76 M28 38 L50 50 L72 38 M34 76 L50 50 L66 76" stroke="#ffffffaa" strokeWidth="2" fill="none" strokeLinejoin="round" />
+        <path d="M14 78 C14 66 22 58 34 58 C44 58 50 66 50 78 Z" fill={f} />
+        <path d="M46 78 C46 62 56 52 70 52 C82 52 88 62 88 78 Z" fill={f} />
+        <path d="M30 60 C28 44 38 32 52 32 C66 32 72 44 70 56 C62 54 54 58 50 66 C46 60 38 58 30 60 Z" fill={f} />
+        <path
+          d="M40 40 C44 36 50 35 54 36 M60 60 C64 57 70 57 74 59 M22 66 C25 63 29 62 33 63"
+          stroke="#ffffffb3"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path d="M50 66 L50 78 M34 58 L36 66" stroke="#5c3c0c" strokeOpacity="0.45" strokeWidth="2" fill="none" />
       </g>
     ),
   },

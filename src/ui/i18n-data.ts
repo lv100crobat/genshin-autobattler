@@ -1259,7 +1259,7 @@ export const EN_ENGINE: Record<string, string> = {
   'Recibes {0}.': 'You receive {0}.',
   'Cámara de los Secretos: {0}': 'Chamber of Secrets: {0}',
   'Cámara de los Secretos: Jahoda {0}/12 combates': 'Chamber of Secrets: Jahoda {0}/12 fights',
-  'Kresnikita: el ataque del equipo sube 15%': "Kresnikite: the party's ATK rises by 15%",
+  'Kresnikita: el ataque del equipo sube 15%': "Kresnik Kristall: the party's ATK rises by 15%",
 };
 /** Nombres que aparecen flotando en el combate y fichas de invocaciones. */
 export const EN_COMBAT: Record<string, string> = {
@@ -1376,7 +1376,7 @@ export const EN_ITEMS: Record<string, { name: string; ability?: string; desc?: s
     ability: 'If Anemo or Dendro, using the Elemental Skill grants +100 Elemental Mastery for 5 s.',
   },
   remolino: {
-    name: 'Whirlwind',
+    name: 'Whirlpool',
     ability: 'Triggering Swirl heals the party for 5% of their Max HP.',
   },
   aire_caliente: {
@@ -1452,7 +1452,7 @@ export const EN_ITEMS: Record<string, { name: string; ability?: string; desc?: s
     ability: "+15% Healing Bonus. The whole party's Max HP rises by 15%.",
   },
   botella_termal: {
-    name: 'Springvale Thermal Flask',
+    name: 'People of the Springs Thermal Flask',
     ability: 'If they trigger Vaporize, the extra DMG spreads to other enemies as Hydro DMG.',
   },
   shivada: {
@@ -1464,7 +1464,7 @@ export const EN_ITEMS: Record<string, { name: string; ability?: string; desc?: s
     ability: 'Their ATK rises by an additional 40%.',
   },
   kresnikita: {
-    name: 'Kresnikite',
+    name: 'Kresnik Kristall',
     ability: "If they trigger Melt, the whole party's ATK rises by 15% (once per fight).",
   },
   tsarina: {
