@@ -1,8 +1,8 @@
-// Objeto como ficha: nombre, color por categoría y la información al pasar el mouse.
-// (Las ilustraciones de los objetos se añadirán más adelante.)
+// Objeto con su ilustración; al pasar el mouse se ve su nombre, efecto y receta.
 import type React from 'react';
 import { ITEM_BY_ID, isAdvancedItem } from '../engine/items';
 import { tr } from './i18n';
+import { ItemArt } from './ItemArt';
 
 export const itemTooltip = (id: string) => {
   const it = ITEM_BY_ID[id];
@@ -28,7 +28,7 @@ export function ItemChip({
   if (!it) return null;
   const adv = isAdvancedItem(id);
   const cls = `item-chip ${adv ? 'adv' : 'basic'}${small ? ' small' : ''}${selected ? ' selected' : ''}`;
-  const label = small ? it.name.slice(0, 2) : it.name;
+  const label = <ItemArt id={id} size={small ? 20 : 42} />;
   if (onClick)
     return (
       <button type="button" className={cls} title={itemTooltip(id)} onClick={onClick} draggable={!!onDragStart} onDragStart={onDragStart}>

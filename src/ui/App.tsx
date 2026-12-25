@@ -32,6 +32,7 @@ import { Card } from "./Card";
 import { CombatView } from "./CombatView";
 import { DetailModal, KitInfo, Shell, StatsTable } from "./common";
 import { Encyclopedia, StartMenu } from "./Menu";
+import { ItemArt } from "./ItemArt";
 import { ItemChip, itemTooltip } from "./ItemChip";
 import { MedalIcon } from "./Medal";
 import { PotionIcon } from "./PotionIcon";
@@ -799,6 +800,7 @@ export function App() {
                         act(G.equipItem(state, sel, state.items.indexOf(it)))
                       }
                     >
+                      <ItemArt id={it} size={22} />
                       {tr("Equipar {0}", ITEM_BY_ID[it].name)}
                     </button>
                   ))}

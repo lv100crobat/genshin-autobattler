@@ -454,7 +454,10 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
             <div className="enc-list">
               {BASIC_ITEMS.map((it) => (
                 <div key={it.id} className="enc-entry">
-                  <ItemChip id={it.id} />
+                  <div className="medal-entry">
+                    <ItemChip id={it.id} />
+                    <strong>{it.name}</strong>
+                  </div>
                   <div className="small">{it.desc}</div>
                 </div>
               ))}
@@ -463,7 +466,10 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
             <div className="enc-list">
               {ADVANCED_ITEMS.map((it) => (
                 <div key={it.id} className="enc-entry">
-                  <ItemChip id={it.id} />
+                  <div className="medal-entry">
+                    <ItemChip id={it.id} />
+                    <strong>{it.name}</strong>
+                  </div>
                   <div className="small">
                     {ITEM_BY_ID[it.recipe![0]].name} +{" "}
                     {ITEM_BY_ID[it.recipe![1]].name}
