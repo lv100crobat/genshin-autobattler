@@ -526,7 +526,7 @@ export const LEY_LINES: LeyDef[] = [
     planes: [1, 2],
     desc: 'Pierde 30 de vida. Al inicio del Plano 3, obtén todos los objetos básicos.',
   },
-  { id: 'set', name: 'Set de Artefactos', rarity: 'comun', desc: 'Si un personaje lleva 3 objetos avanzados, todas sus estadísticas suben 10%.' },
+  { id: 'set', name: 'Set de Artefactos', rarity: 'comun', desc: 'Obtén un objeto básico al azar. Si un personaje lleva 3 objetos avanzados, todas sus estadísticas suben 10%.' },
   { id: 'carrera', name: 'Carrera Armamentista', rarity: 'raro', planes: [1, 2], desc: 'Obtén un objeto básico al azar. Cada 4 nodos, obtén otro.' },
 ];
 

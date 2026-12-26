@@ -133,3 +133,15 @@ describe('Taller de Krumkake Cling-clang', () => {
     expect(s.unitItems[ineffa.uid]).toContain('cumulonimbo');
   });
 });
+
+describe('Medallas como objetos', () => {
+  it('una medalla ocupa un espacio: con medalla solo caben 2 objetos', () => {
+    let { s, uid } = withUnit();
+    s.medals = ['inazuma'];
+    s = ok(G.equipMedal(s, uid, 0));
+    s.items = ['tempestad', 'phlogiston', 'tsarina'];
+    s = ok(G.equipItem(s, uid, 0));
+    s = ok(G.equipItem(s, uid, 0));
+    expect(G.equipItem(s, uid, 0).ok).toBe(false);
+  });
+});

@@ -623,7 +623,7 @@ function mergeAll(s: GameState): string[] {
         // Sus objetos pasan a la unidad mejorada si caben; si no, vuelven al inventario.
         for (const it of s.unitItems[u] ?? []) {
           const kept = (s.unitItems[keep] ??= []);
-          if (kept.length < MAX_ITEMS_PER_UNIT) kept.push(it);
+          if (freeItemSlots(s, keep) > 0) kept.push(it);
           else s.items.push(it);
         }
         delete s.unitItems[u];
@@ -1753,7 +1753,7 @@ function tickKrumkake(s: GameState): string[] {
     if (!u) return [];
     delete u.locked;
     const its = (s.unitItems[u.uid] ??= []);
-    if (its.length < MAX_ITEMS_PER_UNIT) its.push('cumulonimbo');
+    if (freeItemSlots(s, u.uid) > 0) its.push('cumulonimbo');
     else s.items.push('cumulonimbo');
     s.log.push(...mergeAll(s));
     return [tx('Taller de Krumkake: ¡Aino repara a Ineffa y la equipa con Cumulonimbo!')];
@@ -2047,6 +2047,9 @@ export function chooseLey(state: GameState, index: number): Result {
     case 'dori':
       s.hp = Math.max(1, s.hp - 30);
       break;
+    case 'set':
+      msgs.push(tx('Recibes {0}.', ITEM_BY_ID[giveRandomItem(s)].name));
+      break;
     case 'carrera':
       msgs.push(tx('Recibes {0}.', ITEM_BY_ID[giveRandomItem(s)].name));
       s.run.carreraLeft = 4;
@@ -2125,6 +2128,8 @@ export function equipMedal(state: GameState, uid: number, medalIndex: number): R
   if (!unit || !bond) return fail(tx('No se puede equipar.'));
   if (state.equipment[uid]) return fail(tx('Ya tiene equipamiento. Usa un Martillo de Herrero para quitarlo.'));
   if (getChar(unit.charId).bonds.includes(bond)) return fail(tx('{0} ya pertenece a ese lazo.', getChar(unit.charId).name));
+  if (freeItemSlots(state, uid) <= 0)
+    return fail(tx('{0} ya lleva {1} objetos. Usa un Martillo de Herrero para quitarlos.', getChar(unit.charId).name, MAX_ITEMS_PER_UNIT));
   const s = clone(state);
   s.medals.splice(medalIndex, 1);
   s.equipment[uid] = bond;
@@ -2155,6 +2160,11 @@ function giveRandomItem(s: GameState): string {
   return id;
 }
 
+/** Espacios de equipamiento libres: 3, menos los objetos y la medalla que ya lleva. */
+export function freeItemSlots(s: GameState, uid: number): number {
+  return MAX_ITEMS_PER_UNIT - (s.unitItems?.[uid]?.length ?? 0) - (s.equipment[uid] ? 1 : 0);
+}
+
 function returnItems(s: GameState, uid: number) {
   const its = s.unitItems?.[uid];
   if (its?.length) s.items.push(...its);
@@ -2178,7 +2188,7 @@ export function equipItem(state: GameState, uid: number, itemIndex: number): Res
     s.log.push(tx('{0} combina sus objetos en {1}.', name, ITEM_BY_ID[adv].name));
     return ok(s);
   }
-  if (its.length >= MAX_ITEMS_PER_UNIT) return fail(tx('{0} ya lleva {1} objetos. Usa un Martillo de Herrero para quitarlos.', name, MAX_ITEMS_PER_UNIT));
+  if (freeItemSlots(s, uid) <= 0) return fail(tx('{0} ya lleva {1} objetos. Usa un Martillo de Herrero para quitarlos.', name, MAX_ITEMS_PER_UNIT));
   its.push(id);
   s.items.splice(itemIndex, 1);
   s.log.push(tx('{0} equipa {1}.', name, ITEM_BY_ID[id].name));

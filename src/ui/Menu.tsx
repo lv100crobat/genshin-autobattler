@@ -137,11 +137,10 @@ export function StartMenu({
 
 // ---------- Enciclopedia ----------
 
-type Tab = "personajes" | "lazos" | "medallas" | "objetos" | "ley" | "enemigos";
+type Tab = "personajes" | "lazos" | "objetos" | "ley" | "enemigos";
 const TABS: { id: Tab; label: string }[] = [
   { id: "personajes", label: "Personajes" },
   { id: "lazos", label: "Lazos" },
-  { id: "medallas", label: "Medallas" },
   { id: "objetos", label: "Objetos" },
   { id: "ley", label: "Líneas Ley" },
   { id: "enemigos", label: "Enemigos" },
@@ -227,10 +226,6 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
   );
   // Personajes y lazos están siempre visibles; solo medallas y Líneas Ley se desbloquean.
   const counts: Partial<Record<Tab, [number, number]>> = {
-    medallas: [
-      Object.keys(MEDAL_NAME).filter((m) => progress.medals.includes(m)).length,
-      Object.keys(MEDAL_NAME).length,
-    ],
     ley: [
       LEY_LINES.filter((l) => progress.ley.includes(l.id)).length,
       LEY_LINES.length,
@@ -354,43 +349,6 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
           </>
         )}
 
-        {tab === "medallas" && (
-          <div className="enc-list">
-            {Object.entries(MEDAL_NAME).map(([bond, name]) => {
-              const known = progress.medals.includes(bond);
-              const bondName = BONDS.find((b) => b.id === bond)?.name ?? bond;
-              return (
-                <div
-                  key={bond}
-                  className={`enc-entry${known ? "" : " locked"}`}
-                >
-                  <div className="medal-entry">
-                    <MedalIcon id={bond} size={52} locked={!known} glow />
-                    <strong>{known ? name : "???"}</strong>
-                  </div>
-                  <div className="small">
-                    {known
-                      ? tr(
-                          'Da el lazo {0} al personaje que la equipa. Se obtiene con la Línea Ley "{1}".',
-                          bondName,
-                          medalSource(bond) ?? name,
-                        )
-                      : tr("Consíguela en una partida para descubrirla.")}
-                  </div>
-                </div>
-              );
-            })}
-            <div className="enc-entry">
-              <strong>{tr("🔨 Martillo de Herrero")}</strong>
-              <div className="small">
-                {tr(
-                  "Quita la medalla de un personaje y la devuelve al inventario. Los nodos de Recompensa dan 2.",
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
         {tab === "ley" && (
           <FilterBar
             value={leyFilter}
@@ -477,6 +435,50 @@ export function Encyclopedia({ onBack }: { onBack: () => void }) {
                   <div className="small">{it.desc}</div>
                 </div>
               ))}
+            </div>
+          </>
+        )}
+        {tab === "objetos" && (
+          <>
+            <h3>{tr("Medallas")}</h3>
+            <p className="small">
+              {tr(
+                "Las medallas ocupan uno de los 3 espacios de equipamiento del personaje.",
+              )}
+            </p>
+            <div className="enc-list">
+              {Object.entries(MEDAL_NAME).map(([bond, name]) => {
+                const known = progress.medals.includes(bond);
+                const bondName = BONDS.find((b) => b.id === bond)?.name ?? bond;
+                return (
+                  <div
+                    key={bond}
+                    className={`enc-entry${known ? "" : " locked"}`}
+                  >
+                    <div className="medal-entry">
+                      <MedalIcon id={bond} size={52} locked={!known} glow />
+                      <strong>{known ? name : "???"}</strong>
+                    </div>
+                    <div className="small">
+                      {known
+                        ? tr(
+                            'Da el lazo {0} al personaje que la equipa. Se obtiene con la Línea Ley "{1}".',
+                            bondName,
+                            medalSource(bond) ?? name,
+                          )
+                        : tr("Consíguela en una partida para descubrirla.")}
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="enc-entry">
+                <strong>{tr("🔨 Martillo de Herrero")}</strong>
+                <div className="small">
+                  {tr(
+                    "Quita la medalla de un personaje y la devuelve al inventario. Los nodos de Recompensa dan 2.",
+                  )}
+                </div>
+              </div>
             </div>
           </>
         )}

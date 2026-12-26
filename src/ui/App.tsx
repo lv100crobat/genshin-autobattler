@@ -808,7 +808,8 @@ export function App() {
                   <span className="small">
                     {tr(
                       "Objetos ({0}/{1})",
-                      state.unitItems?.[sel]?.length ?? 0,
+                      (state.unitItems?.[sel]?.length ?? 0) +
+                        (state.equipment[sel] ? 1 : 0),
                       3,
                     )}
                   </span>

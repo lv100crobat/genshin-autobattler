@@ -236,4 +236,5 @@ export const EN: Record<string, string> = {
   ' · ¡lo tienes!': ' · you have it!',
   'Bloqueada: no se puede vender ni añadir al equipo hasta que Aino la repare.': "Locked: she can't be sold or added to the party until Aino repairs her.",
   'En reparación: {0} nodos': 'Under repair: {0} nodes',
+  'Las medallas ocupan uno de los 3 espacios de equipamiento del personaje.': "Medals take one of the character's 3 equipment slots.",
 };

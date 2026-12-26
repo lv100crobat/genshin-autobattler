@@ -744,7 +744,7 @@ export const EN_LEY: Record<string, { name: string; desc: string }> = {
   tratado: { name: 'Treatise on Weapons', desc: 'Obtain 2 random basic items.' },
   camara: { name: 'Chamber of Secrets', desc: 'Obtain Jahoda. If Jahoda takes part in 12 fights, obtain Nefer.' },
   dori: { name: 'Contract with Dori', desc: 'Lose 30 HP. At the start of Plane 3, obtain every basic item.' },
-  set: { name: 'Artifact Set', desc: 'If a character holds 3 advanced items, all their stats rise by 10%.' },
+  set: { name: 'Artifact Set', desc: 'Obtain a random basic item. If a character holds 3 advanced items, all their stats rise by 10%.' },
   carrera: { name: 'Arms Race', desc: 'Obtain a random basic item. Every 4 nodes, obtain another one.' },
 };
 export const EN_BLESSINGS: Record<string, { name: string; desc: string }> = {
