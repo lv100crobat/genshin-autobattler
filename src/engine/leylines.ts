@@ -424,7 +424,7 @@ export const LEY_LINES: LeyDef[] = [
     name: 'Taller de Krumkake Cling-clang',
     rarity: 'legendario',
     planes: [1],
-    desc: 'Obtén a Aino. En 8 nodos construye a Ineffa, que llega a la banca. Cada victoria quita 1 nodo más a la cuenta.',
+    desc: 'Obtén a Aino y a Ineffa en Tier 2 bloqueada (no se puede vender ni añadir al equipo). En 10 nodos Aino repara a Ineffa y la equipa con Cumulonimbo. Cada victoria quita 1 nodo más a la cuenta.',
   },
   {
     id: 'trueque',

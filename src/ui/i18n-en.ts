@@ -234,4 +234,6 @@ export const EN: Record<string, string> = {
   'Combinaciones de {0}:': 'Combinations of {0}:',
   'con {0}': 'with {0}',
   ' · ¡lo tienes!': ' · you have it!',
+  'Bloqueada: no se puede vender ni añadir al equipo hasta que Aino la repare.': "Locked: she can't be sold or added to the party until Aino repairs her.",
+  'En reparación: {0} nodos': 'Under repair: {0} nodes',
 };

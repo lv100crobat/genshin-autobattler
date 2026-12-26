@@ -107,3 +107,29 @@ describe('Ajustes posteriores a nuevo7', () => {
     expect(r.fx.some((f) => f.type === 'react' && (f as { name?: string }).name === 'Canaliza un escudo Electro')).toBe(true);
   });
 });
+
+describe('Taller de Krumkake Cling-clang', () => {
+  it('Ineffa llega en Tier 2 bloqueada y se desbloquea con Cumulonimbo', () => {
+    let s = G.newGame(5);
+    s.node = 1;
+    s.phase = 'result';
+    s = G.nextNode(s);
+    s.leyOffer = [{ id: 'krumkake', rarity: LEY_BY_ID.krumkake.rarity }];
+    s.phase = 'ley';
+    s = ok(G.chooseLey(s, 0));
+    const ineffa = Object.values(s.units).find((u) => u.charId === 'ineffa')!;
+    expect(ineffa.tier).toBe(2);
+    expect(ineffa.locked).toBe(true);
+    expect(G.sell(s, ineffa.uid).ok).toBe(false);
+    expect(G.moveToField(s, ineffa.uid).ok).toBe(false);
+    expect(s.run.krumkakeLeft).toBe(10);
+    s.run.krumkakeLeft = 1;
+    for (let i = 0; i < 3 && s.units[ineffa.uid].locked; i++) {
+      s.phase = 'result';
+      s = G.nextNode(s);
+      while (s.phase === 'ley') s = ok(G.chooseLey(s, 0));
+    }
+    expect(s.units[ineffa.uid].locked).toBeUndefined();
+    expect(s.unitItems[ineffa.uid]).toContain('cumulonimbo');
+  });
+});

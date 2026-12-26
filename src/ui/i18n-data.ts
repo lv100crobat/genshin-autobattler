@@ -687,7 +687,7 @@ export const EN_LEY: Record<string, { name: string; desc: string }> = {
   },
   krumkake: {
     name: 'Cling-Clang Krumkake Workshop',
-    desc: 'Obtain Aino. In 8 nodes she builds Ineffa, who arrives on the bench. Each victory removes 1 more node from the count.',
+    desc: "Obtain Aino and a locked Ineffa at Tier 2 (she can't be sold or added to the party). In 10 nodes Aino repairs Ineffa and equips her with Cumulonimbus. Each victory removes 1 more node from the count.",
   },
   trueque: {
     name: 'Basic Barter',
@@ -1260,6 +1260,11 @@ export const EN_ENGINE: Record<string, string> = {
   'Cámara de los Secretos: {0}': 'Chamber of Secrets: {0}',
   'Cámara de los Secretos: Jahoda {0}/12 combates': 'Chamber of Secrets: Jahoda {0}/12 fights',
   'Kresnikita: el ataque del equipo sube 15%': "Kresnik Kristall: the party's ATK rises by 15%",
+  '{0} está bloqueada: no se puede vender.': "{0} is locked: she can't be sold.",
+  '{0} está bloqueada: no puede entrar al equipo.': "{0} is locked: she can't join the party.",
+  'Taller de Krumkake: faltan {0} nodos para que Aino repare a Ineffa.': 'Krumkake Workshop: {0} nodes until Aino repairs Ineffa.',
+  'Taller de Krumkake: ¡Aino repara a Ineffa y la equipa con Cumulonimbo!': 'Krumkake Workshop: Aino repairs Ineffa and equips her with Cumulonimbus!',
+  'Ineffa llega en Tier 2, bloqueada hasta que Aino la repare.': 'Ineffa arrives at Tier 2, locked until Aino repairs her.',
 };
 /** Nombres que aparecen flotando en el combate y fichas de invocaciones. */
 export const EN_COMBAT: Record<string, string> = {

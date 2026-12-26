@@ -599,7 +599,7 @@ function mergeAll(s: GameState): string[] {
     const groups: Record<string, number[]> = {};
     for (const uid of owned) {
       const u = s.units[uid];
-      if (u.tier >= 3) continue;
+      if (u.tier >= 3 || u.locked) continue;
       const key = `${u.charId}:${u.tier}`;
       (groups[key] ??= []).push(uid);
     }
@@ -676,6 +676,7 @@ export function sell(state: GameState, uid: number): Result {
   const unit = state.units[uid];
   if (!unit) return fail(tx('Esa unidad no existe.'));
   if (unit.charId === 'arlecchino') return fail(tx('Arlecchino no se puede vender.'));
+  if (unit.locked) return fail(tx('{0} está bloqueada: no se puede vender.', getChar(unit.charId).name));
   const s = clone(state);
   s.mora += sellValue(unit);
   s.pool[unit.charId] += copiesIn(unit);
@@ -733,6 +734,7 @@ export const PACTO_HP_COST = 8;
 export function moveToField(state: GameState, uid: number, zone: Zone = 'on'): Result {
   if (state.phase !== 'shop') return fail(tx('Solo puedes mover personajes en la fase de tienda.'));
   if (!state.bench.includes(uid)) return fail(tx('Esa unidad no está en la banca.'));
+  if (state.units[uid]?.locked) return fail(tx('{0} está bloqueada: no puede entrar al equipo.', getChar(state.units[uid].charId).name));
   if (!entersFree(state, uid) && fieldUsed(state) >= fieldCapacity(state))
     return fail(tx('El campo está lleno (nivel {0}: {1} personajes).', state.level, fieldCapacity(state)));
   const s = clone(state);
@@ -767,6 +769,7 @@ export function placeUnit(state: GameState, uid: number, dest: Zone | 'bench', b
   if (state.phase !== 'shop') return fail(tx('Solo puedes mover personajes en la fase de tienda.'));
   if (!state.units[uid]) return fail(tx('Esa unidad no existe.'));
   if (uid === beforeUid) return ok(state);
+  if (state.units[uid].locked && dest !== 'bench') return fail(tx('{0} está bloqueada: no puede entrar al equipo.', getChar(state.units[uid].charId).name));
   const s = clone(state);
   const fromField = s.field.find((f) => f.uid === uid);
   const benchIdx = s.bench.indexOf(uid);
@@ -1743,10 +1746,17 @@ function rollDice(s: GameState) {
 // ---------- Líneas Ley ----------
 
 function tickKrumkake(s: GameState): string[] {
-  if ((s.run.krumkakeLeft ?? -1) > 0) return [tx('Taller de Krumkake: faltan {0} nodos para Ineffa.', s.run.krumkakeLeft)];
+  if ((s.run.krumkakeLeft ?? -1) > 0) return [tx('Taller de Krumkake: faltan {0} nodos para que Aino repare a Ineffa.', s.run.krumkakeLeft)];
   if (s.run.krumkakeLeft === 0) {
     s.run.krumkakeLeft = -1;
-    return [tx('Taller de Krumkake: ¡Ineffa está lista! {0}', grantUnit(s, 'ineffa'))];
+    const u = Object.values(s.units).find((x) => x.charId === 'ineffa' && x.locked);
+    if (!u) return [];
+    delete u.locked;
+    const its = (s.unitItems[u.uid] ??= []);
+    if (its.length < MAX_ITEMS_PER_UNIT) its.push('cumulonimbo');
+    else s.items.push('cumulonimbo');
+    s.log.push(...mergeAll(s));
+    return [tx('Taller de Krumkake: ¡Aino repara a Ineffa y la equipa con Cumulonimbo!')];
   }
   return [];
 }
@@ -2054,10 +2064,16 @@ export function chooseLey(state: GameState, index: number): Result {
       s.run.refuerzos = true;
       s.freeRefreshes += 5;
       break;
-    case 'krumkake':
+    case 'krumkake': {
       give('aino');
-      s.run.krumkakeLeft = 8;
+      // Ineffa llega en Tier 2, bloqueada hasta que Aino la repare.
+      const c = getChar('ineffa');
+      s.pool.ineffa = Math.max(0, (s.pool.ineffa ?? 0) - COPIES_TO_MERGE(c.rarity));
+      s.units[addUnit(s, 'ineffa', 2)].locked = true;
+      msgs.push(tx('Ineffa llega en Tier 2, bloqueada hasta que Aino la repare.'));
+      s.run.krumkakeLeft = 10;
       break;
+    }
     case 'kitsune':
       give('sara');
       break;

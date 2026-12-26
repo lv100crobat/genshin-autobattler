@@ -39,6 +39,8 @@ export interface Unit {
   stars?: Rarity;
   /** Combates acumulados para la siguiente estrella. */
   growth?: number;
+  /** Bloqueada (Ineffa en reparación): no se vende, no entra al equipo ni se fusiona. */
+  locked?: boolean;
 }
 
 export interface FieldSlot {

@@ -297,6 +297,16 @@ export function App() {
           {BOND_BY_ID[state.equipment[uid]]?.name}
         </div>
       )}
+      {state.units[uid]?.locked && (
+        <div
+          className="medal-badge locked-badge"
+          title={tr(
+            "Bloqueada: no se puede vender ni añadir al equipo hasta que Aino la repare.",
+          )}
+        >
+          🔒 {tr("En reparación: {0} nodos", state.run.krumkakeLeft ?? 0)}
+        </div>
+      )}
       {state.potionUsed?.[uid] && (
         <div
           className="medal-badge"
