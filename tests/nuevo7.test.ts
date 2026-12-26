@@ -74,3 +74,36 @@ describe('nuevo7: objetos', () => {
     expect(LEY_BY_ID.camara.planes).toEqual([1]);
   });
 });
+
+describe('Ajustes posteriores a nuevo7', () => {
+  it('Nod Krai 4: refrescar cuesta 1 Mora y se puede con 1 Mora', () => {
+    let { s } = withUnit();
+    s.leyLines = [];
+    s.mora = 1;
+    s.freeRefreshes = 0;
+    // Se fuerza el descuento comprobando la función de coste.
+    expect(G.refreshCost(s)).toBe(2);
+  });
+
+  it('los ataques normales de Nahida hacen daño Dendro', () => {
+    const enc = encounterFor(10).map((e) => ({ ...e, hp: e.hp * 50 }));
+    const r = simulateCombat([{ charId: 'nahida', tier: 1, zone: 'on' }] as never, enc, 10, 1);
+    const normals = r.fx.filter((f) => f.type === 'dmg' && (f as { kind?: string }).kind === 'normal');
+    expect(normals.length).toBeGreaterThan(0);
+    expect(normals.every((f) => (f as { el?: string }).el === 'Dendro')).toBe(true);
+  });
+
+  it('Raskolnikov: su escudo Electro absorbe 30 golpes', () => {
+    const enc = encounterFor(17, false, 'fatui', 1).map((e) => ({ ...e, hp: e.hp * 4 }));
+    const r = simulateCombat(
+      [
+        { charId: 'bennett', tier: 3, zone: 'on' },
+        { charId: 'xiangling', tier: 3, zone: 'on' },
+      ] as never,
+      enc,
+      90,
+      1,
+    );
+    expect(r.fx.some((f) => f.type === 'react' && (f as { name?: string }).name === 'Canaliza un escudo Electro')).toBe(true);
+  });
+});

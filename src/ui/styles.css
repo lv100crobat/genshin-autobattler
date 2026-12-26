@@ -339,3 +339,9 @@ button.item-chip { cursor: grab; min-height: 44px; }
 .items-row { align-items: center; flex-wrap: wrap; gap: 6px; }
 .item-chip.adv { color: inherit; }
 .equip-item svg { vertical-align: middle; margin-right: 4px; }
+
+/* Combinaciones de un objeto básico */
+.combo-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+.combo { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); font-size: 0.82rem; }
+.combo.owned { border-color: var(--legend); }
+.combo svg { flex: none; }

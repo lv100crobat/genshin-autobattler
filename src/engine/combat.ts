@@ -759,6 +759,21 @@ export function simulateCombat(
   let kresnikita = false;
   const baseAtk = (a: Ally) => (a.charId === 'neuvillette' ? a.maxHp * NEUVILLETTE_HP_SCALING : a.atk);
   const emOf = (a: Ally) => a.em + (t < team.emBuffUntil ? team.emBuff : 0) + (t < Number(a.flags.emBonusUntil ?? -1) ? Number(a.flags.emBonus ?? 0) : 0);
+  const ELEMENTAL_NORMALS = new Set([
+    'yanfei',
+    'lauma',
+    'mona',
+    'trotamundos',
+    'neuvillette',
+    'yae',
+    'klee',
+    'citlali',
+    'nefer',
+    'nicole',
+    'columbina',
+    'nahida',
+    'sandrone',
+  ]);
   const atkSpeedOf = (a: Ally) =>
     a.atkSpeed + a.buffs.filter((b) => t < b.until).reduce((s, b) => s + b.value, 0) + (hasItem(a, 'aire_caliente') ? 0.03 * Math.floor(t / 10) : 0);
 
@@ -1832,7 +1847,7 @@ export function simulateCombat(
     log(tx('{0} entra en la fase 2 e invoca a sus máquinas', e.name));
     for (const id of ['t_destructor', 't_defensor', 't_explorador']) {
       const base = TRIBE_ENEMIES[id];
-      const d: EnemyDef = { ...base, hp: Math.round(base.hp * hpScale * 0.5), atk: Math.round(base.atk * atkScale * 0.5 * 10) / 10, def: base.def * 0.5 };
+      const d: EnemyDef = { ...base, hp: Math.round(base.hp * hpScale * 1.5), atk: Math.round(base.atk * atkScale * 1.5 * 10) / 10, def: base.def * 1.5 };
       const m: Enemy = {
         ...enemies[0],
         key: `e${enemies.length}`,
@@ -1971,7 +1986,7 @@ export function simulateCombat(
           st.channel = true;
           st.channelEnd = t + 30;
           st.zap = t + 2;
-          e.eshield = { el: 'Electro', hp: 3, max: 3, absorb: false, dr: 0, charges: 3, maxCharges: 3, stun: 10, bonus: 0 };
+          e.eshield = { el: 'Electro', hp: 30, max: 30, absorb: true, dr: 0, charges: 30, maxCharges: 30, chargeOn: 'hit', stun: 10, bonus: 0 };
           setElement(e, 'Electro');
           say(e, 'Canaliza un escudo Electro', 'Electro');
         } else if (st.channel) {
@@ -2095,7 +2110,8 @@ export function simulateCombat(
         }
         continue;
       }
-      const el = a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue;
+      // Personajes cuyos ataques normales siempre hacen daño de su elemento.
+      const el = (a.active && kit.normalElement ? kit.normalElement(ctx, a) : a.imbue) ?? (ELEMENTAL_NORMALS.has(a.charId) ? a.element : null);
       hit(a, target, 1, el, {
         kind: 'normal',
         apply: el ? a.normalCount % 3 === 0 : false,

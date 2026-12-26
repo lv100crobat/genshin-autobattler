@@ -986,7 +986,7 @@ export const EN_ENEMIES: Record<string, { name: string; desc: string }> = {
   },
   t_raskolnikov: {
     name: 'Raskolnikov',
-    desc: 'Attacks with Pyro. After 15 s it stops attacking and channels a 3-charge Electro shield for 30 s (each reaction removes one); while channeling it fires Electro bolts at random characters. If you break the shield it is stunned for 10 s.',
+    desc: 'Attacks with Pyro. After 15 s it stops attacking and channels an Electro shield that absorbs 30 hits for 30 s; while channeling it fires Electro bolts at random characters. If you break the shield it is stunned for 10 s.',
   },
   t_destructor: {
     name: 'Ruin Destroyer',
@@ -1006,7 +1006,7 @@ export const EN_ENEMIES: Record<string, { name: string; desc: string }> = {
   },
   t_maquinaria: {
     name: 'Perpetual Mechanical Array',
-    desc: 'Phase 1 (6000 HP): its attacks hit all characters. Phase 2 (8000 HP): it becomes immune, stops attacking and summons a Ruin Destroyer, a Ruin Defender and a Ruin Scout with half its stats; characters attack the summons first. When all three are defeated it loses its immunity, is stunned for 10 s taking +20% DMG and starts attacking again.',
+    desc: 'Phase 1 (6000 HP): its attacks hit all characters. Phase 2 (8000 HP): it becomes immune, stops attacking and summons a Ruin Destroyer, a Ruin Defender and a Ruin Scout with 1.5 times their normal stats; characters attack the summons first. When all three are defeated it loses its immunity, is stunned for 10 s taking +20% DMG and starts attacking again.',
   },
   t_espectro: {
     name: 'Elemental Specter',

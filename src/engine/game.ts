@@ -525,8 +525,8 @@ export function refreshShop(state: GameState): Result {
   if ((state.blessing?.offer.length ?? 0) > 1) return fail(tx('La tienda está ocupada por las bendiciones de Tier 3: elige una primero.'));
   const s = clone(state);
   if (s.freeRefreshes > 0) s.freeRefreshes--;
-  else if (s.mora >= REFRESH_COST) spendMora(s, REFRESH_COST - nodKraiDiscount(s), 'refresh');
-  else return fail(tx('Necesitas {0} Mora para refrescar.', REFRESH_COST));
+  else if (s.mora >= refreshCost(s)) spendMora(s, refreshCost(s), 'refresh');
+  else return fail(tx('Necesitas {0} Mora para refrescar.', refreshCost(s)));
   s.shopLocked = false;
   // Refrescar también es una tirada de bendición: la tienda entera se vuelve a sacar.
   s.blessing.offer = [];
@@ -564,6 +564,11 @@ function refreshLeyEffects(s: GameState) {
       }
     }
   }
+}
+
+/** Coste en Mora de refrescar la tienda (con el descuento de Nod Krai). */
+export function refreshCost(s: GameState): number {
+  return Math.max(0, REFRESH_COST - nodKraiDiscount(s));
 }
 
 function nodKraiDiscount(s: GameState): number {
@@ -721,7 +726,7 @@ function addXp(s: GameState, amount: number) {
   }
 }
 
-const PACTO_HP_COST = 8;
+export const PACTO_HP_COST = 8;
 
 // ---------- Campo ----------
 

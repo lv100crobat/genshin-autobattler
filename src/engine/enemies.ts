@@ -438,7 +438,7 @@ export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
     element: 'Pyro',
     boss: true,
     ability: 'raskolnikov',
-    desc: 'Ataca con Pyro. A los 15 s deja de atacar y canaliza durante 30 s un escudo Electro de 3 cargas (cada reacción quita una); mientras canaliza lanza rayos Electro a personajes al azar. Si rompes el escudo queda aturdido 10 s.',
+    desc: 'Ataca con Pyro. A los 15 s deja de atacar y canaliza durante 30 s un escudo Electro que absorbe 30 golpes; mientras canaliza lanza rayos Electro a personajes al azar. Si rompes el escudo queda aturdido 10 s.',
   },
   // Maquinarias del Pasado
   t_destructor: {
@@ -492,7 +492,7 @@ export const TRIBE_ENEMIES: Record<string, EnemyDef> = {
     aoe: true,
     boss: true,
     ability: 'maquinaria',
-    desc: 'Fase 1 (6000 de vida): sus ataques golpean a todos los personajes. Fase 2 (8000 de vida): se vuelve inmune, deja de atacar e invoca un Destructor, un Defensor y un Explorador de las Ruinas con la mitad de sus estadísticas; los personajes atacan primero a las invocaciones. Al derrotar a las tres pierde la inmunidad, queda aturdido 10 s recibiendo +20% de daño y vuelve a atacar.',
+    desc: 'Fase 1 (6000 de vida): sus ataques golpean a todos los personajes. Fase 2 (8000 de vida): se vuelve inmune, deja de atacar e invoca un Destructor, un Defensor y un Explorador de las Ruinas con 1,5 veces sus estadísticas normales; los personajes atacan primero a las invocaciones. Al derrotar a las tres pierde la inmunidad, queda aturdido 10 s recibiendo +20% de daño y vuelve a atacar.',
   },
   // Bestias Lunares
   t_espectro: {

@@ -36,7 +36,12 @@ import { ItemArt } from "./ItemArt";
 import { ItemChip, itemTooltip } from "./ItemChip";
 import { MedalIcon } from "./Medal";
 import { PotionIcon } from "./PotionIcon";
-import { combineItems, isBasicItem, ITEM_BY_ID } from "../engine/items";
+import {
+  BASIC_ITEMS,
+  combineItems,
+  isBasicItem,
+  ITEM_BY_ID,
+} from "../engine/items";
 import { recordProgress } from "./progress";
 import { tr } from "./i18n";
 import { playScreenTransition } from "./transition";
@@ -460,14 +465,22 @@ export function App() {
                     "Refrescar ({0})",
                     state.freeRefreshes > 0
                       ? tr("gratis ×{0}", state.freeRefreshes)
-                      : `${REFRESH_COST} Mora`,
+                      : G.refreshCost(state) < REFRESH_COST
+                        ? tr(
+                            "{0} Mora, antes {1}",
+                            G.refreshCost(state),
+                            REFRESH_COST,
+                          )
+                        : `${G.refreshCost(state)} Mora`,
                   )}
                 </button>
                 <button onClick={() => act(G.toggleLock(state))}>
                   {state.shopLocked ? tr("🔒 Bloqueada") : tr("🔓 Bloquear")}
                 </button>
                 <button onClick={() => act(G.buyXp(state))}>
-                  {tr("Comprar 4 XP ({0} Mora)", XP_BUY_COST)}
+                  {G.hasLey(state, "pacto")
+                    ? tr("Comprar 4 XP ({0} de vida)", G.PACTO_HP_COST)
+                    : tr("Comprar 4 XP ({0} Mora)", XP_BUY_COST)}
                 </button>
               </div>
             </div>
@@ -1290,6 +1303,44 @@ export function App() {
                       />
                     ))}
                   </div>
+                  {pickItems.length === 1 &&
+                    isBasicItem(state.items[pickItems[0]] ?? "") && (
+                      <div className="combo-list">
+                        <div className="small">
+                          {tr(
+                            "Combinaciones de {0}:",
+                            ITEM_BY_ID[state.items[pickItems[0]]].name,
+                          )}
+                        </div>
+                        {BASIC_ITEMS.map((b) => {
+                          const adv = combineItems(
+                            state.items[pickItems[0]],
+                            b.id,
+                          )!;
+                          const owned = state.items.some(
+                            (x, k) => x === b.id && k !== pickItems[0],
+                          );
+                          return (
+                            <div
+                              key={b.id}
+                              className={`combo ${owned ? "owned" : ""}`}
+                            >
+                              <ItemArt id={adv} size={36} />
+                              <div>
+                                <b>{ITEM_BY_ID[adv].name}</b>{" "}
+                                <span className="small">
+                                  {tr("con {0}", b.name)}
+                                  {owned ? tr(" · ¡lo tienes!") : ""}
+                                </span>
+                                <div className="small">
+                                  {ITEM_BY_ID[adv].desc}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   {pickItems.length === 2 &&
                     pickItems.every((k) =>
                       isBasicItem(state.items[k] ?? ""),

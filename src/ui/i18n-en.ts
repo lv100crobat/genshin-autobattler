@@ -229,4 +229,9 @@ export const EN: Record<string, string> = {
   'Objetos básicos': 'Basic items',
   'Objetos avanzados': 'Advanced items',
   Objetos: 'Items',
+  '{0} Mora, antes {1}': '{0} Mora, was {1}',
+  'Comprar 4 XP ({0} de vida)': 'Buy 4 EXP ({0} HP)',
+  'Combinaciones de {0}:': 'Combinations of {0}:',
+  'con {0}': 'with {0}',
+  ' · ¡lo tienes!': ' · you have it!',
 };
